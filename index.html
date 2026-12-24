@@ -485,6 +485,26 @@ body{align-items:start!important;justify-items:center!important}
  #stage>#overlay:not(.fullscreen-menu)>.panel{width:min(660px,90%)!important}
  #stage>#overlay:not(.fullscreen-menu) #achievementList{grid-template-columns:repeat(2,minmax(0,1fr))!important}
 }
+/* Center result copy and achievement counter on every level.
+   Keep the achievement tiles themselves left-aligned for readability. */
+#overlay:not(.fullscreen-menu) #gamePanel{
+ text-align:center!important;
+}
+#overlay:not(.fullscreen-menu) #gamePanel #message{
+ display:block!important;
+ width:100%!important;
+ max-width:430px!important;
+ margin:10px auto 14px!important;
+ text-align:center!important;
+}
+#overlay:not(.fullscreen-menu) #gamePanel #achievementPanel h3{
+ display:block!important;
+ width:100%!important;
+ text-align:center!important;
+}
+#overlay:not(.fullscreen-menu) #gamePanel #achievementPanel{
+ text-align:left!important;
+}
 </style>
 </head>
 <body>
