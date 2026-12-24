@@ -126,6 +126,18 @@ body.menu-active{display:block;overflow:hidden;height:100svh;min-height:100svh;p
  .scene-caption{display:none!important}
 }
 
+/* Hangar / records backdrop cleanup: remove oversized legacy planet and give subscreens a balanced full-screen frame */
+#overlay.fullscreen-menu{background-color:#061126!important;background-image:radial-gradient(ellipse at 18% 18%,#174b7355 0,transparent 36%),radial-gradient(ellipse at 82% 78%,#39245d55 0,transparent 38%),radial-gradient(ellipse at 50% 110%,#087e9840 0,transparent 42%),linear-gradient(135deg,#030817 0%,#091a32 52%,#100d29 100%)!important;background-size:cover!important;animation:none!important}
+#overlay.fullscreen-menu::before{display:none!important;content:none!important}
+#overlay.fullscreen-menu>.menu-layout:has(#menuScreen[hidden]){display:none!important}
+#overlay.fullscreen-menu>.subscreen{width:min(1280px,calc(100vw - 64px));max-width:1280px;min-height:min(820px,calc(100svh - 48px));margin:auto;padding:clamp(22px,3vw,42px);border:1px solid #78b9e833;border-radius:28px;background:linear-gradient(145deg,#0d2340eF,#101b36ed 58%,#171936ed);box-shadow:0 24px 80px #0007,inset 0 1px #ffffff12;backdrop-filter:blur(8px)}
+#overlay.fullscreen-menu>.subscreen .subscreen-top{margin-bottom:28px}
+#overlay.fullscreen-menu>.subscreen .shop-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
+#overlay.fullscreen-menu>.subscreen .shop-item{padding:20px 16px}
+#overlay.fullscreen-menu>.subscreen .skin-preview{width:170px;height:100px}
+#overlay.fullscreen-menu>.subscreen .record-card{max-width:680px}
+@media(max-width:800px){#overlay.fullscreen-menu>.subscreen{width:calc(100vw - 28px);min-height:auto;padding:18px 14px;border-radius:20px}#overlay.fullscreen-menu>.subscreen .shop-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}#overlay.fullscreen-menu>.subscreen .shop-item{padding:14px 10px}#overlay.fullscreen-menu>.subscreen .skin-preview{width:125px;height:76px}}
+@media(max-width:520px){#overlay.fullscreen-menu>.subscreen{width:100%;padding:14px 10px;margin:12px auto;border-radius:18px}#overlay.fullscreen-menu>.subscreen .subscreen-top{margin-bottom:16px}#overlay.fullscreen-menu>.subscreen .shop-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}}
 </style>
 </head>
 <body>
