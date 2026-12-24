@@ -636,6 +636,199 @@ body{align-items:start!important;justify-items:center!important}
  opacity:.82!important;animation:quiet-star-twinkle 4.5s ease-in-out infinite!important;
 }
 #overlay.fullscreen-menu:has(#galaxyScreen:not([hidden]))>#galaxyScreen{position:relative;z-index:1}
+
+/* Hangar + store visual pass: original midnight-blue starfield and HUD-matched cyan accents.
+   CSS-only presentation update; ship stats, prices, purchases and game rules are untouched. */
+#overlay.fullscreen-menu:has(#shopScreen:not([hidden])),
+#overlay.fullscreen-menu:has(#storeScreen:not([hidden])){
+ background-color:#071426!important;
+ background-image:
+  radial-gradient(ellipse at 22% 16%,#17436a66 0,transparent 42%),
+  radial-gradient(ellipse at 82% 78%,#123b5866 0,transparent 40%),
+  linear-gradient(155deg,#102a45 0%,#08182d 52%,#050e1d 100%)!important;
+ background-size:cover!important;
+ animation:none!important;
+}
+#overlay.fullscreen-menu:has(#shopScreen:not([hidden]))::before,
+#overlay.fullscreen-menu:has(#storeScreen:not([hidden]))::before{
+ display:none!important;content:none!important;background:none!important;box-shadow:none!important;
+}
+#overlay.fullscreen-menu:has(#shopScreen:not([hidden]))::after,
+#overlay.fullscreen-menu:has(#storeScreen:not([hidden]))::after{
+ display:block!important;content:""!important;position:absolute;inset:0;z-index:0;pointer-events:none;
+ background-color:transparent!important;
+ background-image:
+  radial-gradient(1.5px 1.5px at 8% 17%,#d9f5ff 98%,transparent),
+  radial-gradient(1px 1px at 19% 73%,#8cecff 98%,transparent),
+  radial-gradient(1.5px 1.5px at 34% 31%,#fff 98%,transparent),
+  radial-gradient(1px 1px at 53% 86%,#a8eaff 98%,transparent),
+  radial-gradient(1.5px 1.5px at 71% 21%,#fff 98%,transparent),
+  radial-gradient(1px 1px at 88% 64%,#8cecff 98%,transparent),
+  radial-gradient(1px 1px at 96% 12%,#fff 98%,transparent);
+ background-size:260px 210px,330px 270px,390px 320px,280px 230px,420px 350px,310px 250px,360px 290px!important;
+ opacity:.58!important;animation:quiet-star-twinkle 6s ease-in-out infinite!important;
+}
+#overlay.fullscreen-menu:has(#shopScreen:not([hidden]))>.subscreen,
+#overlay.fullscreen-menu:has(#storeScreen:not([hidden]))>.subscreen{
+ position:relative;z-index:1;
+ border:1px solid #34516e;
+ border-radius:22px;
+ background:linear-gradient(155deg,#10243aee 0%,#0b1c31f2 58%,#0a192cf2 100%);
+ box-shadow:0 22px 65px #0008,inset 0 1px #d5f3ff12;
+}
+#overlay.fullscreen-menu:has(#shopScreen:not([hidden])) .subscreen-top,
+#overlay.fullscreen-menu:has(#storeScreen:not([hidden])) .subscreen-top{
+ padding-bottom:18px;margin-bottom:22px;
+ border-bottom:1px solid #294663;
+}
+#overlay.fullscreen-menu:has(#shopScreen:not([hidden])) .subscreen-top h2,
+#overlay.fullscreen-menu:has(#storeScreen:not([hidden])) .subscreen-top h2{
+ color:#f4f8ff;letter-spacing:.1em;text-shadow:0 0 22px #65dfff22;
+}
+#overlay.fullscreen-menu:has(#shopScreen:not([hidden])) .subscreen-top p,
+#overlay.fullscreen-menu:has(#storeScreen:not([hidden])) .subscreen-top p{
+ color:#b0c5dc;line-height:1.5;
+}
+#overlay.fullscreen-menu:has(#shopScreen:not([hidden])) .shop-balance,
+#overlay.fullscreen-menu:has(#storeScreen:not([hidden])) .shop-balance{
+ border-color:#54718d;background:linear-gradient(110deg,#102b43,#172a42);
+ box-shadow:inset 0 1px #ffffff12,0 0 18px #3bc9e51a;
+}
+#overlay.fullscreen-menu:has(#shopScreen:not([hidden])) .shop-item{
+ border-color:#34516e;border-radius:17px;
+ background:linear-gradient(145deg,#142b45f5,#0d1d33f5);
+ box-shadow:0 12px 28px #0005,inset 0 1px #ffffff10;
+}
+#overlay.fullscreen-menu:has(#shopScreen:not([hidden])) .shop-item::before{
+ height:2px;opacity:.8;
+}
+#overlay.fullscreen-menu:has(#shopScreen:not([hidden])) .shop-item h3{
+ color:#f4f8ff;font-size:17px;
+}
+#overlay.fullscreen-menu:has(#shopScreen:not([hidden])) .shop-item p{
+ color:#b0c5dc;font-size:13px;line-height:1.45;
+}
+#overlay.fullscreen-menu:has(#shopScreen:not([hidden])) .shop-spec{
+ border-color:#34516e;background:#0a1a2e;color:#b9cde0;font-size:11px;
+}
+#overlay.fullscreen-menu:has(#shopScreen:not([hidden])) .shop-spec b{
+ color:#edf7ff;font-size:12px;
+}
+#overlay.fullscreen-menu:has(#shopScreen:not([hidden])) .shop-ability{
+ border-color:#398c9b;background:linear-gradient(100deg,#10394a,#142a46);color:#d1faff;
+}
+#overlay.fullscreen-menu:has(#shopScreen:not([hidden])) .shop-item button{
+ min-height:44px;border:1px solid #55d5d8;
+ background:linear-gradient(100deg,#137e83,#246eb2);color:#f4ffff;
+}
+#overlay.fullscreen-menu:has(#shopScreen:not([hidden])) .shop-item button:disabled{
+ border-color:#3a536d;background:#1a3048;color:#b2c4d7;opacity:.88;filter:none;
+}
+#overlay.fullscreen-menu:has(#shopScreen:not([hidden])) .shop-item.selected{
+ border-color:#65e8dc;
+ box-shadow:0 0 0 1px #65e8dc,0 0 24px #31c9c044,0 14px 32px #0007;
+}
+#overlay.fullscreen-menu:has(#shopScreen:not([hidden])) .shop-launch{
+ border-color:#8ef4ed;background:linear-gradient(100deg,#16a99e,#267fc4 62%,#4268bd);
+ box-shadow:0 0 24px #29c8ed30,0 10px 26px #0006;
+}
+#overlay.fullscreen-menu:has(#shopScreen:not([hidden])) .shop-note,
+#overlay.fullscreen-menu:has(#storeScreen:not([hidden])) .shop-note{
+ color:#9fb8d0;
+}
+#overlay.fullscreen-menu:has(#storeScreen:not([hidden])) .store-section-title{
+ display:flex;align-items:center;gap:14px;color:#7ee7d4;
+}
+#overlay.fullscreen-menu:has(#storeScreen:not([hidden])) .store-section-title::after{
+ content:"";height:1px;flex:1;background:linear-gradient(90deg,#3b8797aa,transparent);
+}
+#overlay.fullscreen-menu:has(#storeScreen:not([hidden])) .store-item{
+ position:relative;overflow:hidden;border-color:#34516e;border-radius:18px;
+ background:linear-gradient(145deg,#142b45f5,#0d1d33f5);
+ box-shadow:0 12px 28px #0005,inset 0 1px #ffffff10;
+ transition:transform .18s ease,border-color .18s ease,box-shadow .18s ease;
+}
+#overlay.fullscreen-menu:has(#storeScreen:not([hidden])) .store-item::before{
+ content:"";position:absolute;inset:0 0 auto;height:2px;
+ background:linear-gradient(90deg,transparent,#48cbd4,transparent);opacity:.75;
+}
+#overlay.fullscreen-menu:has(#storeScreen:not([hidden])) .store-item.permanent{
+ border-color:#398c8b;background:linear-gradient(145deg,#103b48f5,#10233af5);
+}
+#overlay.fullscreen-menu:has(#storeScreen:not([hidden])) .store-icon{
+ display:grid;place-items:center;width:58px;height:58px;margin:0 0 14px;
+ border:1px solid #4b9eb2;border-radius:16px;
+ background:radial-gradient(circle at 35% 25%,#2b728c,#12334c 72%);
+ box-shadow:0 0 22px #3bc9e533,inset 0 1px #ffffff22;
+ font-size:29px;
+}
+#overlay.fullscreen-menu:has(#storeScreen:not([hidden])) .store-item h3{
+ color:#f4f8ff;font-size:19px;
+}
+#overlay.fullscreen-menu:has(#storeScreen:not([hidden])) .store-item p{
+ color:#b8cce0;line-height:1.5;
+}
+#overlay.fullscreen-menu:has(#storeScreen:not([hidden])) .store-owned{
+ display:inline-flex;align-items:center;min-height:28px;padding:4px 11px;
+ border:1px solid #398c8b;border-radius:99px;background:#0b2936;
+ color:#8ef4df;
+}
+#overlay.fullscreen-menu:has(#storeScreen:not([hidden])) .store-item button{
+ border-color:#55d5d8;background:linear-gradient(100deg,#137e83,#246eb2);
+ color:#f4ffff;transition:filter .16s ease,transform .16s ease,box-shadow .16s ease;
+}
+#overlay.fullscreen-menu:has(#storeScreen:not([hidden])) .store-item button:disabled{
+ border-color:#3a536d;background:#1a3048;color:#b2c4d7;opacity:.86;filter:none;
+}
+#overlay.fullscreen-menu:has(#storeScreen:not([hidden])) .store-item button:not(:disabled):hover,
+#overlay.fullscreen-menu:has(#shopScreen:not([hidden])) .shop-item button:not(:disabled):hover{
+ filter:brightness(1.12);transform:translateY(-1px);box-shadow:0 0 18px #3bc9e544;
+}
+#overlay.fullscreen-menu:has(#storeScreen:not([hidden])) button:focus-visible,
+#overlay.fullscreen-menu:has(#shopScreen:not([hidden])) button:focus-visible{
+ outline:3px solid #ffe27a;outline-offset:3px;
+}
+@media(max-width:800px){
+ #overlay.fullscreen-menu:has(#shopScreen:not([hidden]))>.subscreen,
+ #overlay.fullscreen-menu:has(#storeScreen:not([hidden]))>.subscreen{border-radius:18px}
+ #overlay.fullscreen-menu:has(#shopScreen:not([hidden])) .subscreen-top,
+ #overlay.fullscreen-menu:has(#storeScreen:not([hidden])) .subscreen-top{margin-bottom:16px;padding-bottom:14px}
+}
+@media(max-width:520px){
+ #overlay.fullscreen-menu:has(#shopScreen:not([hidden]))>.subscreen,
+ #overlay.fullscreen-menu:has(#storeScreen:not([hidden]))>.subscreen{
+  padding:15px 11px;margin:10px auto;width:100%;border-radius:16px;
+ }
+ #overlay.fullscreen-menu:has(#shopScreen:not([hidden])) .shop-item{padding:13px 10px}
+ #overlay.fullscreen-menu:has(#shopScreen:not([hidden])) .shop-item h3{font-size:14px}
+ #overlay.fullscreen-menu:has(#shopScreen:not([hidden])) .shop-item p{font-size:11px}
+ #overlay.fullscreen-menu:has(#shopScreen:not([hidden])) .shop-spec{font-size:10px;padding:6px}
+ #overlay.fullscreen-menu:has(#shopScreen:not([hidden])) .shop-spec b{font-size:11px}
+ #overlay.fullscreen-menu:has(#storeScreen:not([hidden])) .store-item{padding:16px}
+}
+@media(prefers-reduced-motion:reduce){
+ #overlay.fullscreen-menu:has(#shopScreen:not([hidden]))::after,
+ #overlay.fullscreen-menu:has(#storeScreen:not([hidden]))::after{animation:none!important}
+ #overlay.fullscreen-menu:has(#storeScreen:not([hidden])) .store-item,
+ #overlay.fullscreen-menu:has(#storeScreen:not([hidden])) .store-item button{transition:none!important}
+}
+
+/* Narrow hangar layout: keep ship names and specification labels readable on phones. */
+@media(max-width:520px){
+ #overlay.fullscreen-menu:has(#shopScreen:not([hidden])) .shop-grid{
+  grid-template-columns:minmax(0,1fr);gap:12px;
+ }
+ #overlay.fullscreen-menu:has(#shopScreen:not([hidden])) .shop-item{
+  width:100%;max-width:420px;margin-inline:auto;padding:16px 14px;
+ }
+ #overlay.fullscreen-menu:has(#shopScreen:not([hidden])) .skin-preview{
+  width:150px;height:90px;
+ }
+ #overlay.fullscreen-menu:has(#shopScreen:not([hidden])) .shop-item p{
+  font-size:12px;min-height:0;
+ }
+ #overlay.fullscreen-menu:has(#shopScreen:not([hidden])) .shop-specs{gap:8px}
+}
 </style>
 </head>
 <body>
