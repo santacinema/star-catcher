@@ -230,6 +230,67 @@ body{align-items:start!important;justify-items:center!important}
  #overlay.fullscreen-menu:has(#shopScreen:not([hidden]))::before,#overlay.fullscreen-menu:has(#recordsScreen:not([hidden]))::before{width:160px;left:-100px;top:20%}
  #overlay.fullscreen-menu:has(#shopScreen:not([hidden]))::after,#overlay.fullscreen-menu:has(#recordsScreen:not([hidden]))::after{opacity:.65!important}
 }
+
+/* Definitive level-result layout: start at the top; never center an over-height panel */
+#overlay:not(.fullscreen-menu){
+ display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:flex-start!important;
+ padding:12px!important;overflow-y:auto!important;overflow-x:hidden!important;
+}
+#overlay:not(.fullscreen-menu)>.panel{
+ flex:0 0 auto!important;width:min(440px,100%)!important;max-width:440px!important;
+ max-height:none!important;overflow:visible!important;margin:0 auto!important;
+ padding:0 4px 12px!important;
+}
+#overlay:not(.fullscreen-menu)>.panel h2{font-size:clamp(25px,4vw,34px)!important;line-height:1.12!important}
+#overlay:not(.fullscreen-menu)>.panel>p{font-size:14px!important;line-height:1.35!important;margin:7px 0 10px!important}
+#overlay:not(.fullscreen-menu) #start,#overlay:not(.fullscreen-menu) #homeBtn{min-height:42px!important;padding:9px 14px!important;margin:6px auto!important}
+#overlay:not(.fullscreen-menu) #achievementPanel{margin:8px auto 0!important}
+#overlay:not(.fullscreen-menu) #achievementPanel h3{font-size:14px!important;margin:0 0 6px!important}
+#overlay:not(.fullscreen-menu) #achievementList{gap:5px!important}
+#overlay:not(.fullscreen-menu) .achievement{padding:6px 7px!important;font-size:10px!important}
+#overlay:not(.fullscreen-menu) .achievement b{font-size:11px!important}
+#overlay:not(.fullscreen-menu) .achievement small{font-size:9px!important;line-height:1.2!important}
+
+/* Hangar: one continuous midnight-blue nebula, two matching planets; no detached orbital rings */
+#overlay.fullscreen-menu:has(>.subscreen:not([hidden])){
+ background-color:#050d20!important;
+ background-image:
+ radial-gradient(ellipse at 18% 52%,#12658b55 0,transparent 34%),
+ radial-gradient(ellipse at 82% 50%,#51418a44 0,transparent 34%),
+ radial-gradient(ellipse at 50% 110%,#087e9840 0,transparent 42%),
+ linear-gradient(115deg,#030817 0%,#091a32 48%,#0b1530 100%)!important;
+}
+#overlay.fullscreen-menu:has(>.subscreen:not([hidden]))::before{
+ display:block!important;content:""!important;position:absolute;z-index:0;pointer-events:none;
+ width:clamp(230px,22vw,350px);aspect-ratio:1;left:-4%;top:50%;transform:translateY(-50%);
+ border-radius:50%;
+ background:radial-gradient(circle at 34% 27%,#d8fbff 0 1%,#80dfff 4%,#368ed0 17%,#20518f 38%,#142e5b 61%,#08162f 75%,#061126 78%);
+ box-shadow:inset -28px -24px 55px #020817,0 0 42px #36c7ff88,0 0 95px #258cff55;
+ opacity:1!important;filter:none!important;animation:none!important;
+}
+#overlay.fullscreen-menu:has(>.subscreen:not([hidden]))::after{
+ display:block!important;content:""!important;position:absolute;z-index:0;pointer-events:none;inset:0;
+ background:
+ radial-gradient(circle at 91% 49%,#e9e5ff 0 1%,#c2aaff 4%,#8568d4 16%,#51428f 37%,#292d65 59%,#121e43 73%,transparent 76%),
+ radial-gradient(ellipse at 91% 49%,#8d70ff33 0,transparent 32%),
+ radial-gradient(ellipse at 8% 15%,#fff 0 1px,transparent 3px),
+ radial-gradient(ellipse at 16% 78%,#9deeff 0 1.5px,transparent 3px),
+ radial-gradient(ellipse at 78% 16%,#fff 0 1px,transparent 3px),
+ radial-gradient(ellipse at 97% 82%,#e5caff 0 1.5px,transparent 3px),
+ radial-gradient(ellipse at 70% 72%,#8beeff 0 1px,transparent 3px),
+ radial-gradient(ellipse at 58% 10%,#fff 0 1px,transparent 3px);
+ opacity:1!important;
+}
+#overlay.fullscreen-menu:has(>.subscreen:not([hidden]))>.subscreen{z-index:1;position:relative}
+@media(max-width:800px){
+ #overlay.fullscreen-menu:has(>.subscreen:not([hidden]))::before{width:180px;left:-85px}
+ #overlay.fullscreen-menu:has(>.subscreen:not([hidden]))::after{opacity:.82!important}
+}
+@media(max-width:520px){
+ #overlay.fullscreen-menu:has(>.subscreen:not([hidden]))::before{width:140px;left:-90px;top:24%}
+ #overlay.fullscreen-menu:has(>.subscreen:not([hidden]))::after{opacity:.7!important}
+}
+
 </style>
 </head>
 <body>
