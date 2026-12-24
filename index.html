@@ -1,4 +1,4 @@
-﻿<!doctype html>
+<!doctype html>
 <html lang="ru">
 <head>
 <meta charset="utf-8">
@@ -18,7 +18,7 @@ h1{margin:0;font-size:clamp(25px,4vw,36px)}
 .stat b{color:#7ee7d4;font-variant-numeric:tabular-nums}
 #stage{position:relative;overflow:hidden;border:1px solid #34516e;border-radius:18px;background:#07101f;box-shadow:0 18px 60px #0008}
 canvas{display:block;width:100%;height:auto;touch-action:none}
-#overlay{position:absolute;inset:0;display:grid;place-items:center;background:#061326cf;text-align:center;padding:20px}
+#overlay{position:absolute;inset:0;display:grid;place-items:center;background:#061326cf;text-align:center;padding:20px;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
 #overlay[hidden]{display:none!important}
 .panel{max-width:440px}.panel h2{font-size:clamp(28px,5vw,42px);margin:0}.panel p{line-height:1.55;color:#d0dfef}
 button{border:0;border-radius:12px;padding:12px 19px;font:inherit;font-weight:700;cursor:pointer;background:#16b8a6;color:#06201e}
@@ -29,7 +29,7 @@ button:focus-visible{outline:3px solid #ffe27a;outline-offset:3px}
 .hint{color:#a9bdd3;font-size:14px}
 #toast{position:absolute;left:50%;top:18px;transform:translateX(-50%);padding:8px 14px;border-radius:999px;background:#123d4c;color:#b8fff2;font-weight:800;opacity:0;pointer-events:none;transition:opacity .15s}
 #toast.show{opacity:1}
-@media(max-width:520px){body{padding:9px}.controls{justify-content:center}.hint{width:100%;text-align:center}.settings{justify-content:center}}
+@media(max-width:520px){body{display:block;min-height:100svh;padding:9px;overflow-x:hidden}main{width:100%;margin:0 auto}.controls{justify-content:center}.hint{width:100%;text-align:center}.settings{justify-content:center}#overlay{place-items:start center;padding:14px 12px}.panel{width:100%;max-width:440px;margin:auto}.panel p{margin:10px 0 14px}#start{position:sticky;bottom:0;z-index:2;width:min(100%,320px);margin:8px auto 12px;box-shadow:0 4px 18px #0008}#achievementPanel{margin:8px auto 4px}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;transition:none!important}}
 </style>
 </head>
@@ -37,7 +37,7 @@ button:focus-visible{outline:3px solid #ffe27a;outline-offset:3px}
 <main>
 <header><h1>✨ Ловец звёзд</h1><div class="stats"><div class="stat">Жизни: <b id="lives" aria-live="polite">♥ ♥ ♥</b></div><div class="stat">Щит: <b id="shield" aria-live="polite">нет</b></div><div class="stat">Магнит: <b id="magnet" aria-live="polite">нет</b></div><div class="stat">Комбо: <b id="combo" aria-live="polite">—</b></div><div class="stat">&#1059;&#1088;&#1086;&#1074;&#1077;&#1085;&#1100;: <b id="level">1</b></div><div class="stat">Звёзды: <b id="stageProgress">0/8</b></div><div class="stat">Очки: <b id="score">0</b></div><div class="stat">Время: <b id="time">30</b></div><div class="stat">Рекорд: <b id="best">0</b></div></div></header>
 <div id="stageProgressBar" role="progressbar" aria-label="Прогресс уровня" aria-valuemin="0" aria-valuemax="8" aria-valuenow="0"><div id="stageFill"></div></div>
-<section id="stage"><canvas id="game" width="800" height="500" aria-label="Игровое поле"></canvas><div id="toast" aria-live="polite"></div><div id="overlay"><div class="panel"><h2 id="headline">Поймай звёзды!</h2><p id="message">Лови золотые звёзды и редкие кристаллы, избегай бомб и не пропускай добычу. У тебя 30 секунд!</p><div id="runStats" aria-live="polite"></div><div id="achievementPanel"><h3>🏆 Достижения <span id="achievementCount">0/6</span></h3><div id="achievementList"></div></div><button id="start">Начать игру</button></div></div></section>
+<section id="stage"><canvas id="game" width="800" height="500" aria-label="Игровое поле"></canvas><div id="toast" aria-live="polite"></div><div id="overlay"><div class="panel"><h2 id="headline">Поймай звёзды!</h2><p id="message">Лови золотые звёзды и редкие кристаллы, избегай бомб и не пропускай добычу. У тебя 30 секунд!</p><div id="runStats" aria-live="polite"></div><button id="start">Начать игру</button><div id="achievementPanel"><h3>🏆 Достижения <span id="achievementCount">0/6</span></h3><div id="achievementList"></div></div></div></div></section>
 <div class="controls"><div class="hint">Мышь: веди курсор по полю · Сенсор: веди пальцем · ← → или A / D · Кнопки тоже работают</div><div class="pad"><button class="secondary" id="left" aria-label="Влево">←</button><button class="secondary" id="right" aria-label="Вправо">→</button><button class="secondary" id="pause" aria-label="Пауза">Ⅱ</button><button class="secondary" id="restart" aria-label="Начать заново">↻</button></div></div>
 <div class="settings"><button class="secondary" id="sound" aria-pressed="true">Звук: вкл.</button><button class="secondary" id="motion" aria-pressed="false">Эффекты: вкл.</button></div>
 </main>
