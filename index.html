@@ -598,16 +598,18 @@ function drawStageAtmosphere(){
  const nx=560+Math.sin(phase*.035)*24,ny=175+Math.cos(phase*.027)*16;
  const neb=ctx.createRadialGradient(nx,ny,8,nx,ny,390);neb.addColorStop(0,w.nebula+'88');neb.addColorStop(.42,w.nebula+'35');neb.addColorStop(1,w.bottom+'00');ctx.fillStyle=neb;ctx.fillRect(0,0,W,H);
  const px=w.kind==='core'?680:684,py=w.kind==='fire'?145:158,pr=w.kind==='core'?126:112;
- ctx.save();ctx.globalAlpha=.22;ctx.beginPath();ctx.ellipse(px,py+8,pr*1.48,pr*.34,-.24,0,Math.PI*2);ctx.strokeStyle=w.ring;ctx.lineWidth=w.kind==='ice'?5:8;ctx.stroke();ctx.restore();
+ ctx.save();ctx.globalAlpha=.72;ctx.beginPath();ctx.ellipse(px,py+8,pr*1.48,pr*.34,-.24,0,Math.PI*2);ctx.strokeStyle=w.ring;ctx.lineWidth=w.kind==='ice'?5:8;ctx.shadowColor=w.ring;ctx.shadowBlur=14;ctx.stroke();ctx.restore();
  const planet=ctx.createRadialGradient(px-pr*.38,py-pr*.42,5,px,py,pr);w.planet.forEach((c,i)=>planet.addColorStop([0,.22,.62,1][i],c));
- ctx.save();ctx.globalAlpha=.72;ctx.beginPath();ctx.arc(px,py,pr,0,Math.PI*2);ctx.fillStyle=planet;ctx.fill();
+ ctx.save();ctx.globalAlpha=1;ctx.beginPath();ctx.arc(px,py,pr,0,Math.PI*2);ctx.fillStyle=planet;ctx.fill();
  ctx.globalAlpha=.3;ctx.strokeStyle=w.accent;ctx.lineWidth=2;ctx.beginPath();ctx.arc(px,py,pr*.88,-1.2,1.15);ctx.stroke();
  if(w.kind==='crystal'){ctx.globalAlpha=.42;ctx.strokeStyle='#f0d7ff';ctx.lineWidth=2;for(let i=0;i<5;i++){const x=px-65+i*29;ctx.beginPath();ctx.moveTo(x,py+35);ctx.lineTo(x+10,py-35-(i%2)*18);ctx.lineTo(x+23,py+35);ctx.stroke()}}
  else if(w.kind==='fire'){ctx.globalAlpha=.35;ctx.strokeStyle='#ffcb73';ctx.lineWidth=3;for(let i=0;i<3;i++){ctx.beginPath();ctx.ellipse(px,py,pr*(.58+i*.12),pr*(.25+i*.06),phase*.08+i*.7,0,Math.PI*2);ctx.stroke()}}
  else if(w.kind==='ice'){ctx.globalAlpha=.42;ctx.strokeStyle='#d9ffff';ctx.lineWidth=2;for(let i=0;i<6;i++){const a=i*Math.PI/3;ctx.beginPath();ctx.moveTo(px+Math.cos(a)*25,py+Math.sin(a)*25);ctx.lineTo(px+Math.cos(a)*pr*.82,py+Math.sin(a)*pr*.82);ctx.stroke()}}
  else if(w.kind==='core'){ctx.globalAlpha=.35;ctx.strokeStyle='#fff0b0';ctx.lineWidth=2;for(let i=0;i<4;i++){ctx.beginPath();ctx.arc(px,py,pr*(1.12+i*.13),phase*.12+i,phase*.12+i+Math.PI*1.25);ctx.stroke()}}
  ctx.restore();
- for(let i=0;i<65;i++){ctx.globalAlpha=.16+(i%5)*.09;ctx.fillStyle=i%7===0?w.accent:'#e8f2ff';const x=i*137%W,y=(i*71+phase*(3+i%3))%H,size=i%9===0?3:2;ctx.fillRect(x,y,size,size)}
+ // Draw the near half of the orbital ring over the opaque planet.
+ ctx.save();ctx.globalAlpha=.92;ctx.strokeStyle=w.ring;ctx.lineWidth=w.kind==='ice'?5:8;ctx.shadowColor=w.ring;ctx.shadowBlur=14;ctx.beginPath();ctx.ellipse(px,py+8,pr*1.48,pr*.34,-.24,0,Math.PI);ctx.stroke();ctx.restore();
+ for(let i=0;i<65;i++){ctx.globalAlpha=.16+(i%5)*.09;ctx.fillStyle=i%7===0?w.accent:'#e8f2ff';const x=i*137%W,y=(i*71+phase*(3+i%3))%H,size=i%9===0?3:2;ctx.fillRect(x,y,size,size)}ctx.globalAlpha=1;
  if(effectsOn){ctx.save();for(const layer of spaceLayers)for(const p of layer){const y=(p.y+phase*p.speed)%H;ctx.globalAlpha=.1+.1*(1+Math.sin(phase*1.4+p.phase));ctx.fillStyle=p.phase%3<1?w.accent:'#e6edff';ctx.beginPath();ctx.arc(p.x,y,p.r,0,Math.PI*2);ctx.fill()}ctx.restore()}
  if(w.kind==='crystal'||w.kind==='ice'){ctx.save();ctx.globalAlpha=.18;ctx.strokeStyle=w.accent;ctx.lineWidth=2;for(let i=0;i<7;i++){const x=35+i*112+(i%2)*22,y=370+(i%3)*34;ctx.beginPath();ctx.moveTo(x,y+24);ctx.lineTo(x+8,y-18-(i%2)*12);ctx.lineTo(x+19,y+24);ctx.stroke()}ctx.restore()}
  if(w.kind==='fire'){ctx.save();ctx.globalAlpha=.14;ctx.strokeStyle='#ff8955';ctx.lineWidth=2;for(let i=0;i<4;i++){const x=100+i*190;ctx.beginPath();ctx.arc(x,500,90+i*12,Math.PI*1.12,Math.PI*1.82);ctx.stroke()}ctx.restore()}
