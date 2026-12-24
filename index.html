@@ -404,6 +404,17 @@ body{align-items:start!important;justify-items:center!important}
 #stage>#overlay:not(.fullscreen-menu){position:absolute!important;inset:0!important;display:block!important;box-sizing:border-box;width:auto!important;height:auto!important;min-height:0!important;max-height:none!important;padding:12px 12px 18px!important;overflow-x:hidden!important;overflow-y:scroll!important;overscroll-behavior:contain!important;-webkit-overflow-scrolling:touch!important;touch-action:pan-y!important;scrollbar-gutter:stable;}
 #stage>#overlay:not(.fullscreen-menu)>.panel{display:block!important;position:relative!important;box-sizing:border-box;width:min(440px,100%)!important;max-width:440px!important;height:auto!important;min-height:0!important;max-height:none!important;overflow:visible!important;margin:0 auto!important;padding:0 4px 16px!important;}
 #stage>#overlay:not(.fullscreen-menu) #achievementList{max-height:none!important;overflow:visible!important;touch-action:auto!important;}
+/* On phones, level results must scroll in the viewport, not inside the clipped game stage. */
+@media(max-width:650px),(max-height:600px){
+ #stage>#overlay:not(.fullscreen-menu){position:fixed!important;inset:0!important;z-index:1000!important;width:100vw!important;height:100vh!important;height:100dvh!important;max-height:100vh!important;max-height:100dvh!important;overflow-x:hidden!important;overflow-y:auto!important;overscroll-behavior-y:contain!important;-webkit-overflow-scrolling:touch!important;touch-action:pan-y!important;}
+ #stage>#overlay:not(.fullscreen-menu)>.panel{width:min(440px,100%)!important;max-height:none!important;overflow:visible!important;}
+}
+@media(max-height:600px){
+ #stage>#overlay:not(.fullscreen-menu) #achievementList{grid-template-columns:1fr!important;gap:8px!important;}
+ #stage>#overlay:not(.fullscreen-menu) .achievement{padding:9px 10px!important;font-size:12px!important;}
+ #stage>#overlay:not(.fullscreen-menu) .achievement b{font-size:13px!important;}
+ #stage>#overlay:not(.fullscreen-menu) .achievement small{font-size:10px!important;}
+}
 </style>
 </head>
 <body>
