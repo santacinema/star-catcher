@@ -42,6 +42,8 @@ button:focus-visible{outline:3px solid #ffe27a;outline-offset:3px}
 .menu-subtitle{margin:14px auto 28px;color:#c1d5ed;font-size:clamp(14px,2.4vw,18px);letter-spacing:.04em}
 .menu-actions{display:grid;gap:12px;width:min(520px,100%);margin:0 auto}
 .menu-actions button{min-height:62px;border-radius:16px;font-size:clamp(16px,2.5vw,20px);letter-spacing:.045em;box-shadow:0 9px 26px #0006;transition:transform .16s ease,filter .16s ease}
+.menu-actions .menu-hangar{display:flex;align-items:center;justify-content:center;gap:12px;background:linear-gradient(110deg,#142c43ee,#183b58ee 55%,#202d50ee);border:1px solid #55cde0;color:#eafaff;box-shadow:0 0 20px #36cbe522,0 9px 26px #0006}
+.menu-hangar-icon{width:34px;height:34px;flex:0 0 34px;filter:drop-shadow(0 0 7px #55dfff88)}
 .menu-actions button:hover{transform:translateY(-2px);filter:brightness(1.12)}
 .menu-actions .menu-primary{background:linear-gradient(100deg,#16b8c9,#4a8dff 55%,#9563f2);color:#fff;border:1px solid #9deeff66;box-shadow:0 0 28px #29c8ed35,0 10px 28px #0007}
 .menu-actions .secondary{background:linear-gradient(110deg,#121f3aee,#1a2346ee);border:1px solid #5b76a7;color:#eaf3ff}
@@ -444,7 +446,7 @@ body{align-items:start!important;justify-items:center!important}
 <p class="menu-eyebrow">КОСМИЧЕСКАЯ АРКАДА</p>
 <h2 class="menu-title">ЛОВЕЦ <span>ЗВЁЗД</span></h2>
 <p class="menu-subtitle">Собирай сияние галактики. Стань легендой космоса.</p>
-<div class="menu-actions"><button id="menuPlay" class="menu-primary">🚀 Начать игру</button><button id="menuShop" class="secondary">🚀 Ангар · корабли</button><button id="menuStore" class="secondary">🛒 Магазин · бонусы и улучшения</button><button id="menuRecords" class="secondary">🏆 Рекорды и достижения</button></div>
+<div class="menu-actions"><button id="menuPlay" class="menu-primary">🚀 Начать игру</button><button id="menuShop" class="secondary menu-hangar"><svg class="menu-hangar-icon" viewBox="0 0 48 48" aria-hidden="true"><path d="M5 40V18L24 6l19 12v22" fill="#183b58" stroke="#78e8ff" stroke-width="2.4" stroke-linejoin="round"/><path d="M11 40V22h26v18" fill="#0a1a31" stroke="#4faecb" stroke-width="1.8"/><path d="M24 13v5M18 40l6-18 6 18M14 30h5m10 0h5" fill="none" stroke="#a8f4ff" stroke-width="1.8" stroke-linecap="round"/><path d="M24 22l-3 9 3-2 3 2-3-9Z" fill="#6ce8ff" stroke="#d7fbff" stroke-width="1"/><circle cx="24" cy="35" r="1.5" fill="#ffe58a"/></svg><span>Ангар · корабли</span></button><button id="menuStore" class="secondary">🛒 Магазин · бонусы и улучшения</button><button id="menuRecords" class="secondary">🏆 Рекорды и достижения</button></div>
 <div class="menu-wallet"><div><small>КРЕДИТЫ</small><b><span class="coin-icon" aria-hidden="true">✦</span> <span id="walletCount">0</span></b></div><div><small>ЛУЧШИЙ СЧЁТ</small><b>✨ <span id="menuBest">0</span></b></div><div><small>ДОСТИЖЕНИЯ</small><b>🏅 <span id="menuAchievements">0/6</span></b></div></div>
 <p class="menu-footnote">Каждая звезда приближает тебя к новому кораблю.</p>
 </div>
