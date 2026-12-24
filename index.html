@@ -153,6 +153,8 @@ body.menu-active{display:block;overflow:hidden;height:100svh;min-height:100svh;p
 #overlay:not(.fullscreen-menu)>.panel{margin-block:auto}
 /* Final visual correction: preserve the SVG ship's authored position and make hangar side worlds vivid */
 .scene-ship{transform-origin:initial!important;animation:scene-ship-light 3.8s ease-in-out infinite!important}
+.scene-ship-motion{transform-box:fill-box;transform-origin:center;animation:scene-ship-float 4.6s ease-in-out infinite}
+@keyframes scene-ship-float{0%,100%{translate:0 0}50%{translate:7px -11px}}
 @keyframes scene-ship-light{0%,100%{filter:drop-shadow(0 0 7px #54dcff)}50%{filter:drop-shadow(0 0 19px #54dcff) drop-shadow(0 0 30px #4e6dff88)}}
 #overlay.fullscreen-menu:has(>.subscreen:not([hidden]))::before{
  display:block!important;content:""!important;position:absolute;z-index:0;pointer-events:none;
@@ -391,6 +393,12 @@ body{align-items:start!important;justify-items:center!important}
 .store-item button{width:100%;min-height:44px;border:1px solid #45c8d8;border-radius:11px;background:linear-gradient(110deg,#116c82,#167e8b);color:white;font-weight:800;cursor:pointer}
 .store-item button:disabled{opacity:.45;cursor:not-allowed;filter:grayscale(.45)}
 @media(max-width:600px){#overlay.fullscreen-menu:has(#storeScreen:not([hidden]))>.subscreen{padding:14px 10px}.store-grid{grid-template-columns:1fr;gap:10px}.store-item{padding:16px}.store-item p{min-height:0}.store-section-title{margin-top:12px}}
+/* Main menu hover feedback: brighter outlines and a clear, restrained neon halo. */
+#overlay.fullscreen-menu #menuScreen .menu-actions button{border:1px solid #587da8;transition:transform .16s ease,filter .16s ease,border-color .16s ease,box-shadow .16s ease}
+#overlay.fullscreen-menu #menuScreen .menu-actions button:hover{border-color:#b9f5ff;filter:brightness(1.22);box-shadow:0 0 0 2px #75eaff55,0 0 24px #48dfff88,0 0 42px #5685ff55,0 10px 28px #0008}
+#overlay.fullscreen-menu #menuScreen .menu-actions button:focus-visible{outline:3px solid #fff0a0;outline-offset:4px;box-shadow:0 0 0 2px #75eaff66,0 0 25px #48dfff88,0 10px 28px #0008}
+#overlay.fullscreen-menu #menuScreen .menu-actions .menu-primary:hover{border-color:#d8ffff;box-shadow:0 0 0 2px #8df5ff88,0 0 30px #29d9ffbb,0 0 48px #9563f288,0 10px 28px #0008}
+@media(prefers-reduced-motion:reduce){.scene-ship-motion{animation:none!important}}
 </style>
 </head>
 <body>
@@ -428,6 +436,7 @@ body{align-items:start!important;justify-items:center!important}
 <g class="scene-asteroid a3" transform="translate(570 110) scale(.42)"><path d="M-25 -9 L-14 -26 8 -28 25 -9 20 15 1 27 -21 16Z" fill="#8492b5" stroke="#c6d9f3" stroke-width="2"/></g>
 <g transform="translate(585 270)"><path d="M-44 12 L-30 -18 25 -18 45 12 28 20 -29 20Z" fill="#172c53" stroke="#79d8f4" stroke-width="2"/><path d="M-22 -18 L-10 -38 15 -38 28 -18" fill="#263e71" stroke="#a2e9ff" stroke-width="2"/><g fill="#62e9ff"><rect x="-24" y="-7" width="9" height="8" rx="2"/><rect x="-7" y="-7" width="9" height="8" rx="2"/><rect x="10" y="-7" width="9" height="8" rx="2"/></g><path d="M-55 14 H55" stroke="#67dfff" stroke-width="2" opacity=".7"/></g>
 <g class="scene-ship" transform="translate(285 420) scale(.86)">
+<g class="scene-ship-motion">
 <ellipse cx="0" cy="57" rx="78" ry="18" fill="#2abfff" opacity=".13" filter="url(#softGlow)"/>
 <path class="scene-engine" d="M-12 40 Q0 104 12 40Z" fill="url(#engineGlow)"/>
 <path d="M-18 25 L-78 49 -52 5 -25 -5 M18 25 L78 49 52 5 25 -5" fill="#243f80" stroke="#93eaff" stroke-width="3" stroke-linejoin="round"/>
@@ -436,6 +445,7 @@ body{align-items:start!important;justify-items:center!important}
 <path d="M-7 30 L-23 45 -11 43 M7 30 L23 45 11 43" fill="none" stroke="#72e9ff" stroke-width="3"/>
 <circle cx="0" cy="0" r="5" fill="#fff" filter="url(#softGlow)"/>
 <path d="M-43 35 l-8 9 M46 32 l8 10 M-62 55 l-7 5" stroke="#7defff" stroke-width="3" stroke-linecap="round"/>
+</g>
 </g>
 <g fill="#fff"><circle cx="78" cy="295" r="2"/><circle cx="690" cy="190" r="2"/><circle cx="520" cy="550" r="2"/><circle cx="290" cy="80" r="1.7"/><circle cx="720" cy="350" r="1.5"/></g>
 <g fill="#75eaff"><circle cx="140" cy="350" r="2"/><circle cx="470" cy="70" r="1.5"/><circle cx="610" cy="560" r="1.7"/></g>
