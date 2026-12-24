@@ -82,7 +82,7 @@ button:focus-visible{outline:3px solid #ffe27a;outline-offset:3px}
 .record-card strong{font-size:clamp(34px,7vw,54px);color:#ffe27a;font-variant-numeric:tabular-nums}.record-card span{color:#a7bbd5;font-size:13px}
 /* Level-clear celebration: separate presentation layer; gameplay state stays untouched. */
 #overlay.levelup-mode{background:radial-gradient(ellipse at 50% 42%,#145b7cdd 0,transparent 48%),linear-gradient(145deg,#041326f5,#071a35f5 58%,#17143bf5)}
-#overlay.levelup-mode #gamePanel{width:min(560px,100%);max-width:560px;padding:clamp(18px,4vw,34px);border:1px solid #6deaff88;border-radius:26px;background:linear-gradient(150deg,#102e50f2,#111d3df2 60%,#29204ff2);box-shadow:0 0 0 1px #ffffff12 inset,0 0 38px #39cfff44,0 24px 70px #0009;position:relative;overflow:hidden}
+#overlay.levelup-mode #gamePanel{width:min(560px,100%);max-width:560px;margin-inline:auto;text-align:center;padding:clamp(18px,4vw,34px);border:1px solid #6deaff88;border-radius:26px;background:linear-gradient(150deg,#102e50f2,#111d3df2 60%,#29204ff2);box-shadow:0 0 0 1px #ffffff12 inset,0 0 38px #39cfff44,0 24px 70px #0009;position:relative;overflow:hidden}
 #overlay.levelup-mode #gamePanel::before{content:"";position:absolute;inset:0 0 auto;height:3px;background:linear-gradient(90deg,transparent,#8ffaff,#fff,#a78bfa,transparent)}
 .levelup-art,.levelup-kicker{display:none}.levelup-reward[hidden]{display:none!important}#overlay.levelup-mode .levelup-art{display:grid}#overlay.levelup-mode .levelup-kicker{display:block}.levelup-art{position:relative;place-items:center;width:clamp(116px,22vw,154px);aspect-ratio:1;margin:0 auto 12px;border-radius:50%;background:radial-gradient(circle,#fff7c955 0 9%,#ffe27a33 10% 27%,#4fdfff22 48%,transparent 70%);animation:levelup-float 2.8s ease-in-out infinite}
 .levelup-art::before,.levelup-art::after{content:"";position:absolute;inset:8%;border:1px solid #83efff99;border-radius:50%;box-shadow:0 0 18px #42dfff55;animation:levelup-orbit 7s linear infinite}
@@ -90,7 +90,7 @@ button:focus-visible{outline:3px solid #ffe27a;outline-offset:3px}
 .levelup-star{font-size:clamp(66px,12vw,92px);line-height:1;color:#fff0a0;text-shadow:0 0 14px #ffe27a,0 0 36px #ffbd4f;filter:drop-shadow(0 0 12px #ffe27a88)}
 .levelup-kicker{margin:0 0 8px;color:#8cecff;font-size:12px;font-weight:950;letter-spacing:.3em}
 #overlay.levelup-mode #headline{font-size:clamp(28px,5vw,43px);line-height:1.08;color:#fff;text-shadow:0 0 24px #65dfff88;letter-spacing:.025em}
-#overlay.levelup-mode #message{max-width:430px;margin:12px auto 18px;color:#d9ecff;font-size:clamp(14px,2vw,17px)}
+#overlay.levelup-mode #message{width:100%;max-width:430px;margin:12px auto 18px;text-align:center;color:#d9ecff;font-size:clamp(14px,2vw,17px)}
 .levelup-reward{display:flex;justify-content:center;align-items:center;gap:10px;width:max-content;max-width:100%;margin:0 auto 18px;padding:10px 18px;border:1px solid #f4d77b88;border-radius:999px;background:linear-gradient(100deg,#6b4c1f66,#3c376766);color:#fff0a8;font-weight:900;box-shadow:0 0 22px #ffd65a22}
 .levelup-reward b{font-size:24px;color:#fff}
 #overlay.levelup-mode #start{min-width:min(100%,300px);padding:15px 24px;border:1px solid #b7ffff99;border-radius:15px;background:linear-gradient(100deg,#13bcae,#328fe8 58%,#8565ed);color:#fff;font-size:clamp(16px,2.4vw,19px);box-shadow:0 0 28px #32c8ee55,0 10px 24px #0006}
