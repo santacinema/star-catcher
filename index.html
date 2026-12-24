@@ -291,6 +291,47 @@ body{align-items:start!important;justify-items:center!important}
  #overlay.fullscreen-menu:has(>.subscreen:not([hidden]))::after{opacity:.7!important}
 }
 
+/* Final hangar scene override: supersede legacy high-specificity shop-screen pseudo backgrounds */
+#overlay.fullscreen-menu:has(#shopScreen:not([hidden])){
+ background-color:#061329!important;
+ background-image:
+  radial-gradient(ellipse at 18% 48%,#126b9a55 0,transparent 38%),
+  radial-gradient(ellipse at 82% 55%,#354f9250 0,transparent 40%),
+  radial-gradient(ellipse at 50% 105%,#087e9850 0,transparent 45%),
+  linear-gradient(112deg,#030a1a 0%,#071a33 48%,#0a1730 100%)!important;
+ background-size:cover!important;animation:none!important;
+}
+#overlay.fullscreen-menu:has(#shopScreen:not([hidden]))::before{
+ display:block!important;content:""!important;position:absolute;z-index:0;pointer-events:none;
+ width:clamp(320px,34vw,540px)!important;aspect-ratio:1;left:-12%!important;right:auto!important;top:51%!important;
+ transform:translateY(-50%)!important;border-radius:50%;
+ background:radial-gradient(circle at 34% 27%,#d9fbff 0 1%,#91e7ff 4%,#4bb7ed 13%,#286eb7 31%,#1b477f 49%,#102b55 65%,#071a38 76%,transparent 78%)!important;
+ box-shadow:inset -32px -28px 65px #020817,0 0 48px #36c7ff88,0 0 115px #258cff55!important;
+ opacity:.98!important;filter:none!important;animation:none!important;
+}
+#overlay.fullscreen-menu:has(#shopScreen:not([hidden]))::after{
+ display:block!important;content:""!important;position:absolute;z-index:0;pointer-events:none;inset:0;
+ background:
+  radial-gradient(circle at 91% 51%,#c9eaff 0 1%,#83b9ee 4%,#456eaa 13%,#263f70 27%,#142b51 39%,transparent 43%),
+  radial-gradient(ellipse at 82% 53%,#536fc044 0,transparent 35%),
+  radial-gradient(circle at 8% 16%,#fff 0 1.5px,transparent 3px),
+  radial-gradient(circle at 16% 78%,#9deeff 0 1.5px,transparent 3px),
+  radial-gradient(circle at 78% 16%,#fff 0 1.5px,transparent 3px),
+  radial-gradient(circle at 97% 82%,#c7e4ff 0 1.5px,transparent 3px),
+  radial-gradient(circle at 70% 72%,#8beeff 0 1px,transparent 3px),
+  radial-gradient(circle at 58% 10%,#fff 0 1px,transparent 3px),
+  radial-gradient(circle at 42% 88%,#d7eaff 0 1px,transparent 3px);
+ background-size:auto!important;opacity:.9!important;
+}
+#overlay.fullscreen-menu:has(#shopScreen:not([hidden]))>.subscreen{position:relative;z-index:1}
+@media(max-width:800px){
+ #overlay.fullscreen-menu:has(#shopScreen:not([hidden]))::before{width:205px!important;left:-110px!important;top:26%!important}
+ #overlay.fullscreen-menu:has(#shopScreen:not([hidden]))::after{opacity:.82!important}
+}
+@media(max-width:520px){
+ #overlay.fullscreen-menu:has(#shopScreen:not([hidden]))::before{width:160px!important;left:-105px!important;top:22%!important}
+ #overlay.fullscreen-menu:has(#shopScreen:not([hidden]))::after{opacity:.68!important}
+}
 </style>
 </head>
 <body>
