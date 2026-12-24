@@ -505,6 +505,86 @@ body{align-items:start!important;justify-items:center!important}
 #overlay:not(.fullscreen-menu) #gamePanel #achievementPanel{
  text-align:left!important;
 }
+/* Upgrade laboratory polish: richer item hierarchy without changing prices or effects. */
+#overlay.fullscreen-menu:has(#storeScreen:not([hidden])) .store-section-title{
+ display:flex;align-items:center;gap:14px;margin:26px auto 13px;color:#8ceee5;
+}
+#overlay.fullscreen-menu:has(#storeScreen:not([hidden])) .store-section-title::after{
+ content:"";height:1px;flex:1;background:linear-gradient(90deg,#56d8e888,transparent);
+}
+#overlay.fullscreen-menu:has(#storeScreen:not([hidden])) .store-item{
+ position:relative;isolation:isolate;overflow:hidden;padding:22px;
+ border:1px solid #477394;border-radius:20px;
+ background:radial-gradient(ellipse at 12% 0%,#3b83a633,transparent 52%),linear-gradient(145deg,#132f50f5,#101a35f5 72%);
+ box-shadow:0 16px 36px #0006,inset 0 1px #ffffff12;
+ transition:transform .2s ease,border-color .2s ease,box-shadow .2s ease;
+}
+#overlay.fullscreen-menu:has(#storeScreen:not([hidden])) .store-item::before{
+ content:"";position:absolute;z-index:-1;inset:0 0 auto;height:3px;
+ background:linear-gradient(90deg,transparent,#61e9f4,#9c8bff,transparent);opacity:.85;
+}
+#overlay.fullscreen-menu:has(#storeScreen:not([hidden])) .store-item:hover{
+ transform:translateY(-3px);border-color:#82eaff;
+ box-shadow:0 20px 42px #0008,0 0 24px #48dfff25,inset 0 1px #ffffff1c;
+}
+#overlay.fullscreen-menu:has(#storeScreen:not([hidden])) .store-item.permanent{
+ border-color:#438f91;
+ background:radial-gradient(ellipse at 12% 0%,#27c8b533,transparent 54%),linear-gradient(145deg,#123c49f5,#111b37f5 72%);
+}
+#overlay.fullscreen-menu:has(#storeScreen:not([hidden])) .store-item.permanent::before{
+ background:linear-gradient(90deg,transparent,#4ee3c7,#62baff,transparent);
+}
+#overlay.fullscreen-menu:has(#storeScreen:not([hidden])) .store-icon{
+ display:grid;place-items:center;width:58px;height:58px;margin:0 0 14px;
+ border:1px solid #6bdcf877;border-radius:17px;
+ background:radial-gradient(circle at 35% 25%,#78efff44,#263e6a99 70%);
+ box-shadow:0 0 22px #4bdcff25,inset 0 1px #ffffff22;
+ font-size:30px;filter:drop-shadow(0 0 8px #6bdfff66);
+}
+#overlay.fullscreen-menu:has(#storeScreen:not([hidden])) .store-item.permanent .store-icon{
+ border-color:#64e5c688;background:radial-gradient(circle at 35% 25%,#76ffe044,#214f5c99 70%);
+ box-shadow:0 0 22px #48f0cb25,inset 0 1px #ffffff22;
+}
+#overlay.fullscreen-menu:has(#storeScreen:not([hidden])) .store-item h3{font-size:20px;letter-spacing:.01em}
+#overlay.fullscreen-menu:has(#storeScreen:not([hidden])) .store-item p{color:#bfd2e9;font-size:13px;line-height:1.55}
+#overlay.fullscreen-menu:has(#storeScreen:not([hidden])) .store-owned{
+ display:inline-flex;align-items:center;min-height:30px;padding:5px 11px;
+ border:1px solid #5bd8c777;border-radius:999px;
+ background:linear-gradient(100deg,#123e4b99,#172e4d99);
+ color:#aaffeb;font-size:12px;letter-spacing:.025em;
+}
+#overlay.fullscreen-menu:has(#storeScreen:not([hidden])) .store-item button{
+ min-height:48px;border:1px solid #8ceeff99;border-radius:12px;
+ background:linear-gradient(105deg,#13aeb4,#287fcb 62%,#6c63d9);
+ color:#fff;font-size:14px;font-weight:900;letter-spacing:.02em;
+ box-shadow:0 7px 20px #0004,0 0 18px #3ad9ec22;
+ transition:filter .16s ease,transform .16s ease,box-shadow .16s ease;
+}
+#overlay.fullscreen-menu:has(#storeScreen:not([hidden])) .store-item.permanent button{
+ background:linear-gradient(105deg,#13b99c,#248cbb 62%,#526bd4);
+}
+#overlay.fullscreen-menu:has(#storeScreen:not([hidden])) .store-item button:not(:disabled):hover{
+ filter:brightness(1.16);transform:translateY(-1px);
+ box-shadow:0 9px 24px #0006,0 0 22px #49e8ed55;
+}
+#overlay.fullscreen-menu:has(#storeScreen:not([hidden])) .store-item button:focus-visible{
+ outline:3px solid #fff0a0;outline-offset:3px;
+}
+#overlay.fullscreen-menu:has(#storeScreen:not([hidden])) .store-item button:disabled{
+ border-color:#52647c;background:linear-gradient(100deg,#35475d,#29384e);
+ color:#aab8ca;opacity:.72;filter:none;box-shadow:none;
+}
+@media(max-width:600px){
+ #overlay.fullscreen-menu:has(#storeScreen:not([hidden])) .store-item{padding:17px}
+ #overlay.fullscreen-menu:has(#storeScreen:not([hidden])) .store-item h3{font-size:18px}
+ #overlay.fullscreen-menu:has(#storeScreen:not([hidden])) .store-icon{width:50px;height:50px;font-size:26px}
+}
+@media(prefers-reduced-motion:reduce){
+ #overlay.fullscreen-menu:has(#storeScreen:not([hidden])) .store-item,
+ #overlay.fullscreen-menu:has(#storeScreen:not([hidden])) .store-item button{transition:none!important}
+ #overlay.fullscreen-menu:has(#storeScreen:not([hidden])) .store-item:hover,
+ #overlay.fullscreen-menu:has(#storeScreen:not([hidden])) .store-item button:not(:disabled):hover{transform:none}
+}
 </style>
 </head>
 <body>
