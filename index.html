@@ -424,6 +424,16 @@ body{align-items:start!important;justify-items:center!important}
  body:not(.menu-active) #stage{width:100vw!important;border-left:0!important;border-right:0!important;border-radius:0!important}
  body:not(.menu-active) canvas{width:100vw!important;height:auto!important;max-width:none!important}
 }
+
+/* Responsive desktop playfield: use the available monitor space without changing the game's logical 800×500 canvas. */
+@media (min-width: 651px){
+ body:not(.menu-active){padding:clamp(12px,1.4vw,24px)}
+ body:not(.menu-active) main{width:min(1500px,calc(100vw - 48px),calc((100svh - 250px)*1.6));max-width:none}
+ body:not(.menu-active) #stage{width:100%}
+}
+@media (min-width: 651px) and (max-height: 650px){
+ body:not(.menu-active) main{width:min(1500px,calc(100vw - 36px),calc((100svh - 190px)*1.6))}
+}
 </style>
 </head>
 <body>
