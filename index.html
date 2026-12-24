@@ -90,7 +90,8 @@ body.menu-active{display:block;overflow:hidden;height:100svh;min-height:100svh;p
 @keyframes scene-engine-pulse{from{opacity:.55;transform:scaleY(.82)}to{opacity:1;transform:scaleY(1.18)}}
 .scene-asteroid{animation:scene-asteroid-drift 16s ease-in-out infinite}
 .scene-asteroid.a2{animation-delay:-6s}.scene-asteroid.a3{animation-delay:-11s}
-@keyframes scene-asteroid-drift{0%,100%{transform:translate(0,0) rotate(0)}50%{transform:translate(8px,-12px) rotate(8deg)}}
+/* Animate asteroid drift with individual transform properties so each SVG rock keeps its authored translate(...) position. */
+@keyframes scene-asteroid-drift{0%,100%{translate:0 0;rotate:0deg}50%{translate:8px -12px;rotate:8deg}}
 .scene-caption{position:absolute;left:8%;bottom:7%;display:flex;align-items:center;gap:10px;color:#a8c9ec;font-size:11px;letter-spacing:.2em;text-transform:uppercase;text-shadow:0 2px 10px #000}
 .scene-caption:before{content:"";width:32px;height:1px;background:#67e7ff;box-shadow:0 0 10px #67e7ff}
 #overlay.fullscreen-menu #menuScreen{width:100%;max-width:620px;margin:auto;padding:clamp(12px,2vw,28px);text-align:left}
