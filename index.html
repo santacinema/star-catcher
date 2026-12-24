@@ -71,6 +71,37 @@ body.menu-active{display:block;overflow:hidden;height:100svh;min-height:100svh;p
 
 @media(max-width:520px){body{display:block;min-height:100svh;padding:9px;overflow-x:hidden}main{width:100%;margin:0 auto}.controls{justify-content:center}.hint{width:100%;text-align:center}.settings{justify-content:center}#stage:has(#overlay:not([hidden])){min-height:clamp(490px,64svh,560px)}#overlay{place-items:start center;padding:14px 12px;overflow-y:auto;overflow-x:hidden;overscroll-behavior-y:auto;-webkit-overflow-scrolling:touch;touch-action:pan-y}.panel{width:100%;max-width:440px;margin:0 auto;padding-bottom:12px}.panel h2{font-size:clamp(27px,7vw,34px)}.panel p{margin:9px 0 13px;font-size:15px;line-height:1.45}#start{display:block;width:min(100%,320px);margin:8px auto 12px;box-shadow:0 4px 18px #0008}#achievementPanel{margin:8px auto 4px}#achievementList{gap:6px;max-height:clamp(150px,27svh,240px);overflow-y:auto;overflow-x:hidden;overscroll-behavior-y:auto;-webkit-overflow-scrolling:touch;touch-action:pan-y;padding:2px;scrollbar-width:thin;scrollbar-color:#16b8a6 #102b46}.achievement{padding:7px 8px;font-size:11px}.achievement b{font-size:12px}.achievement small{margin-top:2px}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;transition:none!important}}
+
+/* Main-menu cosmic scene redesign */
+#overlay.fullscreen-menu{background:radial-gradient(ellipse at 18% 52%,#1d4d7955 0,transparent 42%),radial-gradient(ellipse at 72% 15%,#56318c55 0,transparent 38%),radial-gradient(ellipse at 52% 100%,#087e9850 0,transparent 44%),linear-gradient(115deg,#020817 0%,#07152d 48%,#100e2c 100%);background-size:cover;animation:none}
+#overlay.fullscreen-menu::before{content:"";width:clamp(360px,48vw,760px);right:auto;left:-9%;top:50%;transform:translateY(-50%);aspect-ratio:1;border-radius:50%;background:radial-gradient(circle at 32% 26%,#fff2d6 0,#a8d7f0 4%,#477cae 15%,#254b82 37%,#182b5c 59%,#0b1535 73%,#050d21 76%);box-shadow:inset -38px -25px 65px #020817,inset 14px 10px 28px #d5f4ff55,0 0 35px #6ccfff66,0 0 110px #477dff55,0 0 190px #8b5cff22;opacity:.98;animation:planet-float 24s ease-in-out infinite}
+#overlay.fullscreen-menu::after{background-image:radial-gradient(2px 2px at 12% 18%,#fff 98%,transparent),radial-gradient(2px 2px at 31% 76%,#7cecff 98%,transparent),radial-gradient(3px 3px at 68% 28%,#d4a0ff 98%,transparent),radial-gradient(2px 2px at 88% 68%,#fff 98%,transparent),radial-gradient(1px 1px at 54% 88%,#fff 98%,transparent),radial-gradient(1px 1px at 8% 62%,#8beeff 98%,transparent);opacity:.78}
+@keyframes planet-float{0%,100%{margin-top:0;filter:brightness(.96)}50%{margin-top:-13px;filter:brightness(1.12)}}
+.menu-layout{position:relative;z-index:2;width:min(1500px,100%);min-height:min(760px,92svh);margin:auto;display:grid;grid-template-columns:minmax(0,1.12fr) minmax(430px,.88fr);align-items:center;gap:clamp(12px,3vw,54px)}
+.menu-scene{position:relative;min-width:0;height:min(740px,88svh);display:grid;place-items:center;isolation:isolate}
+.menu-scene svg{width:100%;height:100%;overflow:visible;filter:drop-shadow(0 20px 35px #0006)}
+.scene-planet-halo{fill:none;stroke:#80dfff;stroke-width:2;opacity:.28;filter:url(#softGlow)}
+.scene-orbit{fill:none;stroke:#8ecbff;stroke-width:1.5;stroke-dasharray:3 13;opacity:.45}
+.scene-ship{transform-origin:50% 50%;animation:scene-ship-hover 5s ease-in-out infinite}
+@keyframes scene-ship-hover{0%,100%{transform:translate(0,0) rotate(-5deg)}50%{transform:translate(8px,-13px) rotate(-1deg)}}
+.scene-engine{animation:scene-engine-pulse .8s ease-in-out infinite alternate;transform-origin:center}
+@keyframes scene-engine-pulse{from{opacity:.55;transform:scaleY(.82)}to{opacity:1;transform:scaleY(1.18)}}
+.scene-asteroid{animation:scene-asteroid-drift 16s ease-in-out infinite}
+.scene-asteroid.a2{animation-delay:-6s}.scene-asteroid.a3{animation-delay:-11s}
+@keyframes scene-asteroid-drift{0%,100%{transform:translate(0,0) rotate(0)}50%{transform:translate(8px,-12px) rotate(8deg)}}
+.scene-caption{position:absolute;left:8%;bottom:7%;display:flex;align-items:center;gap:10px;color:#a8c9ec;font-size:11px;letter-spacing:.2em;text-transform:uppercase;text-shadow:0 2px 10px #000}
+.scene-caption:before{content:"";width:32px;height:1px;background:#67e7ff;box-shadow:0 0 10px #67e7ff}
+#overlay.fullscreen-menu #menuScreen{width:100%;max-width:620px;margin:auto;padding:clamp(12px,2vw,28px);text-align:left}
+#overlay.fullscreen-menu .menu-eyebrow{letter-spacing:.3em}
+#overlay.fullscreen-menu .menu-title{font-size:clamp(42px,5.3vw,76px)}
+#overlay.fullscreen-menu .menu-subtitle{margin:14px 0 25px;max-width:500px;line-height:1.5}
+#overlay.fullscreen-menu .menu-actions{width:100%;margin:0}
+#overlay.fullscreen-menu .menu-wallet{width:100%;margin:24px 0 0}
+#overlay.fullscreen-menu .menu-footnote{margin-left:2px}
+@media(max-width:900px){.menu-layout{grid-template-columns:minmax(0,1fr) minmax(360px,.9fr);gap:8px}.menu-scene{height:78svh}#overlay.fullscreen-menu::before{width:55vw;left:-16%}}
+@media(max-width:650px){#overlay.fullscreen-menu{padding:10px 14px;place-items:start center}.menu-layout{display:flex;flex-direction:column;justify-content:flex-start;gap:0;min-height:100%;width:min(520px,100%)}.menu-scene{width:100%;height:clamp(150px,27svh,230px);min-height:150px;overflow:hidden;margin:-4px 0 -12px}.menu-scene svg{width:115%;height:145%;max-width:none;transform:translateY(-5%)}#overlay.fullscreen-menu::before{width:65vw;left:-20%;top:5%;transform:none;opacity:.88}#overlay.fullscreen-menu #menuScreen{padding:8px 4px 20px;text-align:center}.menu-title{font-size:clamp(38px,10vw,54px)!important}.menu-subtitle{margin:9px auto 16px!important}.menu-actions{gap:9px}.menu-actions button{min-height:52px;font-size:16px}.menu-wallet{margin-top:15px!important;padding:10px 6px}.scene-caption{display:none}}
+@media(prefers-reduced-motion:reduce){#overlay.fullscreen-menu::before,.scene-ship,.scene-engine,.scene-asteroid{animation:none!important}}
+
 </style>
 </head>
 <body>
@@ -78,6 +109,50 @@ body.menu-active{display:block;overflow:hidden;height:100svh;min-height:100svh;p
 <header><h1>✨ Ловец звёзд</h1><div class="stats"><div class="stat">Жизни: <b id="lives" aria-live="polite">♥ ♥ ♥</b></div><div class="stat">Щит: <b id="shield" aria-live="polite">нет</b></div><div class="stat">Магнит: <b id="magnet" aria-live="polite">нет</b></div><div class="stat">Комбо: <b id="combo" aria-live="polite">—</b></div><div class="stat">&#1059;&#1088;&#1086;&#1074;&#1077;&#1085;&#1100;: <b id="level">1</b></div><div class="stat">Звёзды: <b id="stageProgress">0/8</b></div><div class="stat">Очки: <b id="score">0</b></div><div class="stat">Время: <b id="time">30</b></div><div class="stat">Рекорд: <b id="best">0</b></div></div></header>
 <div id="stageProgressBar" role="progressbar" aria-label="Прогресс уровня" aria-valuemin="0" aria-valuemax="8" aria-valuenow="0"><div id="stageFill"></div></div>
 <section id="stage"><canvas id="game" width="800" height="500" aria-label="Игровое поле"></canvas><div id="toast" aria-live="polite"></div><div id="overlay" class="fullscreen-menu">
+<div class="menu-layout">
+<div class="menu-scene" aria-hidden="true">
+<svg viewBox="0 0 780 680" role="presentation">
+<defs>
+<radialGradient id="planetSurface" cx="30%" cy="24%" r="78%"><stop offset="0" stop-color="#d8f5ff"/><stop offset=".12" stop-color="#7ec7ed"/><stop offset=".34" stop-color="#356da7"/><stop offset=".63" stop-color="#203b78"/><stop offset=".86" stop-color="#111d49"/><stop offset="1" stop-color="#060e27"/></radialGradient>
+<linearGradient id="planetRim" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#c5f6ff"/><stop offset=".4" stop-color="#58b9f4"/><stop offset="1" stop-color="#6b5bff"/></linearGradient>
+<linearGradient id="shipBody" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#f3ffff"/><stop offset=".3" stop-color="#6ddbe9"/><stop offset=".72" stop-color="#3983d8"/><stop offset="1" stop-color="#182e68"/></linearGradient>
+<radialGradient id="engineGlow"><stop stop-color="#fff"/><stop offset=".25" stop-color="#9dffff"/><stop offset=".7" stop-color="#21bfff" stop-opacity=".8"/><stop offset="1" stop-color="#3974ff" stop-opacity="0"/></radialGradient>
+<filter id="softGlow"><feGaussianBlur stdDeviation="8"/></filter>
+<clipPath id="planetClip"><circle cx="340" cy="285" r="220"/></clipPath>
+</defs>
+<ellipse cx="340" cy="300" rx="270" ry="260" fill="#2879cf" opacity=".09" filter="url(#softGlow)"/>
+<ellipse class="scene-orbit" cx="340" cy="285" rx="286" ry="104" transform="rotate(-18 340 285)"/>
+<circle class="scene-planet-halo" cx="340" cy="285" r="230"/>
+<circle cx="340" cy="285" r="220" fill="url(#planetSurface)" stroke="url(#planetRim)" stroke-width="3"/>
+<g clip-path="url(#planetClip)" opacity=".55">
+<path d="M92 205 Q190 150 280 190 T490 178 T620 202" fill="none" stroke="#b5ecff" stroke-width="19" opacity=".24"/>
+<path d="M105 260 Q220 220 310 250 T520 235 T600 255" fill="none" stroke="#8ac9ff" stroke-width="11" opacity=".24"/>
+<path d="M110 370 Q225 310 340 350 T560 340" fill="none" stroke="#83d8f4" stroke-width="25" opacity=".13"/>
+<path d="M150 140 Q240 190 210 265 T280 410 M410 90 Q370 180 445 240 T470 430" fill="none" stroke="#d4f4ff" stroke-width="13" opacity=".12"/>
+<g fill="#071638" opacity=".5"><ellipse cx="235" cy="240" rx="24" ry="13"/><ellipse cx="420" cy="330" rx="38" ry="18"/><ellipse cx="300" cy="410" rx="18" ry="9"/><ellipse cx="485" cy="205" rx="16" ry="8"/></g>
+<g fill="none" stroke="#d5f5ff" stroke-width="3" opacity=".3"><ellipse cx="235" cy="240" rx="32" ry="19"/><ellipse cx="420" cy="330" rx="48" ry="25"/></g>
+</g>
+<path d="M108 390 Q330 520 580 320" fill="none" stroke="#8bdcff" stroke-width="5" opacity=".35" filter="url(#softGlow)"/>
+<path d="M80 410 Q330 540 620 300" fill="none" stroke="#7c9bff" stroke-width="2" opacity=".45"/>
+<g class="scene-asteroid" transform="translate(95 145)"><path d="M-25 -9 L-14 -26 8 -28 25 -9 20 15 1 27 -21 16Z" fill="#8294b7" stroke="#c1d9ee" stroke-width="2"/><path d="M-14 -26 L-4 -5 8 -28 M-4 -5 L20 15 M-4 -5 L-21 16" fill="none" stroke="#435a82" stroke-width="3"/><circle cx="-8" cy="-13" r="4" fill="#d5eaff" opacity=".5"/></g>
+<g class="scene-asteroid a2" transform="translate(640 440) scale(.7)"><path d="M-25 -9 L-14 -26 8 -28 25 -9 20 15 1 27 -21 16Z" fill="#687da6" stroke="#b6d2ed" stroke-width="2"/><path d="M-14 -26 L-4 -5 8 -28 M-4 -5 L20 15" fill="none" stroke="#354d78" stroke-width="3"/></g>
+<g class="scene-asteroid a3" transform="translate(570 110) scale(.42)"><path d="M-25 -9 L-14 -26 8 -28 25 -9 20 15 1 27 -21 16Z" fill="#8492b5" stroke="#c6d9f3" stroke-width="2"/></g>
+<g transform="translate(585 270)"><path d="M-44 12 L-30 -18 25 -18 45 12 28 20 -29 20Z" fill="#172c53" stroke="#79d8f4" stroke-width="2"/><path d="M-22 -18 L-10 -38 15 -38 28 -18" fill="#263e71" stroke="#a2e9ff" stroke-width="2"/><g fill="#62e9ff"><rect x="-24" y="-7" width="9" height="8" rx="2"/><rect x="-7" y="-7" width="9" height="8" rx="2"/><rect x="10" y="-7" width="9" height="8" rx="2"/></g><path d="M-55 14 H55" stroke="#67dfff" stroke-width="2" opacity=".7"/></g>
+<g class="scene-ship" transform="translate(175 445)">
+<ellipse cx="0" cy="57" rx="78" ry="18" fill="#2abfff" opacity=".13" filter="url(#softGlow)"/>
+<path class="scene-engine" d="M-12 40 Q0 104 12 40Z" fill="url(#engineGlow)"/>
+<path d="M-18 25 L-78 49 -52 5 -25 -5 M18 25 L78 49 52 5 25 -5" fill="#243f80" stroke="#93eaff" stroke-width="3" stroke-linejoin="round"/>
+<path d="M0 -43 Q24 -8 19 30 L0 47 -19 30 Q-24 -8 0 -43Z" fill="url(#shipBody)" stroke="#d9ffff" stroke-width="2.5"/>
+<path d="M0 -29 Q12 -6 9 10 L0 23 -9 10 Q-12 -6 0 -29Z" fill="#17345f" stroke="#9bffff" stroke-width="2"/>
+<path d="M-7 30 L-23 45 -11 43 M7 30 L23 45 11 43" fill="none" stroke="#72e9ff" stroke-width="3"/>
+<circle cx="0" cy="0" r="5" fill="#fff" filter="url(#softGlow)"/>
+<path d="M-43 35 l-8 9 M46 32 l8 10 M-62 55 l-7 5" stroke="#7defff" stroke-width="3" stroke-linecap="round"/>
+</g>
+<g fill="#fff"><circle cx="78" cy="295" r="2"/><circle cx="690" cy="190" r="2"/><circle cx="520" cy="550" r="2"/><circle cx="290" cy="80" r="1.7"/><circle cx="720" cy="350" r="1.5"/></g>
+<g fill="#75eaff"><circle cx="140" cy="350" r="2"/><circle cx="470" cy="70" r="1.5"/><circle cx="610" cy="560" r="1.7"/></g>
+</svg>
+<div class="scene-caption">Сектор 07 · Туманность Ориона</div>
+</div>
 <div id="menuScreen" class="menu-screen">
 <p class="menu-eyebrow">КОСМИЧЕСКАЯ АРКАДА</p>
 <h2 class="menu-title">ЛОВЕЦ <span>ЗВЁЗД</span></h2>
@@ -85,6 +160,7 @@ body.menu-active{display:block;overflow:hidden;height:100svh;min-height:100svh;p
 <div class="menu-actions"><button id="menuPlay" class="menu-primary">🚀 Начать игру</button><button id="menuShop" class="secondary">🛒 Магазин кораблей</button><button id="menuRecords" class="secondary">🏆 Рекорды и достижения</button></div>
 <div class="menu-wallet"><div><small>КРЕДИТЫ</small><b><span class="coin-icon" aria-hidden="true">✦</span> <span id="walletCount">0</span></b></div><div><small>ЛУЧШИЙ СЧЁТ</small><b>✨ <span id="menuBest">0</span></b></div><div><small>ДОСТИЖЕНИЯ</small><b>🏅 <span id="menuAchievements">0/6</span></b></div></div>
 <p class="menu-footnote">Каждая звезда приближает тебя к новому кораблю.</p>
+</div>
 </div>
 <div id="shopScreen" class="subscreen" hidden><div class="subscreen-top"><button id="shopBack" class="secondary">← Назад</button><div><h2>АНГАР</h2><p>Сравни характеристики и выбери свой класс корабля</p></div><div class="shop-balance"><span class="coin-icon" aria-hidden="true">✦</span><b id="shopWallet">0</b> кредитов</div></div><div id="shopGrid" class="shop-grid"></div><div class="shop-launch-wrap"><div id="shopSelectedLabel" class="shop-selected-label" aria-live="polite">Выбран корабль</div><button id="shopLaunch" class="shop-launch">🚀 Вылететь на выбранном корабле</button></div><p class="shop-note">Характеристики и особые способности выбранного корабля действуют в каждом полёте.</p></div>
 <div id="recordsScreen" class="subscreen" hidden><div class="subscreen-top"><button id="recordsBack" class="secondary">← Назад</button><div><h2>ЗАЛ СЛАВЫ</h2><p>Твои результаты на этом устройстве</p></div></div><div class="record-card"><small>ЛУЧШИЙ СЧЁТ</small><strong id="recordsBest">0</strong><span>очков</span></div><div class="record-card"><small>ОТКРЫТЫЕ ДОСТИЖЕНИЯ</small><strong id="recordsAchievements">0 / 6</strong><span>продолжай охоту за звёздами</span></div></div>
