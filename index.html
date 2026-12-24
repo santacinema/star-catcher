@@ -434,6 +434,27 @@ body{align-items:start!important;justify-items:center!important}
 @media (min-width: 651px) and (max-height: 650px){
  body:not(.menu-active) main{width:min(1500px,calc(100vw - 36px),calc((100svh - 190px)*1.6))}
 }
+
+/* HiDPI result: let desktop pause/result panels scale with the enlarged playfield. */
+@media (min-width:651px){
+ #stage>#overlay:not(.fullscreen-menu){padding:clamp(20px,2.2vw,34px)!important}
+ #stage>#overlay:not(.fullscreen-menu)>.panel{width:min(760px,calc(100% - 48px))!important;max-width:760px!important;padding:8px 12px 24px!important}
+ #stage>#overlay:not(.fullscreen-menu)>.panel h2{font-size:clamp(34px,3.2vw,48px)!important;line-height:1.12!important}
+ #stage>#overlay:not(.fullscreen-menu)>.panel>p{font-size:clamp(17px,1.35vw,21px)!important;line-height:1.5!important;margin:12px 0 18px!important}
+ #stage>#overlay:not(.fullscreen-menu) #start,#stage>#overlay:not(.fullscreen-menu) #homeBtn{width:min(100%,520px)!important;min-height:58px!important;padding:14px 24px!important;font-size:clamp(17px,1.35vw,21px)!important;margin:10px auto!important}
+ #stage>#overlay:not(.fullscreen-menu) #achievementPanel{max-width:720px!important;margin:18px auto 0!important}
+ #stage>#overlay:not(.fullscreen-menu) #achievementPanel h3{font-size:clamp(18px,1.5vw,22px)!important;margin:0 0 12px!important}
+ #stage>#overlay:not(.fullscreen-menu) #achievementList{gap:10px!important}
+ #stage>#overlay:not(.fullscreen-menu) .achievement{padding:12px 14px!important;font-size:clamp(13px,1vw,16px)!important;border-radius:12px!important}
+ #stage>#overlay:not(.fullscreen-menu) .achievement b{font-size:clamp(14px,1.05vw,17px)!important}
+ #stage>#overlay:not(.fullscreen-menu) .achievement small{font-size:clamp(11px,.85vw,14px)!important;line-height:1.35!important}
+ #stage>#overlay:not(.fullscreen-menu) #runStats{max-width:720px!important;gap:10px!important}
+ #stage>#overlay:not(.fullscreen-menu) .result-item{padding:12px 14px!important;font-size:clamp(14px,1vw,17px)!important}
+}
+@media (min-width:651px) and (max-width:1000px){
+ #stage>#overlay:not(.fullscreen-menu)>.panel{width:min(660px,90%)!important}
+ #stage>#overlay:not(.fullscreen-menu) #achievementList{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+}
 </style>
 </head>
 <body>
@@ -533,7 +554,9 @@ body{align-items:start!important;justify-items:center!important}
 const canvas=document.querySelector('#game'),ctx=canvas.getContext('2d'),overlay=document.querySelector('#overlay');
 const scoreEl=document.querySelector('#score'),scoreStat=scoreEl.closest('.stat'),stageProgressEl=document.querySelector('#stageProgress'),stageFill=document.querySelector('#stageFill'),stageBar=document.querySelector('#stageProgressBar'),timeEl=document.querySelector('#time'),bestEl=document.querySelector('#best'),levelEl=document.querySelector('#level'),livesEl=document.querySelector('#lives'),shieldEl=document.querySelector('#shield'),comboEl=document.querySelector('#combo'),magnetEl=document.querySelector('#magnet');
 const headline=document.querySelector('#headline'),message=document.querySelector('#message'),startBtn=document.querySelector('#start'),toast=document.querySelector('#toast');
-const W=800,H=500,player={x:361,y:432,w:78,h:42,speed:620},keys={left:false,right:false};let phoenixShield=true,storeShieldActive=false;
+const W=800,H=500,player={x:361,y:432,w:78,h:42,speed:620},keys={left:false,right:false};let phoenixShield=true,storeShieldActive=false;// Render the logical 800×500 game at the display's physical pixel density.
+function resizeGameCanvas(){const rect=canvas.getBoundingClientRect();if(!rect.width||!rect.height)return;const dpr=Math.min(window.devicePixelRatio||1,2.5);const scale=Math.min(dpr,4096/rect.width,2560/rect.height);const bw=Math.max(1,Math.round(rect.width*scale)),bh=Math.max(1,Math.round(rect.height*scale));if(canvas.width!==bw||canvas.height!==bh){canvas.width=bw;canvas.height=bh}ctx.setTransform(canvas.width/W,0,0,canvas.height/H,0,0);if(typeof draw==='function')requestAnimationFrame(()=>draw())}
+const gameCanvasObserver=new ResizeObserver(resizeGameCanvas);gameCanvasObserver.observe(canvas);addEventListener('resize',resizeGameCanvas,{passive:true});resizeGameCanvas();
 let items=[],particles=[],score=0,level=1,stageStars=0,levelTimer=0,lives=3,shieldReady=false,magnetTime=0,combo=0,hitCooldown=0,damageFlash=0,timeLeft=30,mode='ready',last=0,spawn=0,bonusClock=0,raf=0,best=0,elapsed=0;
 let soundOn=true,effectsOn=!matchMedia('(prefers-reduced-motion: reduce)').matches,audio=null,toastTimer=0;
 const statsEl=document.querySelector('#runStats');let runStats={stars:0,crystals:0,gold:0,bombsHit:0,bombsAvoided:0,missed:0,hearts:0,shields:0,magnets:0,shieldBlocks:0};
