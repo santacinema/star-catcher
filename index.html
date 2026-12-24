@@ -182,6 +182,54 @@ body.menu-active{display:block;overflow:hidden;height:100svh;min-height:100svh;p
  #overlay.fullscreen-menu:has(>.subscreen:not([hidden]))::before{width:145px;left:-85px;top:24%;opacity:.78}
  #overlay.fullscreen-menu:has(>.subscreen:not([hidden]))::after{opacity:.56}
 }
+
+/* Keep gameplay and level-complete layouts anchored to the top of the viewport */
+body{align-items:start!important;justify-items:center!important}
+#stage{overflow:hidden!important}
+#overlay:not(.fullscreen-menu){overflow:hidden!important;overscroll-behavior:none!important}
+#overlay:not(.fullscreen-menu) .panel{width:min(100%,520px);max-height:100%;overflow-y:auto;overscroll-behavior:contain;padding:8px 10px 14px}
+
+/* Strong, unmistakable side planets on hangar and records screens */
+#overlay.fullscreen-menu:has(#shopScreen:not([hidden])),
+#overlay.fullscreen-menu:has(#recordsScreen:not([hidden])){isolation:isolate}
+#overlay.fullscreen-menu:has(#shopScreen:not([hidden]))::before,
+#overlay.fullscreen-menu:has(#recordsScreen:not([hidden]))::before{
+ display:block!important;content:""!important;position:absolute;z-index:0;pointer-events:none;
+ width:clamp(280px,29vw,470px);aspect-ratio:1;left:-7%;top:50%;right:auto;transform:translateY(-50%);
+ border-radius:50%;
+ background:radial-gradient(ellipse at 32% 25%,#f4ffff 0 1.5%,#b5f4ff 3%,#69d9ff 8%,#318fe0 18%,#2456a7 38%,#172e69 57%,#0b1740 70%,#050d27 75%,transparent 76%);
+ box-shadow:inset -28px -24px 65px #02091c,0 0 45px #48cfffaa,0 0 110px #2689ff77,0 0 190px #245dff55;
+ opacity:1!important;filter:none!important;animation:hangar-planet-glow 8s ease-in-out infinite!important
+}
+#overlay.fullscreen-menu:has(#shopScreen:not([hidden]))::after,
+#overlay.fullscreen-menu:has(#recordsScreen:not([hidden]))::after{
+ display:block!important;content:""!important;position:absolute;z-index:0;pointer-events:none;inset:0;
+ background:
+ radial-gradient(ellipse at 94% 50%,transparent 0 112px,#f2d9ff 113px 116px,#8d78ff 117px 120px,transparent 122px),
+ radial-gradient(ellipse at 94% 50%,transparent 0 148px,#8cecff 149px 152px,#567bff99 153px 155px,transparent 158px),
+ radial-gradient(ellipse at 94% 50%,transparent 0 184px,#bd8cff 185px 187px,#725aff88 188px 191px,transparent 194px),
+ radial-gradient(circle at 94% 50%,#ffffff 0 1.5%,#e0c5ff 4%,#b17aff 10%,#7651d9 24%,#49348e 43%,#25245f 60%,#111b43 72%,transparent 75%),
+ radial-gradient(ellipse at 96% 50%,#a65cff66 0,transparent 32%),
+ radial-gradient(ellipse at 4% 52%,#19cfff66 0,transparent 32%),
+ radial-gradient(circle at 7% 16%,#fff 0 2px,transparent 4px),
+ radial-gradient(circle at 16% 80%,#a8f4ff 0 2px,transparent 4px),
+ radial-gradient(circle at 82% 17%,#fff 0 2px,transparent 4px),
+ radial-gradient(circle at 98% 82%,#e5baff 0 2px,transparent 4px),
+ radial-gradient(circle at 76% 74%,#8beeff 0 2px,transparent 4px),
+ radial-gradient(circle at 63% 10%,#fff 0 1px,transparent 3px);
+ opacity:1!important
+}
+#overlay.fullscreen-menu:has(#shopScreen:not([hidden]))>.subscreen,
+#overlay.fullscreen-menu:has(#recordsScreen:not([hidden]))>.subscreen{position:relative;z-index:1}
+@keyframes hangar-planet-glow{0%,100%{filter:brightness(.96);box-shadow:inset -28px -24px 65px #02091c,0 0 45px #48cfff99,0 0 110px #2689ff66,0 0 190px #245dff44}50%{filter:brightness(1.13);box-shadow:inset -28px -24px 65px #02091c,0 0 60px #48cfffcc,0 0 135px #2689ff99,0 0 210px #245dff66}}
+@media(max-width:800px){
+ #overlay.fullscreen-menu:has(#shopScreen:not([hidden]))::before,#overlay.fullscreen-menu:has(#recordsScreen:not([hidden]))::before{width:205px;left:-105px;top:24%;opacity:.9!important}
+ #overlay.fullscreen-menu:has(#shopScreen:not([hidden]))::after,#overlay.fullscreen-menu:has(#recordsScreen:not([hidden]))::after{opacity:.82!important}
+}
+@media(max-width:520px){
+ #overlay.fullscreen-menu:has(#shopScreen:not([hidden]))::before,#overlay.fullscreen-menu:has(#recordsScreen:not([hidden]))::before{width:160px;left:-100px;top:20%}
+ #overlay.fullscreen-menu:has(#shopScreen:not([hidden]))::after,#overlay.fullscreen-menu:has(#recordsScreen:not([hidden]))::after{opacity:.65!important}
+}
 </style>
 </head>
 <body>
