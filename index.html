@@ -146,6 +146,9 @@ body.menu-active{display:block;overflow:hidden;height:100svh;min-height:100svh;p
 #overlay.fullscreen-menu>.subscreen{z-index:1}
 @media(max-width:800px){#overlay.fullscreen-menu:has(>.subscreen:not([hidden]))::before{width:120px;left:-32px;opacity:.45}#overlay.fullscreen-menu:has(>.subscreen:not([hidden]))::after{opacity:.42}}
 @media(max-width:520px){#overlay.fullscreen-menu:has(>.subscreen:not([hidden]))::before{width:90px;left:-45px;top:24%;opacity:.3}#overlay.fullscreen-menu:has(>.subscreen:not([hidden]))::after{opacity:.3}}
+/* Keep tall level-complete / game-over panels scrollable from their true top edge. */
+#overlay:not(.fullscreen-menu){place-items:start center;align-content:normal}
+#overlay:not(.fullscreen-menu)>.panel{margin-block:auto}
 /* Final visual correction: preserve the SVG ship's authored position and make hangar side worlds vivid */
 .scene-ship{transform-origin:initial!important;animation:scene-ship-light 3.8s ease-in-out infinite!important}
 @keyframes scene-ship-light{0%,100%{filter:drop-shadow(0 0 7px #54dcff)}50%{filter:drop-shadow(0 0 19px #54dcff) drop-shadow(0 0 30px #4e6dff88)}}
