@@ -234,6 +234,9 @@ body{align-items:start!important;justify-items:center!important}
  #overlay.fullscreen-menu:has(#shopScreen:not([hidden]))::after,#overlay.fullscreen-menu:has(#recordsScreen:not([hidden]))::after{opacity:.65!important}
 }
 
+/* Hide the unused full-screen menu scene during gameplay and result overlays.
+   Its min-height was reserving most of the stage and pushing the result panel down. */
+#overlay:not(.fullscreen-menu)>.menu-layout{display:none!important}
 /* Definitive level-result layout: start at the top; never center an over-height panel */
 #overlay:not(.fullscreen-menu){
  display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:flex-start!important;
