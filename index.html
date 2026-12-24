@@ -364,6 +364,9 @@ body{align-items:start!important;justify-items:center!important}
 #overlay.fullscreen-menu:has(#recordsScreen:not([hidden]))>.subscreen{position:relative;z-index:1}
 @keyframes quiet-star-twinkle{0%,100%{opacity:.52}50%{opacity:.88}}
 
+
+/* Final state guard: hidden overlay must not intercept gameplay input. */
+#overlay[hidden]{display:none!important;visibility:hidden!important;pointer-events:none!important}
 </style>
 </head>
 <body>
