@@ -332,6 +332,46 @@ body{align-items:start!important;justify-items:center!important}
  #overlay.fullscreen-menu:has(#shopScreen:not([hidden]))::before{width:160px!important;left:-105px!important;top:22%!important}
  #overlay.fullscreen-menu:has(#shopScreen:not([hidden]))::after{opacity:.68!important}
 }
+/* Minimal hangar: black space, quiet twinkling stars, no planets / nebula / moving rings */
+#overlay.fullscreen-menu:has(#shopScreen:not([hidden])),
+#overlay.fullscreen-menu:has(#recordsScreen:not([hidden])){
+ background:#02040a!important;
+ background-image:none!important;
+ background-size:auto!important;
+ animation:none!important;
+}
+#overlay.fullscreen-menu:has(#shopScreen:not([hidden]))::before,
+#overlay.fullscreen-menu:has(#recordsScreen:not([hidden]))::before{
+ display:none!important;content:none!important;animation:none!important;background:none!important;box-shadow:none!important;
+}
+#overlay.fullscreen-menu:has(#shopScreen:not([hidden]))::after,
+#overlay.fullscreen-menu:has(#recordsScreen:not([hidden]))::after{
+ display:block!important;content:""!important;position:absolute;inset:0;z-index:0;pointer-events:none;
+ background-color:transparent!important;
+ background-image:
+  radial-gradient(1.5px 1.5px at 12% 18%,#fff 98%,transparent),
+  radial-gradient(1.5px 1.5px at 31% 76%,#dcecff 98%,transparent),
+  radial-gradient(2px 2px at 68% 28%,#fff 98%,transparent),
+  radial-gradient(1.5px 1.5px at 88% 68%,#dcecff 98%,transparent),
+  radial-gradient(1px 1px at 54% 88%,#fff 98%,transparent),
+  radial-gradient(1px 1px at 8% 62%,#dcecff 98%,transparent),
+  radial-gradient(1px 1px at 43% 38%,#fff 98%,transparent),
+  radial-gradient(1.5px 1.5px at 76% 84%,#fff 98%,transparent)!important;
+ background-size:230px 190px,310px 260px,390px 320px,280px 230px,180px 170px,250px 210px,340px 290px,420px 350px!important;
+ opacity:.72!important;animation:quiet-star-twinkle 4.5s ease-in-out infinite!important;
+}
+#overlay.fullscreen-menu:has(#shopScreen:not([hidden]))>.subscreen,
+#overlay.fullscreen-menu:has(#recordsScreen:not([hidden]))>.subscreen{position:relative;z-index:1}
+#overlay.fullscreen-menu:has(#shopScreen:not([hidden])) .skin-preview,
+#overlay.fullscreen-menu:has(#recordsScreen:not([hidden])) .skin-preview,
+#overlay.fullscreen-menu:has(#shopScreen:not([hidden])) .spec-track i,
+#overlay.fullscreen-menu:has(#recordsScreen:not([hidden])) .spec-track i{
+ animation:none!important;transition:none!important;
+}
+#overlay.fullscreen-menu:has(#shopScreen:not([hidden])) .shop-item,
+#overlay.fullscreen-menu:has(#recordsScreen:not([hidden])) .shop-item{transition:none!important}
+@keyframes quiet-star-twinkle{0%,100%{opacity:.52}50%{opacity:.88}}
+
 </style>
 </head>
 <body>
