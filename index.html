@@ -820,6 +820,21 @@ function drawStageAtmosphere(){
  if(w.kind==='crystal'||w.kind==='ice'){ctx.save();ctx.globalAlpha=.18;ctx.strokeStyle=w.accent;ctx.lineWidth=2;for(let i=0;i<7;i++){const x=35+i*112+(i%2)*22,y=370+(i%3)*34;ctx.beginPath();ctx.moveTo(x,y+24);ctx.lineTo(x+8,y-18-(i%2)*12);ctx.lineTo(x+19,y+24);ctx.stroke()}ctx.restore()}
  if(w.kind==='fire'){ctx.save();ctx.globalAlpha=.14;ctx.strokeStyle='#ff8955';ctx.lineWidth=2;for(let i=0;i<4;i++){const x=100+i*190;ctx.beginPath();ctx.arc(x,500,90+i*12,Math.PI*1.12,Math.PI*1.82);ctx.stroke()}ctx.restore()}
  if(w.kind==='core'){ctx.save();const glow=ctx.createRadialGradient(400,250,10,400,250,250);glow.addColorStop(0,'#ffb6df22');glow.addColorStop(1,'#ffb6df00');ctx.fillStyle=glow;ctx.fillRect(0,0,W,H);ctx.restore()}
+ // A rare decorative constellation: a small original crown-shaped star pattern.
+ if(effectsOn){
+  const secretTime=(elapsed-32)%47;
+  if(secretTime>=0&&secretTime<5.4){
+   const fade=Math.min(1,secretTime/.8,(5.4-secretTime)/1.1);
+   const points=[[142,178],[166,130],[198,160],[226,104],[252,151],[284,121],[309,176]];
+   ctx.save();ctx.globalCompositeOperation='lighter';
+   const twinkle=.82+.18*Math.sin(elapsed*3.1);
+   ctx.globalAlpha=Math.max(0,fade)*.72*twinkle;
+   ctx.strokeStyle='#9de4ff';ctx.lineWidth=1.35;ctx.shadowColor='#69d9ff';ctx.shadowBlur=10;
+   ctx.beginPath();points.forEach((p,i)=>{if(i===0)ctx.moveTo(p[0],p[1]);else ctx.lineTo(p[0],p[1])});ctx.stroke();
+   points.forEach((p,i)=>{const pulse=.75+.25*Math.sin(elapsed*4.2+i*1.7);ctx.globalAlpha=Math.max(0,fade)*(.58+.32*pulse);ctx.fillStyle=i===3?'#fff6c7':'#d9f6ff';ctx.shadowBlur=i===3?19:11;ctx.beginPath();ctx.arc(p[0],p[1],i===3?3.2:2.1,0,Math.PI*2);ctx.fill();if(i===3){ctx.globalAlpha*=.55;ctx.strokeStyle='#fff0bb';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(p[0]-7,p[1]);ctx.lineTo(p[0]+7,p[1]);ctx.moveTo(p[0],p[1]-7);ctx.lineTo(p[0],p[1]+7);ctx.stroke()}});
+   ctx.restore();
+  }
+ }
  // Decorative meteor shower; it never creates collidable objects or affects game rules.
  if(effectsOn){
   const eventTime=(elapsed-16)%28;
