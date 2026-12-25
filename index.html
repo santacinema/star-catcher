@@ -831,6 +831,17 @@ body{align-items:start!important;justify-items:center!important}
  }
  #overlay.fullscreen-menu:has(#shopScreen:not([hidden])) .shop-specs{gap:8px}
 }
+
+/* Temporary store upgrades: balanced 5/10-run purchase choices. */
+#overlay.fullscreen-menu:has(#storeScreen:not([hidden])) .store-item.permanent button[data-store-runs]{
+ display:inline-flex;align-items:center;justify-content:center;vertical-align:top;
+ width:calc(50% - 7px);min-height:46px;margin:0;padding:8px 5px;
+ font-size:clamp(11px,1vw,13px);letter-spacing:0;white-space:nowrap;
+}
+#overlay.fullscreen-menu:has(#storeScreen:not([hidden])) .store-item.permanent button[data-store-runs]+button[data-store-runs]{margin:0 0 0 6px}
+@media(max-width:600px){
+ #overlay.fullscreen-menu:has(#storeScreen:not([hidden])) .store-item.permanent button[data-store-runs]{font-size:12px;min-height:44px}
+}
 </style>
 </head>
 <body>
