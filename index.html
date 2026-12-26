@@ -1592,8 +1592,9 @@ function drawNavigationScanner(){
  const pulse=animated?Math.sin(phase*24)*.16+Math.sin(phase*13+1)*.10:0;
  const length=h*(.48+pulse),width=w*(shape==='phantom'||shape==='supernova'?.082:.075);
  c.save();c.globalCompositeOperation='lighter';c.lineCap='round';
+ const exhaustOffset=shape==='phantom'?.25:shape==='supernova'?.275:.31;
  for(const side of [-1,1]){
-  const ex=cx+side*w*.31;
+  const ex=cx+side*w*exhaustOffset;
   c.shadowColor=glow;c.shadowBlur=guardian?22:24;
   const outer=c.createLinearGradient(0,base,0,base+length);
   outer.addColorStop(0,'#ffffff');outer.addColorStop(.16,highlight);outer.addColorStop(.52,glow);outer.addColorStop(1,'rgba(255,139,74,0)');
