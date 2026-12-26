@@ -940,6 +940,10 @@ body{align-items:start!important;justify-items:center!important}
  body.menu-active #stage{height:100%!important;min-height:100%!important}
  #overlay.fullscreen-menu{overflow-y:auto!important;touch-action:pan-y!important}
 }
+
+/* During combat, non-control areas across the game accept touch steering. */
+body:not(.menu-active):has(#overlay[hidden]) main{touch-action:none}
+body:not(.menu-active):has(#overlay[hidden]) main button{touch-action:manipulation}
 </style>
 </head>
 <body>
@@ -1287,8 +1291,26 @@ document.querySelector('#pause').addEventListener('click',pause);document.queryS
 function hold(id,k){const b=document.querySelector(id);b.addEventListener('pointerdown',e=>{e.preventDefault();keys[k]=true;b.setPointerCapture(e.pointerId)});['pointerup','pointercancel','lostpointercapture'].forEach(ev=>b.addEventListener(ev,()=>keys[k]=false))}
 hold('#left','left');hold('#right','right');
 function movePlayerToPointer(e){if(mode!=='playing')return;const rect=canvas.getBoundingClientRect();if(!rect.width)return;const logicalX=(e.clientX-rect.left)*(W/rect.width);if(lastPointerX!==null){const pointerDelta=logicalX-lastPointerX;if(Math.abs(pointerDelta)>1.5){shipTiltTarget=Math.sign(pointerDelta)*12;pointerTiltTimer=.16}}lastPointerX=logicalX;player.x=Math.max(0,Math.min(W-player.w,logicalX-player.w/2))}
-canvas.addEventListener('pointermove',e=>{if(e.pointerType==='mouse'||e.pointerType==='touch'||e.pointerType==='pen')movePlayerToPointer(e)});
-canvas.addEventListener('pointerdown',e=>{if(e.pointerType!=='mouse'){try{canvas.setPointerCapture(e.pointerId)}catch{}}movePlayerToPointer(e)});
+let steeringTouchId=null;
+const isGameplayControl=e=>e.target instanceof Element&&e.target.closest('button,a,input,select,textarea,#overlay');
+document.addEventListener('pointerdown',e=>{
+ if(e.pointerType!=='touch'||mode!=='playing'||steeringTouchId!==null||isGameplayControl(e))return;
+ steeringTouchId=e.pointerId;lastPointerX=null;
+ if(e.cancelable)e.preventDefault();
+ try{canvas.setPointerCapture(e.pointerId)}catch{}
+ movePlayerToPointer(e);
+},{passive:false});
+document.addEventListener('pointermove',e=>{
+ if(e.pointerType==='touch'){
+  if(e.pointerId!==steeringTouchId)return;
+  if(mode==='playing'){if(e.cancelable)e.preventDefault();movePlayerToPointer(e)}
+ }else if((e.pointerType==='mouse'||e.pointerType==='pen')&&e.target===canvas)movePlayerToPointer(e);
+},{passive:false});
+function releaseSteeringTouch(e){if(e.pointerId!==steeringTouchId)return;steeringTouchId=null;lastPointerX=null}
+document.addEventListener('pointerup',releaseSteeringTouch);
+document.addEventListener('pointercancel',releaseSteeringTouch);
+canvas.addEventListener('lostpointercapture',releaseSteeringTouch);
+canvas.addEventListener('pointerdown',e=>{if(e.pointerType==='pen'||e.pointerType==='mouse')movePlayerToPointer(e)});
 document.querySelector('#sound').addEventListener('click',e=>{soundOn=!soundOn;e.currentTarget.textContent='Звук: '+(soundOn?'вкл.':'выкл.');e.currentTarget.setAttribute('aria-pressed',String(soundOn));if(soundOn){audioReady();tone(660);if(mode==='intro')startIntroEngine()}else{stopIntroEngine()}});
 document.querySelector('#motion').addEventListener('click',e=>{effectsOn=!effectsOn;e.currentTarget.textContent='Эффекты: '+(effectsOn?'вкл.':'выкл.');e.currentTarget.setAttribute('aria-pressed',String(effectsOn));if(!effectsOn)particles=[]});
 const skinDefs=[
