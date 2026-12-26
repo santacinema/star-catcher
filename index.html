@@ -1219,7 +1219,7 @@ function updateNavigationScanner(dt){
  if(!scannerTarget&&scannerPulseClock>=5){
   scannerPulseClock=0;
   const radius=[0,220,280,340][Math.min(3,tier)],cx=player.x+player.w/2,cy=player.y+player.h/2;let nearest=null,best=radius*radius;
-  for(const o of items){if(o.type!=='star'||o.x+o.r<0||o.x-o.r>W||o.y+o.r<0||o.y-r<0||o.y-r>H)continue;const d=(o.x-cx)**2+(o.y-cy)**2;if(d<=best){best=d;nearest=o}}
+  for(const o of items){if(o.type!=='star'||o.x+o.r<0||o.x-o.r>W||o.y+o.r<0||o.y+o.r<0||o.y-o.r>H)continue;const d=(o.x-cx)**2+(o.y-cy)**2;if(d<=best){best=d;nearest=o}}
   if(nearest){scannerTarget=nearest;announce('ИМПУЛЬС СКАНЕРА: ЦЕЛЬ ЗАХВАЧЕНА',850);tone(520,.09,'sine',.035)}
   else scannerPulseClock=4.75;
  }
