@@ -1107,6 +1107,42 @@ body[data-graphics-tier="low"] #overlay.fullscreen-menu::before,
 body[data-graphics-tier="low"] #overlay.fullscreen-menu::after{animation:none!important}
 @media(max-width:520px){.graphics-settings{padding:10px 4px}.graphics-settings .subscreen-top{grid-template-columns:auto 1fr;gap:9px}.graphics-settings .subscreen-top h2{font-size:25px}.graphics-settings .subscreen-top p{font-size:12px;line-height:1.35}.graphics-options{gap:8px}.graphics-option{grid-template-columns:28px 1fr;min-height:78px;padding:9px 8px;column-gap:7px}.graphics-option>span{width:27px;height:27px;font-size:16px}.graphics-option b{font-size:12px}.graphics-option small{font-size:10px}.graphics-section{margin:12px auto;padding:13px}.graphics-toggles button{min-height:42px}}
 @media(prefers-reduced-motion:reduce){.graphics-option{transition:none!important}}
+
+/* Phone landscape main menu: use the actual short, wide viewport instead of desktop breakpoints. */
+@media (orientation:landscape) and (pointer:coarse) and (max-height:900px){
+ #overlay.fullscreen-menu{
+  position:fixed!important;inset:0!important;width:100vw!important;height:100svh!important;
+  min-height:100svh!important;padding:max(8px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) max(8px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left))!important;
+  display:grid!important;place-items:center!important;overflow-x:hidden!important;overflow-y:auto!important;
+ }
+ #overlay.fullscreen-menu>.menu-layout{
+  width:min(1120px,100%)!important;min-height:0!important;height:auto!important;margin:auto!important;
+  display:grid!important;grid-template-columns:minmax(0,.88fr) minmax(0,1.12fr)!important;
+  align-items:center!important;gap:clamp(10px,2.4vw,28px)!important;
+ }
+ #overlay.fullscreen-menu .menu-scene{
+  width:100%!important;height:min(76svh,500px)!important;min-height:0!important;
+  margin:0!important;overflow:hidden!important;
+ }
+ #overlay.fullscreen-menu .menu-scene svg{
+  width:100%!important;height:100%!important;max-width:100%!important;
+  transform:scale(.9)!important;transform-origin:center!important;overflow:visible!important;
+ }
+ #overlay.fullscreen-menu #menuScreen{
+  width:100%!important;min-width:0!important;padding:8px!important;
+  text-align:left!important;align-self:center!important;
+ }
+ #overlay.fullscreen-menu .menu-eyebrow{font-size:clamp(9px,1.2vw,12px)!important;letter-spacing:.24em!important}
+ #overlay.fullscreen-menu .menu-title{font-size:clamp(28px,4.4vw,52px)!important;line-height:1.02!important;overflow-wrap:normal!important}
+ #overlay.fullscreen-menu .menu-subtitle{font-size:clamp(11px,1.55vw,16px)!important;line-height:1.35!important;margin:7px 0 12px!important}
+ #overlay.fullscreen-menu .menu-actions{width:100%!important;gap:6px!important}
+ #overlay.fullscreen-menu .menu-actions button{min-height:clamp(38px,8.5svh,48px)!important;padding:6px 10px!important;font-size:clamp(11px,1.35vw,15px)!important;border-radius:12px!important}
+ #overlay.fullscreen-menu .menu-wallet{width:100%!important;gap:5px!important;margin:9px 0 0!important;padding:7px 5px!important;border-radius:13px!important}
+ #overlay.fullscreen-menu .menu-wallet small{font-size:8px!important;letter-spacing:.08em!important}
+ #overlay.fullscreen-menu .menu-wallet b{font-size:clamp(12px,1.6vw,17px)!important}
+ #overlay.fullscreen-menu .menu-footnote{font-size:9px!important;margin:7px 0 0!important}
+ #overlay.fullscreen-menu .scene-caption{display:none!important}
+}
 </style>
 </head>
 <body>
