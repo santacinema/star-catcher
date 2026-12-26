@@ -13,9 +13,7 @@
     const targetStars = legacy
       ? Math.max(1, Number(entry.targetStars) || (8 + (n - 1) * 2))
       : Math.min(MAX_TARGET, BASE_TARGET + Math.floor((n - FIRST_CAMPAIGN_LEVELS) * TARGET_STEP));
-    const durationSeconds = legacy
-      ? Math.max(1, Number(entry.durationSeconds) || BASE_DURATION)
-      : Math.max(1, Number(entry.durationSecondsOverride) || BASE_DURATION);
+    const durationSeconds = n <= 5 ? 30 : n <= 10 ? 35 : n <= 20 ? 40 : n <= 30 ? 45 : n <= 50 ? 50 : 60;
     const spawnPressure = n <= 6
       ? (n - 1) * 0.055
       : 0.275 + Math.min(0.145, (n - 6) * 0.002);
