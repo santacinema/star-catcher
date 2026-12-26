@@ -1063,6 +1063,29 @@ body:not(.menu-active):has(#overlay[hidden]) main button{touch-action:manipulati
   }
 }
 
+
+/* Mobile landscape result: achievements must span the full result-card grid. */
+@media (orientation:landscape) and (pointer:coarse) {
+  #overlay:not(.fullscreen-menu):has(#achievementPanel.visible) #gamePanel #achievementPanel {
+    grid-column:1 / -1!important;
+    grid-row:auto!important;
+    width:100%!important;
+    max-width:none!important;
+    margin:8px 0 4px!important;
+  }
+  #overlay:not(.fullscreen-menu):has(#achievementPanel.visible) #gamePanel #achievementList {
+    display:grid!important;
+    grid-template-columns:repeat(3,minmax(0,1fr))!important;
+    width:100%!important;
+    max-width:none!important;
+    gap:8px!important;
+  }
+  #overlay:not(.fullscreen-menu):has(#achievementPanel.visible) #gamePanel .achievement {
+    min-width:0!important;
+    overflow-wrap:anywhere!important;
+  }
+}
+
 </style>
 </head>
 <body>
