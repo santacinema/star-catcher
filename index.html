@@ -1495,7 +1495,8 @@ document.querySelector('#menuGalaxy').addEventListener('click',()=>showMenuScree
 document.querySelector('#galaxyBack').addEventListener('click',()=>showMenuScreen('menu'));
 document.querySelector('#shopBack').addEventListener('click',()=>showMenuScreen('menu'));
 document.querySelector('#recordsBack').addEventListener('click',()=>showMenuScreen('menu'));
-document.querySelector('#homeBtn').addEventListener('click',()=>{cancelAnimationFrame(raf);raf=0;mode='ready';keys.left=keys.right=false;showMenuScreen('menu')});
+function silenceGameAudio(){stopIntroEngine();if(audio&&audio.state!=='closed'){try{audio.suspend()}catch{}}}
+document.querySelector('#homeBtn').addEventListener('click',()=>{cancelAnimationFrame(raf);raf=0;mode='ready';keys.left=keys.right=false;silenceGameAudio();showMenuScreen('menu')});
 shopGrid.addEventListener('click',e=>{const button=e.target.closest('button[data-skin]');if(!button)return;const skin=skinDefs.find(s=>s.id===button.dataset.skin);if(!skin)return;if(ownedSkins.includes(skin.id)){selectedSkin=skin.id}else if(credits>=skin.price){credits-=skin.price;ownedSkins.push(skin.id);selectedSkin=skin.id}else{return}saveShop();updateWalletUI();renderShop();draw()});
 updateWalletUI();
 showMenuScreen('menu');
