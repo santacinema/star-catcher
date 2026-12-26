@@ -918,8 +918,8 @@ body{align-items:start!important;justify-items:center!important}
 /* Compact phone landscape: keep the complete arena and controls in the visible viewport. */
 @media (orientation:landscape) and (max-height:650px){
  body:not(.menu-active){display:block!important;min-height:100svh!important;height:auto!important;padding:6px 10px!important;overflow-x:hidden!important;overflow-y:auto!important;touch-action:pan-y}
- body:not(.menu-active) main{width:100%!important;max-width:none!important;margin:0 auto!important;min-height:calc(100svh - 12px);display:grid;grid-template-columns:minmax(0,1fr) clamp(150px,23vw,220px);grid-template-rows:auto auto 1fr auto;gap:4px 8px;align-items:start}
- body:not(.menu-active) #stage{grid-column:1;grid-row:1/5;align-self:center;justify-self:center;width:min(100%,calc((100svh - 14px)*1.6))!important;max-width:100%;margin:0;border-radius:10px!important;min-height:0}
+ body:not(.menu-active) main{width:100%!important;max-width:none!important;margin:0 auto!important;min-height:calc(100svh - 12px);display:grid;grid-template-columns:minmax(0,1fr) clamp(150px,23vw,220px);grid-template-rows:auto auto auto 1fr auto;gap:4px 8px;align-items:start}
+ body:not(.menu-active) #stage{grid-column:1;grid-row:1/6;align-self:center;justify-self:center;width:min(100%,calc((100svh - 14px)*1.6))!important;max-width:100%;margin:0;border-radius:10px!important;min-height:0}
  body:not(.menu-active) #game{width:100%!important;height:auto!important;max-width:100%!important;display:block}
  body:not(.menu-active) #stage:has(#overlay:not([hidden])){min-height:0!important;align-self:stretch;width:100%!important}
  body:not(.menu-active) #stage #overlay{overflow-y:auto!important;touch-action:pan-y!important;overscroll-behavior:contain;place-items:start center;padding:8px;max-height:calc(100svh - 14px)}
@@ -928,14 +928,13 @@ body{align-items:start!important;justify-items:center!important}
  body:not(.menu-active) .stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:3px!important;justify-content:stretch}
  body:not(.menu-active) .stat{min-width:0;padding:3px 4px!important;font-size:clamp(9px,1.9vh,12px)!important;line-height:1.2;overflow-wrap:anywhere}
  body:not(.menu-active) #stageProgressBar{grid-column:2;grid-row:2;height:5px!important;margin:0!important}
- body:not(.menu-active) .controls{grid-column:2;grid-row:3;display:flex;flex-direction:column;justify-content:center;align-items:stretch!important;gap:4px!important;margin:0!important;min-height:0}
+ body:not(.menu-active) .controls{grid-column:2;grid-row:4;display:flex;flex-direction:column;justify-content:center;align-items:stretch!important;gap:4px!important;margin:0!important;min-height:0}
  body:not(.menu-active) .hint{display:none}
  body:not(.menu-active) .pad{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px!important}
  body:not(.menu-active) .pad button{min-width:0!important;min-height:clamp(32px,9vh,46px)!important;padding:2px!important;font-size:18px;touch-action:manipulation}
- body:not(.menu-active) .settings{grid-column:2;grid-row:4;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:3px!important;margin:0!important}
+ body:not(.menu-active) .settings{grid-column:2;grid-row:5;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:3px!important;margin:0!important}
  body:not(.menu-active) .settings button{min-width:0;min-height:30px!important;padding:3px!important;font-size:clamp(9px,1.8vh,12px)!important;white-space:normal}
  body:not(.menu-active) .chronometer-panel:not([hidden]){grid-column:2;grid-row:3;min-height:0!important;margin:0!important;padding:3px!important;gap:3px!important;align-self:start}
- body:not(.menu-active):has(.chronometer-panel:not([hidden])) .controls{padding-top:48px}
  body.menu-active{padding:0!important;height:100svh!important;overflow:hidden!important}
  body.menu-active main{display:block!important;width:100%!important;height:100%!important;min-height:0!important}
  body.menu-active #stage{height:100%!important;min-height:100%!important}
