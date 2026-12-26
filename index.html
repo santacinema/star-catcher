@@ -1216,11 +1216,12 @@ function collectSparkle(x,y,value){if(!effectsOn)return;const ringColor=value>=5
 function updateNavigationScanner(dt){
  const tier=activeModuleTiers.scanner;if(!tier){scannerTarget=null;scannerPulseClock=0;return}
  scannerPulseClock+=dt;
- if(!scannerTarget&&scannerPulseClock>=6){
-  scannerPulseClock-=6;
-  const radius=[0,190,250,320][Math.min(3,tier)],cx=player.x+player.w/2,cy=player.y+player.h/2;let nearest=null,best=radius*radius;
-  for(const o of items){if(o.type!=='star'||o.x+o.r<0||o.x-o.r>W||o.y+o.r<0||o.y-o.r>H)continue;const d=(o.x-cx)**2+(o.y-cy)**2;if(d<=best){best=d;nearest=o}}
+ if(!scannerTarget&&scannerPulseClock>=5){
+  scannerPulseClock=0;
+  const radius=[0,220,280,340][Math.min(3,tier)],cx=player.x+player.w/2,cy=player.y+player.h/2;let nearest=null,best=radius*radius;
+  for(const o of items){if(o.type!=='star'||o.x+o.r<0||o.x-o.r>W||o.y+o.r<0||o.y-r<0||o.y-r>H)continue;const d=(o.x-cx)**2+(o.y-cy)**2;if(d<=best){best=d;nearest=o}}
   if(nearest){scannerTarget=nearest;announce('ИМПУЛЬС СКАНЕРА: ЦЕЛЬ ЗАХВАЧЕНА',850);tone(520,.09,'sine',.035)}
+  else scannerPulseClock=4.75;
  }
  if(scannerTarget){const tx=player.x+player.w/2,ty=player.y+player.h/2,dx=tx-scannerTarget.x,dy=ty-scannerTarget.y,distance=Math.hypot(dx,dy),step=280*dt;if(distance<=step){scannerTarget.x=tx;scannerTarget.y=ty}else if(distance>0){scannerTarget.x+=dx/distance*step;scannerTarget.y+=dy/distance*step}}
 }
@@ -1243,7 +1244,7 @@ function drawInterfaceStabilizer(){
  ctx.restore();
 }
 function drawNavigationScanner(){
- const tier=storeData.scanner;if(!tier||!scannerTarget)return;
+  const tier=activeModuleTiers.scanner;if(!tier||!scannerTarget)return;
  const nearest=scannerTarget;
  const {x,y,r}=nearest,half=r+6,corner=Math.max(6,Math.min(9,r*.55)),pulse=.94+.06*Math.sin(elapsed*3.2);
  const sx=player.x+player.w/2,sy=player.y+player.h*.48,dx=x-sx,dy=y-sy,beamPulse=.72+.28*Math.sin(elapsed*13);
