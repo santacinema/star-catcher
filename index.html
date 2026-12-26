@@ -1108,6 +1108,27 @@ body[data-graphics-tier="low"] #overlay.fullscreen-menu::after{animation:none!im
 @media(max-width:520px){.graphics-settings{padding:10px 4px}.graphics-settings .subscreen-top{grid-template-columns:auto 1fr;gap:9px}.graphics-settings .subscreen-top h2{font-size:25px}.graphics-settings .subscreen-top p{font-size:12px;line-height:1.35}.graphics-options{gap:8px}.graphics-option{grid-template-columns:28px 1fr;min-height:78px;padding:9px 8px;column-gap:7px}.graphics-option>span{width:27px;height:27px;font-size:16px}.graphics-option b{font-size:12px}.graphics-option small{font-size:10px}.graphics-section{margin:12px auto;padding:13px}.graphics-toggles button{min-height:42px}}
 @media(prefers-reduced-motion:reduce){.graphics-option{transition:none!important}}
 
+/* Graphics settings keep the game's starfield, without the menu planet/nebula wash. */
+#overlay.fullscreen-menu:has(#settingsScreen:not([hidden])){
+ background:radial-gradient(ellipse at 50% 50%,#102746 0%,#07152b 48%,#020712 100%)!important;
+ background-size:100% 100%!important;
+ animation:none!important;
+}
+#overlay.fullscreen-menu:has(#settingsScreen:not([hidden]))::before{display:none!important;content:none!important}
+#overlay.fullscreen-menu:has(#settingsScreen:not([hidden]))::after{
+ display:block!important;opacity:1!important;animation:star-drift 90s linear infinite!important;
+ background-image:
+  radial-gradient(2px 2px at 12% 18%,#ffffff 98%,transparent),
+  radial-gradient(2px 2px at 31% 76%,#7cecff 98%,transparent),
+  radial-gradient(3px 3px at 68% 28%,#d4a0ff 98%,transparent),
+  radial-gradient(2px 2px at 88% 68%,#ffffff 98%,transparent),
+  radial-gradient(1.5px 1.5px at 54% 88%,#ffffff 98%,transparent),
+  radial-gradient(2px 2px at 8% 62%,#8beeff 98%,transparent),
+  radial-gradient(1px 1px at 44% 12%,#ffffff 98%,transparent),
+  radial-gradient(1.5px 1.5px at 76% 84%,#b9dfff 98%,transparent)!important;
+ background-size:230px 190px,310px 260px,390px 320px,280px 230px,180px 170px,250px 210px,340px 270px,290px 230px!important;
+}
+
 /* Phone landscape main menu: compact scene + independently scrollable menu column. */
 @media (orientation:landscape) and (pointer:coarse) and (max-height:900px){
  #overlay.fullscreen-menu{
