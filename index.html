@@ -944,7 +944,8 @@ body{align-items:start!important;justify-items:center!important}
 /* During combat, non-control areas across the game accept touch steering. */
 body:not(.menu-active):has(#overlay[hidden]) main{touch-action:none}
 body:not(.menu-active):has(#overlay[hidden]) main button{touch-action:manipulation}
-</style>
+
+#fullscreenToggle{position:fixed;right:max(8px,env(safe-area-inset-right));bottom:max(8px,env(safe-area-inset-bottom));z-index:90;width:40px;height:40px;padding:8px;display:grid;place-items:center;border:1px solid #6acbd788;border-radius:12px;background:#102b46dd;color:#a8f7ff;box-shadow:0 3px 14px #0007;touch-action:manipulation}#fullscreenToggle svg{width:22px;height:22px}#fullscreenToggle[hidden]{display:none!important}@media(pointer:fine){#fullscreenToggle{right:14px;bottom:14px}}</style>
 </head>
 <body>
 <main>
@@ -1058,9 +1059,14 @@ body:not(.menu-active):has(#overlay[hidden]) main button{touch-action:manipulati
 </main>
 <script src="world-catalog.js"></script>
 <script src="progression.js"></script>
+<button id="fullscreenToggle" type="button" aria-label="Полноэкранный режим" aria-pressed="false" title="Полноэкранный режим"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5"/></svg></button>
 <script>
 (()=>{
 'use strict';
+const fullscreenButton=document.querySelector('#fullscreenToggle');
+function syncFullscreen(){const on=Boolean(document.fullscreenElement);fullscreenButton.setAttribute('aria-pressed',String(on));fullscreenButton.setAttribute('aria-label',on?'Выйти из полноэкранного режима':'Полноэкранный режим');fullscreenButton.title=fullscreenButton.getAttribute('aria-label');fullscreenButton.querySelector('path').setAttribute('d',on?'M9 4v5H4m11-5v5h5m0 6h-5v5M9 20v-5H4':'M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5')}
+fullscreenButton.addEventListener('click',async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else if(document.documentElement.requestFullscreen)await document.documentElement.requestFullscreen();else fullscreenButton.title='Полноэкранный режим недоступен в этом браузере'}catch(err){fullscreenButton.title='Браузер не разрешил полноэкранный режим'}});
+document.addEventListener('fullscreenchange',syncFullscreen);
 const canvas=document.querySelector('#game'),ctx=canvas.getContext('2d'),overlay=document.querySelector('#overlay');
 const scoreEl=document.querySelector('#score'),scoreStat=scoreEl.closest('.stat'),comboStat=document.querySelector('#combo').closest('.stat'),stageProgressEl=document.querySelector('#stageProgress'),stageFill=document.querySelector('#stageFill'),stageBar=document.querySelector('#stageProgressBar'),timeEl=document.querySelector('#time'),bestEl=document.querySelector('#best'),levelEl=document.querySelector('#level'),livesEl=document.querySelector('#lives'),shieldEl=document.querySelector('#shield'),comboEl=document.querySelector('#combo'),magnetEl=document.querySelector('#magnet');
 const headline=document.querySelector('#headline'),message=document.querySelector('#message'),startBtn=document.querySelector('#start'),toast=document.querySelector('#toast');
