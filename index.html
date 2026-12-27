@@ -1793,24 +1793,27 @@ function drawAstralTitanArchitecture(g,x,y,w,h,highlight,glow){
   g.beginPath();g.moveTo(cx+w*.16,y+h*.34);g.lineTo(x+w*.78,y+h*.17);g.lineTo(x+w*.68,y+h*.35);g.lineTo(cx+w*.2,y+h*.48);g.closePath();
   g.fillStyle='#35404a';g.fill();g.strokeStyle='#ffe9b5';g.lineWidth=.8;g.stroke();
   g.beginPath();g.moveTo(x+w*.28,y+h*.23);g.lineTo(x+w*.54,y+h*.34);g.lineTo(cx+w*.18,y+h*.4);g.stroke();
-  // Compact vertical turbine housing, aligned with the oval exhaust ports below.
+  // Horizontal armored turbine pod, mirrored to keep both wings perfectly symmetrical.
   g.save();g.translate(x+w*.805,y+h*.545);
-  g.shadowColor=glow;g.shadowBlur=8;
-  g.fillStyle='#0a1722';g.strokeStyle=highlight;g.lineWidth=1.25;
+  g.shadowColor=glow;g.shadowBlur=9;
+  g.fillStyle='#0a1722';g.strokeStyle=highlight;g.lineWidth=1.35;
   g.beginPath();
-  g.moveTo(0,-h*.075);g.lineTo(w*.032,-h*.045);
-  g.lineTo(w*.032,h*.045);g.lineTo(0,h*.075);
-  g.lineTo(-w*.032,h*.045);g.lineTo(-w*.032,-h*.045);g.closePath();
+  g.moveTo(-w*.067,-h*.025);g.lineTo(-w*.052,-h*.052);
+  g.lineTo(w*.052,-h*.052);g.lineTo(w*.067,-h*.025);
+  g.lineTo(w*.067,h*.025);g.lineTo(w*.052,h*.052);
+  g.lineTo(-w*.052,h*.052);g.lineTo(-w*.067,h*.025);g.closePath();
   g.fill();g.stroke();
   g.fillStyle='#35404a';
-  g.beginPath();g.moveTo(0,-h*.052);g.lineTo(w*.019,-h*.032);
-  g.lineTo(w*.019,h*.032);g.lineTo(0,h*.052);
-  g.lineTo(-w*.019,h*.032);g.lineTo(-w*.019,-h*.032);g.closePath();g.fill();
-  g.strokeStyle='rgba(255,233,181,.9)';g.lineWidth=.8;
-  g.beginPath();g.moveTo(0,-h*.04);g.lineTo(0,h*.04);g.stroke();
+  g.beginPath();
+  g.moveTo(-w*.049,-h*.027);g.lineTo(w*.049,-h*.027);
+  g.lineTo(w*.057,-h*.012);g.lineTo(w*.057,h*.012);
+  g.lineTo(w*.049,h*.027);g.lineTo(-w*.049,h*.027);
+  g.lineTo(-w*.057,h*.012);g.lineTo(-w*.057,-h*.012);g.closePath();
+  g.fill();
+  g.strokeStyle='rgba(255,233,181,.9)';g.lineWidth=.85;
+  g.beginPath();g.moveTo(-w*.045,0);g.lineTo(w*.045,0);g.stroke();
   g.fillStyle='#39dfff';g.shadowBlur=10;
-  g.beginPath();g.ellipse(0,-h*.045,w*.012,h*.014,0,0,Math.PI*2);g.fill();
-  g.restore();
+  g.fillRect(-w*.018,-h*.018,w*.036,h*.036);
   g.restore();
   g.restore();
  }
