@@ -1881,10 +1881,24 @@ draw();
 </html>
 
 /* Ship market: use the same clean starfield as the hangar, and render ship previews there too. */
-#overlay.fullscreen-menu:has(#shipMarketScreen:not([hidden])){
+body:has(#overlay.fullscreen-menu #shipMarketScreen:not([hidden])){
  background:#02040a!important;
  background-image:none!important;
+}
+#overlay.fullscreen-menu:has(#shipMarketScreen:not([hidden])){
+ background-color:#02040a!important;
+ background-image:
+  radial-gradient(circle at 8% 17%,#fff 0 1px,transparent 2px),
+  radial-gradient(circle at 19% 73%,#9ddfff 0 1px,transparent 2px),
+  radial-gradient(circle at 34% 29%,#fff 0 1px,transparent 2px),
+  radial-gradient(circle at 58% 12%,#b9dfff 0 1px,transparent 2px),
+  radial-gradient(circle at 77% 66%,#fff 0 1px,transparent 2px),
+  radial-gradient(circle at 91% 31%,#9ddfff 0 1px,transparent 2px),
+  radial-gradient(ellipse at 50% 50%,#071426 0%,#02040a 78%)!important;
  animation:none!important;
+}
+#overlay.fullscreen-menu:has(#shipMarketScreen:not([hidden]))>.menu-layout{
+ display:none!important;
 }
 #overlay.fullscreen-menu:has(#shipMarketScreen:not([hidden]))::before{
  display:none!important;content:none!important;background:none!important;box-shadow:none!important;
