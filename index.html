@@ -1173,6 +1173,47 @@ body[data-graphics-tier="low"] #overlay.fullscreen-menu::after{animation:none!im
  #overlay.fullscreen-menu #menuScreen{padding:4px 2px!important}
  #overlay.fullscreen-menu .menu-title{font-size:clamp(20px,4.2vw,29px)!important}
 }
+
+/* Ship market background — match the hangar backdrop from Screenshot 74. */
+body:has(#overlay.fullscreen-menu #shipMarketScreen:not([hidden])){
+ background:radial-gradient(ellipse at 50% 115%,#146c8b55 0,transparent 42%),
+ radial-gradient(ellipse at 5% 48%,#6031a955 0,transparent 40%),
+ radial-gradient(ellipse at 92% 78%,#135b8b66 0,transparent 36%),
+ linear-gradient(145deg,#030816 0%,#091b38 42%,#111334 72%,#050b1b 100%)!important;
+}
+#overlay.fullscreen-menu:has(#shipMarketScreen:not([hidden])){
+ background:radial-gradient(ellipse at 50% 115%,#146c8b55 0,transparent 42%),
+ radial-gradient(ellipse at 5% 48%,#6031a955 0,transparent 40%),
+ radial-gradient(ellipse at 92% 78%,#135b8b66 0,transparent 36%),
+ linear-gradient(145deg,#030816 0%,#091b38 42%,#111334 72%,#050b1b 100%)!important;
+ background-size:160% 160%!important;
+ animation:nebula-pan 28s ease-in-out infinite!important;
+}
+#overlay.fullscreen-menu:has(#shipMarketScreen:not([hidden]))::before{
+ display:none!important;content:none!important;background:none!important;box-shadow:none!important;
+}
+#overlay.fullscreen-menu:has(#shipMarketScreen:not([hidden]))::after{
+ display:block!important;content:""!important;position:absolute;inset:0;z-index:0;pointer-events:none;
+ background-image:
+ radial-gradient(2px 2px at 12% 18%,#fff 98%,transparent),
+ radial-gradient(2px 2px at 31% 76%,#7cecff 98%,transparent),
+ radial-gradient(3px 3px at 68% 28%,#d4a0ff 98%,transparent),
+ radial-gradient(2px 2px at 88% 68%,#fff 98%,transparent),
+ radial-gradient(1px 1px at 54% 88%,#fff 98%,transparent),
+ radial-gradient(1px 1px at 8% 62%,#8beeff 98%,transparent);
+ background-size:230px 190px,310px 260px,390px 320px,280px 230px,180px 170px,250px 210px;
+ animation:star-drift 65s linear infinite!important;opacity:.9!important;
+}
+#overlay.fullscreen-menu:has(#shipMarketScreen:not([hidden]))>.menu-layout{display:none!important}
+#overlay.fullscreen-menu:has(#shipMarketScreen:not([hidden]))>#shipMarketScreen{
+ position:relative;z-index:1;border:1px solid #34516e;border-radius:22px;
+ background:linear-gradient(155deg,#10243aee 0%,#0b1c31f2 58%,#0a192cf2 100%);
+ box-shadow:0 22px 65px #0008,inset 0 1px #d5f3ff12;
+}
+#overlay.fullscreen-menu:has(#shipMarketScreen:not([hidden])) .skin-preview{
+ display:block!important;visibility:visible!important;opacity:1!important;width:100%;height:90px;
+}
+
 </style>
 </head>
 <body>
@@ -1879,48 +1920,3 @@ draw();
 </script>
 </body>
 </html>
-
-/* Ship market: use the same clean starfield as the hangar, and render ship previews there too. */
-/* Ship market uses the same starfield backdrop as the hangar (Screenshot 74). */
-body:has(#overlay.fullscreen-menu #shipMarketScreen:not([hidden])){
- background:radial-gradient(ellipse at 50% 115%,#146c8b55 0,transparent 42%),radial-gradient(ellipse at 5% 48%,#6031a955 0,transparent 40%),radial-gradient(ellipse at 92% 78%,#135b8b66 0,transparent 36%),linear-gradient(145deg,#030816 0%,#091b38 42%,#111334 72%,#050b1b 100%)!important;
-}
-#overlay.fullscreen-menu:has(#shipMarketScreen:not([hidden])){
- background:radial-gradient(ellipse at 50% 115%,#146c8b55 0,transparent 42%),radial-gradient(ellipse at 5% 48%,#6031a955 0,transparent 40%),radial-gradient(ellipse at 92% 78%,#135b8b66 0,transparent 36%),linear-gradient(145deg,#030816 0%,#091b38 42%,#111334 72%,#050b1b 100%)!important;
- background-size:160% 160%!important;
- animation:nebula-pan 28s ease-in-out infinite!important;
-}
-#overlay.fullscreen-menu:has(#shipMarketScreen:not([hidden]))::after{
- display:block!important;content:""!important;position:absolute;inset:0;z-index:0;pointer-events:none;
- background-image:radial-gradient(2px 2px at 12% 18%,#fff 98%,transparent),radial-gradient(2px 2px at 31% 76%,#7cecff 98%,transparent),radial-gradient(3px 3px at 68% 28%,#d4a0ff 98%,transparent),radial-gradient(2px 2px at 88% 68%,#fff 98%,transparent),radial-gradient(1px 1px at 54% 88%,#fff 98%,transparent),radial-gradient(1px 1px at 8% 62%,#8beeff 98%,transparent)!important;
- background-size:230px 190px,310px 260px,390px 320px,280px 230px,180px 170px,250px 210px!important;
- animation:star-drift 65s linear infinite!important;opacity:.9!important;
-}
-#overlay.fullscreen-menu:has(#shipMarketScreen:not([hidden]))>.menu-layout{
- display:none!important;
-}
-#overlay.fullscreen-menu:has(#shipMarketScreen:not([hidden]))::before{
- display:none!important;content:none!important;background:none!important;box-shadow:none!important;
-}
-#overlay.fullscreen-menu:has(#shipMarketScreen:not([hidden]))::after{
- display:block!important;content:""!important;position:absolute;inset:0;z-index:0;pointer-events:none;
- background:
-  radial-gradient(circle at 8% 17%,#fff 0 1px,transparent 2px),
-  radial-gradient(circle at 19% 73%,#9ddfff 0 1px,transparent 2px),
-  radial-gradient(circle at 37% 29%,#fff 0 1px,transparent 2px),
-  radial-gradient(circle at 58% 12%,#d9edff 0 1px,transparent 2px),
-  radial-gradient(circle at 76% 66%,#fff 0 1px,transparent 2px),
-  radial-gradient(circle at 91% 28%,#a9dfff 0 1px,transparent 2px),
-  radial-gradient(circle at 84% 88%,#fff 0 1px,transparent 2px);
- opacity:.72!important;
-}
-#overlay.fullscreen-menu:has(#shipMarketScreen:not([hidden]))>#shipMarketScreen{
- position:relative;z-index:1;
- border:1px solid #34516e;border-radius:22px;
- background:linear-gradient(155deg,#10243aee 0%,#0b1c31f2 58%,#0a192cf2 100%);
- box-shadow:0 22px 65px #0008,inset 0 1px #d5f3ff12;
-}
-#overlay.fullscreen-menu:has(#shipMarketScreen:not([hidden])) .skin-preview{
- display:block!important;visibility:visible!important;opacity:1!important;
- width:100%;height:90px;
-}
