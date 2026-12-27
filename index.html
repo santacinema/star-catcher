@@ -1248,6 +1248,19 @@ body:has(#overlay.fullscreen-menu #shipMarketScreen:not([hidden])){
 @media (min-width:900px){
  #overlay #shipMarketScreen .premium-ship-visual canvas.skin-preview{position:relative;top:-24px}
 }
+
+/* Mobile ship market: remove artificial text heights and the flex spacer before purchase buttons. */
+@media (max-width:680px){
+ #overlay.fullscreen-menu:has(#shipMarketScreen:not([hidden])) .shop-item p{
+  min-height:0!important;margin:5px 0 6px;line-height:1.35;
+ }
+ #overlay.fullscreen-menu:has(#shipMarketScreen:not([hidden])) .shop-item .shop-specs{
+  margin:6px 0 8px;gap:6px;
+ }
+ #overlay.fullscreen-menu:has(#shipMarketScreen:not([hidden])) .shop-item>button[data-skin]{
+  margin-top:8px!important;
+ }
+}
 </style>
 </head>
 <body>
