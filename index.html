@@ -1793,16 +1793,24 @@ function drawAstralTitanArchitecture(g,x,y,w,h,highlight,glow){
   g.beginPath();g.moveTo(cx+w*.16,y+h*.34);g.lineTo(x+w*.78,y+h*.17);g.lineTo(x+w*.68,y+h*.35);g.lineTo(cx+w*.2,y+h*.48);g.closePath();
   g.fillStyle='#35404a';g.fill();g.strokeStyle='#ffe9b5';g.lineWidth=.8;g.stroke();
   g.beginPath();g.moveTo(x+w*.28,y+h*.23);g.lineTo(x+w*.54,y+h*.34);g.lineTo(cx+w*.18,y+h*.4);g.stroke();
-  // Streamlined swept engine fairing, styled like the Phantom/Guardian wing armor.
-  // Keep the paired oval nozzles and their two exhaust flames on each side.
-  g.save();g.translate(x+w*.82,y+h*.535);g.rotate(-.48);
-  g.shadowColor=glow;g.shadowBlur=10;
-  g.fillStyle='#0a1722';g.strokeStyle=highlight;g.lineWidth=1.35;
-  g.beginPath();g.moveTo(-w*.105,-h*.018);g.lineTo(-w*.055,-h*.09);g.lineTo(w*.075,-h*.075);g.lineTo(w*.105,-h*.012);g.lineTo(w*.045,h*.065);g.lineTo(-w*.075,h*.055);g.closePath();g.fill();g.stroke();
-  g.fillStyle='#35404a';g.beginPath();g.moveTo(-w*.072,-h*.018);g.lineTo(-w*.038,-h*.062);g.lineTo(w*.055,-h*.05);g.lineTo(w*.075,-h*.012);g.lineTo(w*.035,h*.035);g.lineTo(-w*.05,h*.03);g.closePath();g.fill();
-  g.strokeStyle='rgba(255,233,181,.9)';g.lineWidth=.85;g.beginPath();g.moveTo(-w*.052,-h*.012);g.lineTo(w*.045,-h*.012);g.stroke();
-  g.fillStyle='#39dfff';g.shadowBlur=12;g.beginPath();g.ellipse(w*.018,0,w*.018,h*.022,-.15,0,Math.PI*2);g.fill();
-  g.restore();
+  // Twin swept turbine housings: long axis follows the wing sweep; paired oval nozzles remain below.
+  g.save();g.translate(x+w*.805,y+h*.535);g.rotate(-.49);
+  g.shadowColor=glow;g.shadowBlur=11;
+  g.fillStyle='#0a1722';g.strokeStyle=highlight;g.lineWidth=1.45;
+  g.beginPath();
+  g.moveTo(-w*.145,-h*.012);g.lineTo(-w*.105,-h*.052);
+  g.lineTo(w*.105,-h*.052);g.lineTo(w*.145,-h*.012);
+  g.lineTo(w*.105,h*.052);g.lineTo(-w*.105,h*.052);g.closePath();
+  g.fill();g.stroke();
+  g.fillStyle='#35404a';
+  g.beginPath();g.moveTo(-w*.105,-h*.012);g.lineTo(-w*.078,-h*.033);
+  g.lineTo(w*.078,-h*.033);g.lineTo(w*.105,-h*.012);
+  g.lineTo(w*.078,h*.033);g.lineTo(-w*.078,h*.033);g.closePath();g.fill();
+  g.strokeStyle='rgba(255,233,181,.9)';g.lineWidth=.9;
+  g.beginPath();g.moveTo(-w*.095,0);g.lineTo(w*.095,0);g.stroke();
+  g.fillStyle='#39dfff';g.shadowBlur=13;
+  g.beginPath();g.ellipse(w*.105,0,w*.018,h*.027,0,0,Math.PI*2);g.fill();
+  g.restore();();
   g.restore();
  }
  // Central armored spine and luminous reactor.
