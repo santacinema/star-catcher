@@ -1220,7 +1220,11 @@ body:has(#overlay.fullscreen-menu #shipMarketScreen:not([hidden])){
 /* Desktop-only showcase sizing: keep the current compact phone layout. */
 @media (min-width: 900px){
  .premium-ship-visual{min-height:230px}
- .premium-ship-visual canvas.skin-preview{width:340px!important;height:204px!important;max-width:100%;margin:0 auto 12px}
+ /* Target the premium Titan canvas with higher specificity than the global canvas rules. */
+ #overlay #shipMarketScreen .premium-ship-visual canvas.skin-preview{
+  display:block!important;width:100%!important;max-width:440px!important;height:auto!important;
+  margin:0 auto 12px;flex:0 1 440px;
+ }
 }
 </style>
 </head>
