@@ -1793,11 +1793,14 @@ function drawAstralTitanArchitecture(g,x,y,w,h,highlight,glow){
   g.beginPath();g.moveTo(cx+w*.16,y+h*.34);g.lineTo(x+w*.78,y+h*.17);g.lineTo(x+w*.68,y+h*.35);g.lineTo(cx+w*.2,y+h*.48);g.closePath();
   g.fillStyle='#35404a';g.fill();g.strokeStyle='#ffe9b5';g.lineWidth=.8;g.stroke();
   g.beginPath();g.moveTo(x+w*.28,y+h*.23);g.lineTo(x+w*.54,y+h*.34);g.lineTo(cx+w*.18,y+h*.4);g.stroke();
-  // No raised pod or block on the wing: only a fine inlaid line parallel to its sweep.
-  g.beginPath();g.moveTo(x+w*.91,y+h*.105);g.lineTo(x+w*.755,y+h*.205);
-  g.strokeStyle=highlight;g.lineWidth=1.15;g.shadowColor=glow;g.shadowBlur=5;g.stroke();
-  g.beginPath();g.moveTo(x+w*.875,y+h*.145);g.lineTo(x+w*.79,y+h*.2);
-  g.strokeStyle='#39dfff';g.lineWidth=.85;g.shadowBlur=4;g.stroke();
+  // Square auxiliary engine/armor pod mounted UNDER the wing, aligned with its sweep.
+  g.save();g.translate(x+w*.775,y+h*.485);g.rotate(-.43);
+  g.shadowColor=glow;g.shadowBlur=9;
+  g.fillStyle='#0a1722';g.strokeStyle=highlight;g.lineWidth=1.25;
+  g.beginPath();g.roundRect(-w*.058,-h*.105,w*.116,h*.21,2.5);g.fill();g.stroke();
+  g.fillStyle='#263b48';g.beginPath();g.roundRect(-w*.043,-h*.083,w*.086,h*.166,1.8);g.fill();
+  g.fillStyle='#39dfff';g.shadowBlur=10;g.beginPath();g.ellipse(0,0,w*.021,h*.047,0,0,Math.PI*2);g.fill();
+  g.restore();
   g.restore();
  }
  // Central armored spine and luminous reactor.
