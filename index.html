@@ -1589,9 +1589,8 @@ function drawNavigationScanner(){
 }function drawCrystalShipExhaust(c,x,y,w,h,shape,highlight,glow,phase=0,animated=true){
  if(!['shadowGhost','starGuardian','phantom','supernova'].includes(shape))return;
  const guardian=shape==='starGuardian'||shape==='supernova',cx=x+w/2,base=y+h*.72;
- const exhaustBase=shape==='phantom'?.30:shape==='supernova'?.36:.48;
- const pulse=animated?(Math.sin(phase*24)*.16+Math.sin(phase*13+1)*.10)*(shape==='phantom'?.45:shape==='supernova'?.65:1):0;
- const length=h*(exhaustBase+pulse),width=w*.075;
+ const pulse=animated?Math.sin(phase*24)*.16+Math.sin(phase*13+1)*.10:0;
+ const length=h*(.48+pulse),width=w*(shape==='phantom'?.045:shape==='supernova'?.055:.075);
  c.save();c.globalCompositeOperation='lighter';c.lineCap='round';
  for(const side of [-1,1]){
   const ex=cx+side*w*.31;
