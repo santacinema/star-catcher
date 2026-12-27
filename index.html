@@ -1881,21 +1881,20 @@ draw();
 </html>
 
 /* Ship market: use the same clean starfield as the hangar, and render ship previews there too. */
+/* Ship market uses the same starfield backdrop as the hangar (Screenshot 74). */
 body:has(#overlay.fullscreen-menu #shipMarketScreen:not([hidden])){
- background:#02040a!important;
- background-image:none!important;
+ background:radial-gradient(ellipse at 50% 115%,#146c8b55 0,transparent 42%),radial-gradient(ellipse at 5% 48%,#6031a955 0,transparent 40%),radial-gradient(ellipse at 92% 78%,#135b8b66 0,transparent 36%),linear-gradient(145deg,#030816 0%,#091b38 42%,#111334 72%,#050b1b 100%)!important;
 }
 #overlay.fullscreen-menu:has(#shipMarketScreen:not([hidden])){
- background-color:#02040a!important;
- background-image:
-  radial-gradient(circle at 8% 17%,#fff 0 1px,transparent 2px),
-  radial-gradient(circle at 19% 73%,#9ddfff 0 1px,transparent 2px),
-  radial-gradient(circle at 34% 29%,#fff 0 1px,transparent 2px),
-  radial-gradient(circle at 58% 12%,#b9dfff 0 1px,transparent 2px),
-  radial-gradient(circle at 77% 66%,#fff 0 1px,transparent 2px),
-  radial-gradient(circle at 91% 31%,#9ddfff 0 1px,transparent 2px),
-  radial-gradient(ellipse at 50% 50%,#071426 0%,#02040a 78%)!important;
- animation:none!important;
+ background:radial-gradient(ellipse at 50% 115%,#146c8b55 0,transparent 42%),radial-gradient(ellipse at 5% 48%,#6031a955 0,transparent 40%),radial-gradient(ellipse at 92% 78%,#135b8b66 0,transparent 36%),linear-gradient(145deg,#030816 0%,#091b38 42%,#111334 72%,#050b1b 100%)!important;
+ background-size:160% 160%!important;
+ animation:nebula-pan 28s ease-in-out infinite!important;
+}
+#overlay.fullscreen-menu:has(#shipMarketScreen:not([hidden]))::after{
+ display:block!important;content:""!important;position:absolute;inset:0;z-index:0;pointer-events:none;
+ background-image:radial-gradient(2px 2px at 12% 18%,#fff 98%,transparent),radial-gradient(2px 2px at 31% 76%,#7cecff 98%,transparent),radial-gradient(3px 3px at 68% 28%,#d4a0ff 98%,transparent),radial-gradient(2px 2px at 88% 68%,#fff 98%,transparent),radial-gradient(1px 1px at 54% 88%,#fff 98%,transparent),radial-gradient(1px 1px at 8% 62%,#8beeff 98%,transparent)!important;
+ background-size:230px 190px,310px 260px,390px 320px,280px 230px,180px 170px,250px 210px!important;
+ animation:star-drift 65s linear infinite!important;opacity:.9!important;
 }
 #overlay.fullscreen-menu:has(#shipMarketScreen:not([hidden]))>.menu-layout{
  display:none!important;
