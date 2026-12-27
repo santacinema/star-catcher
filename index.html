@@ -1589,6 +1589,19 @@ function drawNavigationScanner(){
 }function drawCrystalShipExhaust(c,x,y,w,h,shape,highlight,glow,phase=0,animated=true){
  if(!['shadowGhost','starGuardian','phantom','supernova','astralTitan'].includes(shape))return;
  const guardian=shape==='starGuardian'||shape==='supernova'||shape==='astralTitan',cx=x+w/2;
+ if(shape==='astralTitan'){
+  c.save();c.globalCompositeOperation='lighter';c.lineCap='round';
+  const pulse=animated?Math.sin(phase*18)*.035+Math.sin(phase*11+1)*.025:0;
+  for(const side of [-1,1])for(const offset of [.25,.39]){
+   const ex=cx+side*w*offset,base=y+h*(.775+pulse),len=h*.39,width=w*.034;
+   c.shadowColor=glow;c.shadowBlur=18;
+   const outer=c.createLinearGradient(0,base,0,base+len);
+   outer.addColorStop(0,'#ffffff');outer.addColorStop(.13,'#b9fbff');outer.addColorStop(.42,glow);outer.addColorStop(.78,'rgba(57,223,255,.48)');outer.addColorStop(1,'rgba(57,223,255,0)');
+   c.fillStyle=outer;c.beginPath();c.moveTo(ex-width*.52,base);c.bezierCurveTo(ex-width*.78,base+len*.28,ex-width*.3,base+len*.72,ex,base+len);c.bezierCurveTo(ex+width*.3,base+len*.72,ex+width*.78,base+len*.28,ex+width*.52,base);c.closePath();c.fill();
+   c.shadowBlur=10;c.fillStyle='rgba(245,255,255,.95)';c.beginPath();c.moveTo(ex-width*.2,base);c.bezierCurveTo(ex-width*.25,base+len*.25,ex-width*.12,base+len*.55,ex,base+len*.78);c.bezierCurveTo(ex+width*.12,base+len*.55,ex+width*.25,base+len*.25,ex+width*.2,base);c.closePath();c.fill();
+  }
+  c.restore();return;
+ }
  const base=y+h*(shape==='phantom'?.62:shape==='supernova'?.64:shape==='astralTitan'?.68:.72);
  const pulse=animated?Math.sin(phase*24)*.16+Math.sin(phase*13+1)*.10:0;
  const length=h*(shape==='astralTitan'?.58:.48+pulse),width=w*(shape==='phantom'||shape==='supernova'?.055:shape==='astralTitan'?.09:.075);
@@ -1795,8 +1808,13 @@ function drawAstralTitanArchitecture(g,x,y,w,h,highlight,glow){
  g.strokeStyle='#ffe3a0';g.lineWidth=1.5;g.beginPath();g.moveTo(cx,y+h*.52);g.lineTo(cx,y+h*.82);g.moveTo(cx-w*.055,y+h*.55);g.lineTo(cx-w*.025,y+h*.7);g.moveTo(cx+w*.055,y+h*.55);g.lineTo(cx+w*.025,y+h*.7);g.stroke();
  // Four engine ports, visibly separated from the main hull.
  for(const side of [-1,1])for(const offset of [.25,.39]){
-  const ex=cx+side*w*offset;g.fillStyle='#101b27';g.strokeStyle=highlight;g.lineWidth=1.1;g.beginPath();g.roundRect(ex-w*.035,y+h*.61,w*.07,h*.18,3);g.fill();g.stroke();
-  g.fillStyle='#7ff5ff';g.shadowColor=glow;g.shadowBlur=10;g.beginPath();g.ellipse(ex,y+h*.76,w*.023,h*.055,0,0,Math.PI*2);g.fill();
+  const ex=cx+side*w*offset;
+  // Smooth oval engine nacelle and recessed circular nozzle — no square housings.
+  g.shadowBlur=7;g.shadowColor=glow;g.fillStyle='#0a1722';g.strokeStyle=highlight;g.lineWidth=1.25;
+  g.beginPath();g.ellipse(ex,y+h*.69,w*.043,h*.105,0,0,Math.PI*2);g.fill();g.stroke();
+  g.fillStyle='#263b48';g.beginPath();g.ellipse(ex,y+h*.705,w*.031,h*.077,0,0,Math.PI*2);g.fill();
+  g.fillStyle='#07131e';g.beginPath();g.ellipse(ex,y+h*.735,w*.023,h*.052,0,0,Math.PI*2);g.fill();
+  g.fillStyle='#9af8ff';g.shadowBlur=12;g.beginPath();g.ellipse(ex,y+h*.74,w*.012,h*.031,0,0,Math.PI*2);g.fill();
  }
  g.restore();
 }
