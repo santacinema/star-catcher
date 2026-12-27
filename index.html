@@ -1589,8 +1589,9 @@ function drawNavigationScanner(){
 }function drawCrystalShipExhaust(c,x,y,w,h,shape,highlight,glow,phase=0,animated=true){
  if(!['shadowGhost','starGuardian','phantom','supernova'].includes(shape))return;
  const guardian=shape==='starGuardian'||shape==='supernova',cx=x+w/2,base=y+h*.72;
- const pulse=animated?Math.sin(phase*24)*.16+Math.sin(phase*13+1)*.10:0;
- const length=h*(.48+pulse),width=w*.075;
+ const exhaustBase=shape==='phantom'?.30:shape==='supernova'?.36:.48;
+ const pulse=animated?(Math.sin(phase*24)*.16+Math.sin(phase*13+1)*.10)*(shape==='phantom'?.45:shape==='supernova'?.65:1):0;
+ const length=h*(exhaustBase+pulse),width=w*.075;
  c.save();c.globalCompositeOperation='lighter';c.lineCap='round';
  for(const side of [-1,1]){
   const ex=cx+side*w*.31;
@@ -1626,7 +1627,7 @@ function drawCrystalShipDetails(c,x,y,w,h,shape,highlight,glow){
  c.fillStyle=core;c.beginPath();c.ellipse(cx,y+h*.39,w*.055,h*.105,0,0,Math.PI*2);c.fill();
  c.shadowBlur=12;c.strokeStyle=guardian?'#f4ffff':'#f3dfff';c.lineWidth=1.5;c.beginPath();c.ellipse(cx,y+h*.39,w*.085,h*.15,0,0,Math.PI*2);c.stroke();
  // Twin engine nacelles make the silhouette read as a crafted spacecraft.
- for(const side of [-1,1]){const ex=cx+side*w*.31,ey=y+h*.48;c.fillStyle=guardian?'#167d94':'#26194d';c.strokeStyle=edge;c.lineWidth=1.2;c.beginPath();c.moveTo(ex-side*w*.045,ey-h*.10);c.lineTo(ex+side*w*.045,ey-h*.035);c.lineTo(ex+side*w*.035,ey+h*.18);c.lineTo(ex,ey+h*.25);c.lineTo(ex-side*w*.035,ey+h*.18);c.closePath();c.fill();c.stroke();c.fillStyle=core;c.shadowBlur=16;c.beginPath();c.ellipse(ex,ey+h*.19,w*.025,h*.055,0,0,Math.PI*2);c.fill()}
+ for(const side of [-1,1]){const ex=cx+side*w*.31,ey=y+h*.48;c.fillStyle=guardian?'#167d94':'#26194d';c.strokeStyle=edge;c.lineWidth=1.2;c.beginPath();const wingAngle=guardian?.055:.15;c.moveTo(ex-side*w*.045,ey-h*.035);c.lineTo(ex+side*w*.045,ey-h*(.035+wingAngle));c.lineTo(ex+side*w*.035,ey+h*.18);c.lineTo(ex,ey+h*.25);c.lineTo(ex-side*w*.035,ey+h*.18);c.closePath();c.fill();c.stroke();c.fillStyle=core;c.shadowBlur=16;c.beginPath();c.ellipse(ex,ey+h*.19,w*.025,h*.055,0,0,Math.PI*2);c.fill()}
  // Small signature crest: a split spectral fin vs. guardian halo.
  c.shadowBlur=guardian?18:22;c.strokeStyle=guardian?'#b9ffff':'#d7c1ff';c.lineWidth=2;
  if(guardian){c.beginPath();c.arc(cx,y+h*.34,w*.19,Math.PI*1.12,Math.PI*1.88);c.stroke();c.fillStyle='#eaffff';c.beginPath();c.arc(cx,y+h*.17,2.4,0,Math.PI*2);c.fill()}
