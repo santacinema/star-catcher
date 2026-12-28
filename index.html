@@ -1608,6 +1608,25 @@ function drawCometAtmosphere(){
    ctx.beginPath();ctx.ellipse(cx,cy,rx,ry,-.35,Math.PI*.08,Math.PI*1.72);ctx.stroke();
   }
   ctx.globalAlpha=1;
+  // Three larger ice comets with faceted nuclei and long translucent tails.
+  for(let i=0;i<3;i++){
+   const x=((W*(.18+i*.34)+elapsed*(7+i*2))%(W+180))-90;
+   const y=H*(.17+i*.14)+Math.sin(elapsed*.22+i*2.1)*H*.025;
+   const r=7+i*2.4,angle=-.28+i*.08,tailLength=68+i*22;
+   ctx.save();ctx.translate(x,y);ctx.rotate(angle);
+   const tail=ctx.createLinearGradient(-r,0,-tailLength,0);
+   tail.addColorStop(0,'#eaffffcc');tail.addColorStop(.24,'#80E7D788');tail.addColorStop(1,'#80E7D700');
+   ctx.fillStyle=tail;ctx.shadowColor='#80E7D7';ctx.shadowBlur=15;
+   ctx.beginPath();ctx.moveTo(-r*.45,-r*.55);ctx.quadraticCurveTo(-tailLength*.48,-r*.9,-tailLength,0);ctx.quadraticCurveTo(-tailLength*.45,r*.55,-r*.45,r*.55);ctx.closePath();ctx.fill();
+   ctx.shadowBlur=18;
+   const ice=ctx.createRadialGradient(-r*.3,-r*.35,1,0,0,r*1.35);
+   ice.addColorStop(0,'#ffffff');ice.addColorStop(.28,'#d9fff8');ice.addColorStop(.68,'#79cfc9');ice.addColorStop(1,'#276b82');
+   ctx.fillStyle=ice;ctx.beginPath();ctx.arc(0,0,r,0,Math.PI*2);ctx.fill();
+   ctx.shadowBlur=0;ctx.strokeStyle='#eaffffcc';ctx.lineWidth=1;
+   ctx.beginPath();ctx.moveTo(-r*.72,-r*.12);ctx.lineTo(-r*.08,-r*.82);ctx.lineTo(r*.62,-r*.28);ctx.lineTo(r*.2,r*.66);ctx.closePath();ctx.stroke();
+   ctx.fillStyle='#ffffffaa';ctx.beginPath();ctx.moveTo(-r*.08,-r*.82);ctx.lineTo(r*.62,-r*.28);ctx.lineTo(-r*.02,-r*.12);ctx.closePath();ctx.fill();
+   ctx.restore();
+  }
   for(let i=0;i<4;i++){
    const travel=(elapsed*(18+i*3)+i*173)%(W+260),x=W+90-travel,y=92+i*112+Math.sin(elapsed*.42+i*1.7)*24;
    const length=112+i*24,tail=ctx.createLinearGradient(x,y,x+length,y-length*.34);
