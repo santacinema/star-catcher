@@ -82,7 +82,8 @@ const count = sql => sqlite.prepare(sql).get().n;
 assert.equal(count("SELECT COUNT(*) AS n FROM oauth_states"), 1);
 assert.equal(count("SELECT COUNT(*) AS n FROM login_tickets"), 1);
 assert.equal(count("SELECT COUNT(*) AS n FROM sessions"), 2);
-assert.equal(count("SELECT COUNT(*) AS n FROM auth_rate_limits"), 1);
+assert.equal(count("SELECT COUNT(*) AS n FROM auth_rate_limits WHERE key_hash = 'k1'"), 0);
+assert.equal(count("SELECT COUNT(*) AS n FROM auth_rate_limits WHERE key_hash = 'k2'"), 1);
 checks++;
 
 sqlite.close();
