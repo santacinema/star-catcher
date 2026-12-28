@@ -1884,41 +1884,38 @@ function drawAstralTitanArchitecture(g,x,y,w,h,highlight,glow){
   g.beginPath();g.moveTo(cx+w*.16,y+h*.34);g.lineTo(x+w*.78,y+h*.17);g.lineTo(x+w*.68,y+h*.35);g.lineTo(cx+w*.2,y+h*.48);g.closePath();
   g.fillStyle='#35404a';g.fill();g.strokeStyle='#ffe9b5';g.lineWidth=.8;g.stroke();
   g.beginPath();g.moveTo(x+w*.28,y+h*.23);g.lineTo(x+w*.54,y+h*.34);g.lineTo(cx+w*.18,y+h*.4);g.stroke();
+  // Hinged outer armor panel: gently opens and closes without changing the ship hitbox.
+  const panelSwing=.10+Math.sin(elapsed*1.45)*.045;
+  g.save();g.translate(cx+w*.285,y+h*.34);g.rotate(-panelSwing);
+  g.shadowColor=glow;g.shadowBlur=12;
+  g.beginPath();g.moveTo(0,-h*.115);g.lineTo(w*.205,-h*.19);g.lineTo(w*.245,-h*.035);g.lineTo(w*.19,h*.13);g.lineTo(0,h*.095);g.closePath();
+  g.fillStyle='#172632';g.fill();g.strokeStyle=highlight;g.lineWidth=1.5;g.stroke();
+  g.beginPath();g.moveTo(w*.025,-h*.075);g.lineTo(w*.175,-h*.125);g.lineTo(w*.205,-h*.025);g.lineTo(w*.035,h*.055);g.closePath();
+  g.fillStyle='#46515a';g.fill();g.strokeStyle='#fff0c8';g.lineWidth=.8;g.stroke();
+  g.strokeStyle='#72efff';g.lineWidth=1.1;g.globalAlpha=.78;
+  g.beginPath();g.moveTo(w*.045,-h*.005);g.lineTo(w*.17,-h*.045);g.stroke();
+  g.restore();
   // Horizontal armored turbine pod, mirrored to keep both wings perfectly symmetrical.
   g.save();g.translate(x+w*.805,y+h*.545);
   g.shadowColor=glow;g.shadowBlur=9;
   g.fillStyle='#0a1722';g.strokeStyle=highlight;g.lineWidth=1.35;
-  g.beginPath();
-  g.moveTo(-w*.067,-h*.025);g.lineTo(-w*.052,-h*.052);
-  g.lineTo(w*.052,-h*.052);g.lineTo(w*.067,-h*.025);
-  g.lineTo(w*.067,h*.025);g.lineTo(w*.052,h*.052);
-  g.lineTo(-w*.052,h*.052);g.lineTo(-w*.067,h*.025);g.closePath();
+  g.beginPath();g.moveTo(-w*.067,-h*.025);g.lineTo(-w*.052,-h*.052);g.lineTo(w*.052,-h*.052);g.lineTo(w*.067,-h*.025);g.lineTo(w*.067,h*.025);g.lineTo(w*.052,h*.052);g.lineTo(-w*.052,h*.052);g.lineTo(-w*.067,h*.025);g.closePath();
   g.fill();g.stroke();
-  g.fillStyle='#35404a';
-  g.beginPath();
-  g.moveTo(-w*.049,-h*.027);g.lineTo(w*.049,-h*.027);
-  g.lineTo(w*.057,-h*.012);g.lineTo(w*.057,h*.012);
-  g.lineTo(w*.049,h*.027);g.lineTo(-w*.049,h*.027);
-  g.lineTo(-w*.057,h*.012);g.lineTo(-w*.057,-h*.012);g.closePath();
-  g.fill();
-  g.strokeStyle='rgba(255,233,181,.9)';g.lineWidth=.85;
-  g.beginPath();g.moveTo(-w*.045,0);g.lineTo(w*.045,0);g.stroke();
-  g.fillStyle='#39dfff';g.shadowBlur=10;
-  g.fillRect(-w*.018,-h*.018,w*.036,h*.036);
-  g.restore();
-  g.restore();
+  g.fillStyle='#35404a';g.beginPath();g.moveTo(-w*.049,-h*.027);g.lineTo(w*.049,-h*.027);g.lineTo(w*.057,-h*.012);g.lineTo(w*.057,h*.012);g.lineTo(w*.049,h*.027);g.lineTo(-w*.049,h*.027);g.lineTo(-w*.057,h*.012);g.lineTo(-w*.057,-h*.012);g.closePath();g.fill();
+  g.strokeStyle='rgba(255,233,181,.9)';g.lineWidth=.85;g.beginPath();g.moveTo(-w*.045,0);g.lineTo(w*.045,0);g.stroke();
+  g.fillStyle='#39dfff';g.shadowBlur=10;g.fillRect(-w*.018,-h*.018,w*.036,h*.036);
+  g.restore();g.restore();
  }
- // Central armored spine and luminous reactor.
+ // Wider armored command capsule layered over the graphite frame.
  g.shadowColor=glow;g.shadowBlur=20;
- g.beginPath();g.moveTo(cx,y-10);g.lineTo(cx+w*.105,y+h*.25);g.lineTo(cx+w*.075,y+h*.72);g.lineTo(cx,y+h+5);g.lineTo(cx-w*.075,y+h*.72);g.lineTo(cx-w*.105,y+h*.25);g.closePath();
- const metal=g.createLinearGradient(cx-w*.1,0,cx+w*.1,0);metal.addColorStop(0,'#705027');metal.addColorStop(.28,'#ffe7a4');metal.addColorStop(.52,'#39424a');metal.addColorStop(.78,'#ffe7a4');metal.addColorStop(1,'#705027');g.fillStyle=metal;g.fill();g.strokeStyle='#fff0c8';g.lineWidth=1.6;g.stroke();
- g.fillStyle='#39dfff';g.shadowColor='#39dfff';g.shadowBlur=22;g.beginPath();g.ellipse(cx,y+h*.36,w*.09,h*.13,0,0,Math.PI*2);g.fill();
- g.fillStyle='#eaffff';g.shadowBlur=9;g.beginPath();g.ellipse(cx,y+h*.35,w*.035,h*.075,0,0,Math.PI*2);g.fill();
- g.strokeStyle='#ffe3a0';g.lineWidth=1.5;g.beginPath();g.moveTo(cx,y+h*.52);g.lineTo(cx,y+h*.82);g.moveTo(cx-w*.055,y+h*.55);g.lineTo(cx-w*.025,y+h*.7);g.moveTo(cx+w*.055,y+h*.55);g.lineTo(cx+w*.025,y+h*.7);g.stroke();
+ g.beginPath();g.moveTo(cx,y-10);g.lineTo(cx+w*.14,y+h*.23);g.lineTo(cx+w*.105,y+h*.72);g.lineTo(cx,y+h+5);g.lineTo(cx-w*.105,y+h*.72);g.lineTo(cx-w*.14,y+h*.23);g.closePath();
+ const metal=g.createLinearGradient(cx-w*.14,0,cx+w*.14,0);metal.addColorStop(0,'#705027');metal.addColorStop(.24,'#ffe7a4');metal.addColorStop(.5,'#39424a');metal.addColorStop(.76,'#ffe7a4');metal.addColorStop(1,'#705027');g.fillStyle=metal;g.fill();g.strokeStyle='#fff0c8';g.lineWidth=1.8;g.stroke();
+ g.fillStyle='#39dfff';g.shadowColor='#39dfff';g.shadowBlur=24;g.beginPath();g.ellipse(cx,y+h*.36,w*.105,h*.15,0,0,Math.PI*2);g.fill();
+ g.fillStyle='#eaffff';g.shadowBlur=10;g.beginPath();g.ellipse(cx,y+h*.35,w*.043,h*.085,0,0,Math.PI*2);g.fill();
+ g.strokeStyle='#ffe3a0';g.lineWidth=1.6;g.beginPath();g.moveTo(cx,y+h*.52);g.lineTo(cx,y+h*.82);g.moveTo(cx-w*.065,y+h*.55);g.lineTo(cx-w*.03,y+h*.7);g.moveTo(cx+w*.065,y+h*.55);g.lineTo(cx+w*.03,y+h*.7);g.stroke();
  // Four engine ports, visibly separated from the main hull.
  for(const side of [-1,1])for(const offset of [.25,.39]){
   const ex=cx+side*w*offset;
-  // Smooth oval engine nacelle and recessed circular nozzle — no square housings.
   g.shadowBlur=7;g.shadowColor=glow;g.fillStyle='#0a1722';g.strokeStyle=highlight;g.lineWidth=1.25;
   g.beginPath();g.ellipse(ex,y+h*.69,w*.043,h*.105,0,0,Math.PI*2);g.fill();g.stroke();
   g.fillStyle='#263b48';g.beginPath();g.ellipse(ex,y+h*.705,w*.031,h*.077,0,0,Math.PI*2);g.fill();
