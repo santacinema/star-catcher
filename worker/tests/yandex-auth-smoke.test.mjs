@@ -1,15 +1,22 @@
 import fs from "node:fs";
 import assert from "node:assert/strict";
-const source = fs.readFileSync("D:\\ИИ GPT\\Создание игр\\Ловец звезд\\worker-auth-candidate-reviewed.js", "utf8");
-const mod = await import("data:text/javascript;base64," + Buffer.from(source).toString("base64"));
+const mod = await import(new URL("../worker-auth-hardened-candidate.js", import.meta.url).href);
 const worker = mod.default;
 
 function makeDb() {
-  const users = new Map(), identities = new Map(), states = new Map(), tickets = new Map(), sessions = new Map();
+  const users = new Map(), identities = new Map(), states = new Map(), tickets = new Map(), sessions = new Map(), rateLimits = new Map();
   function stmt(sql, args = []) {
     return {
       bind(...values) { return stmt(sql, values); },
       async first() {
+        if (sql.includes("INSERT INTO auth_rate_limits")) {
+          const [scope, keyHash, windowStart] = args;
+          const key = scope + ":" + keyHash;
+          const previous = rateLimits.get(key);
+          const request_count = previous && previous.window_start === windowStart ? previous.request_count + 1 : 1;
+          rateLimits.set(key, { window_start: windowStart, request_count });
+          return { request_count };
+        }
         if (sql.includes("SELECT 1 AS database_connected")) return { database_connected: 1 };
         if (sql.startsWith("SELECT user_id FROM auth_identities")) return identities.get(args[0] + ":" + args[1]) || null;
         if (sql.startsWith("DELETE FROM oauth_states")) {
@@ -41,7 +48,7 @@ function makeDb() {
     };
   }
   return {
-    users, identities, states, tickets, sessions,
+    users, identities, states, tickets, sessions, rateLimits,
     prepare(sql) { return stmt(sql); },
     async batch(items) {
       for (const item of items) {
