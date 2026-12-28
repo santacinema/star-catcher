@@ -1264,6 +1264,34 @@ body:has(#overlay.fullscreen-menu #shipMarketScreen:not([hidden])){
   position:relative!important;top:-18px!important;
  }
 }
+
+/* Mobile ship market: stack cards on narrow screens so grid-row stretching cannot create blank flex gaps. */
+@media (max-width:680px){
+ #overlay.fullscreen-menu:has(#shipMarketScreen:not([hidden])) .shop-grid{
+  grid-template-columns:minmax(0,1fr)!important;
+  align-items:start;
+  gap:12px;
+ }
+ #overlay.fullscreen-menu:has(#shipMarketScreen:not([hidden])) .shop-item{
+  width:100%;
+  max-width:420px;
+  margin-inline:auto;
+  align-self:start;
+ }
+ #overlay.fullscreen-menu:has(#shipMarketScreen:not([hidden])) .shop-item p{
+  min-height:0!important;
+  margin:5px 0 6px!important;
+  line-height:1.35;
+ }
+ #overlay.fullscreen-menu:has(#shipMarketScreen:not([hidden])) .shop-item .shop-specs{
+  margin:6px 0 8px!important;
+  gap:6px;
+ }
+ #overlay.fullscreen-menu:has(#shipMarketScreen:not([hidden])) .shop-item>button[data-skin]{
+  margin-top:8px!important;
+ }
+}
+
 </style>
 </head>
 <body>
