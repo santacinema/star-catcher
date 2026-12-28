@@ -66,6 +66,48 @@ function appRedirectWithError(code, clearStateCookie) {
   return redirect(target.toString(), { "Set-Cookie": clearStateCookie });
 }
 
+async function checkRateLimit(request, env, scope, limit, windowSeconds) {
+  const clientIp = request.headers.get("CF-Connecting-IP") || "unknown";
+  const keyHash = await sha256(scope + "\n" + clientIp);
+  const now = Math.floor(Date.now() / 1000);
+  const windowStart = Math.floor(now / windowSeconds) * windowSeconds;
+  const row = await env.DB.prepare(
+    `INSERT INTO auth_rate_limits (scope, key_hash, window_start, request_count)
+     VALUES (?, ?, ?, 1)
+     ON CONFLICT(scope, key_hash) DO UPDATE SET
+       window_start = excluded.window_start,
+       request_count = CASE
+         WHEN auth_rate_limits.window_start = excluded.window_start
+         THEN auth_rate_limits.request_count + 1
+         ELSE 1
+       END,
+       updated_at = CURRENT_TIMESTAMP
+     RETURNING request_count`
+  ).bind(scope, keyHash, windowStart).first();
+
+  if (!row || typeof row.request_count !== "number") {
+    throw new Error("Rate limit storage unavailable");
+  }
+  if (row.request_count <= limit) return null;
+
+  const retryAfter = Math.max(1, windowStart + windowSeconds - now);
+  const response = json({ error: "Too many requests. Please try again later." }, 429);
+  const headers = new Headers(response.headers);
+  headers.set("Retry-After", String(retryAfter));
+  return new Response(response.body, { status: 429, headers });
+}
+
+async function cleanupExpiredAuthData(env, now = Math.floor(Date.now() / 1000)) {
+  const revokedRetention = now - 7 * 24 * 60 * 60;
+  const staleRateLimitWindow = now - 24 * 60 * 60;
+  await env.DB.batch([
+    env.DB.prepare("DELETE FROM oauth_states WHERE expires_at <= ?").bind(now),
+    env.DB.prepare("DELETE FROM login_tickets WHERE expires_at <= ?").bind(now),
+    env.DB.prepare("DELETE FROM sessions WHERE expires_at <= ? OR revoked_at <= ?").bind(now, revokedRetention),
+    env.DB.prepare("DELETE FROM auth_rate_limits WHERE window_start < ?").bind(staleRateLimitWindow)
+  ]);
+}
+
 async function createOrFindUser(env, provider, subject, email) {
   const existing = await env.DB.prepare(
     "SELECT user_id FROM auth_identities WHERE provider = ? AND provider_subject = ?"
@@ -368,9 +410,13 @@ export default {
       }
 
       if (request.method === "GET" && url.pathname === "/auth/yandex/start") {
+        const limited = await checkRateLimit(request, env, "yandex_start", 10, 600);
+        if (limited) return limited;
         return await yandexStart(env);
       }
       if (request.method === "GET" && url.pathname === "/auth/yandex/callback") {
+        const limited = await checkRateLimit(request, env, "yandex_callback", 20, 600);
+        if (limited) return limited;
         const stateValues = url.searchParams.getAll("state");
         const codeValues = url.searchParams.getAll("code");
         if (stateValues.length !== 1 || codeValues.length > 1) {
@@ -380,6 +426,8 @@ export default {
       }
       if (request.method === "POST" && url.pathname === "/api/auth/exchange") {
         if (origin !== APP_ORIGIN) return json({ error: "Origin not allowed" }, 403);
+        const limited = await checkRateLimit(request, env, "ticket_exchange", 30, 600);
+        if (limited) return limited;
         return await exchangeLoginTicket(request, env);
       }
       if (request.method === "GET" && url.pathname === "/api/me") {
@@ -394,5 +442,8 @@ export default {
       // Do not leak provider responses, SQL details, credentials, or raw tokens to clients.
       return json({ error: "Internal server error" }, 500);
     }
+  },
+  async scheduled(controller, env, ctx) {
+    ctx.waitUntil(cleanupExpiredAuthData(env));
   }
 };
