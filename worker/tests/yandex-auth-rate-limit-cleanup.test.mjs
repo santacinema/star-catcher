@@ -69,6 +69,7 @@ assert.equal(response.status, 429); checks++;
 // Scheduled cleanup removes expired states/tickets/sessions and old revoked sessions,
 // while preserving valid records and recently revoked sessions.
 const now = Math.floor(Date.now() / 1000);
+sqlite.exec("DELETE FROM oauth_states; DELETE FROM login_tickets; DELETE FROM sessions;");
 sqlite.prepare("INSERT INTO oauth_states (state_hash,provider,expires_at) VALUES ('old-state','yandex',?),('live-state','yandex',?)").run(now-1,now+600);
 sqlite.prepare("INSERT INTO login_tickets (ticket_hash,user_id,expires_at) VALUES ('old-ticket','u',?),('live-ticket','u',?)").run(now-1,now+60);
 sqlite.prepare("INSERT INTO sessions (id,user_id,token_hash,expires_at,revoked_at) VALUES ('expired','u','h1',?,NULL),('live','u','h2',?,NULL),('old-revoked','u','h3',?,?),('recent-revoked','u','h4',?,?)")
