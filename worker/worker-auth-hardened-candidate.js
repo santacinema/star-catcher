@@ -210,17 +210,63 @@ async function yandexCallback(request, env) {
   return redirect(target.toString(), { "Set-Cookie": clearStateCookie });
 }
 
-async function exchangeLoginTicket(request, env) {
-  let body;
-  try {
-    body = await request.json();
-  } catch {
-    return json({ error: "Invalid JSON" }, 400);
+async function readJsonBodyLimited(request, maxBytes) {
+  const lengthHeader = request.headers.get("Content-Length");
+  if (lengthHeader !== null) {
+    if (!/^(0|[1-9][0-9]*)$/.test(lengthHeader)) {
+      return { ok: false, status: 400, error: "Invalid Content-Length" };
+    }
+    if (Number(lengthHeader) > maxBytes) {
+      return { ok: false, status: 413, error: "Request too large" };
+    }
   }
 
-  if (request.headers.get("Content-Length") && Number(request.headers.get("Content-Length")) > 2048) {
-    return json({ error: "Request too large" }, 413);
+  if (!request.body) return { ok: false, status: 400, error: "Invalid JSON" };
+
+  const reader = request.body.getReader();
+  const chunks = [];
+  let total = 0;
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      if (!(value instanceof Uint8Array)) {
+        await reader.cancel("Invalid request body");
+        return { ok: false, status: 400, error: "Invalid JSON" };
+      }
+      total += value.byteLength;
+      if (total > maxBytes) {
+        try { await reader.cancel("Request body too large"); } catch {}
+        return { ok: false, status: 413, error: "Request too large" };
+      }
+      chunks.push(value);
+    }
+  } catch {
+    try { await reader.cancel(); } catch {}
+    return { ok: false, status: 400, error: "Invalid JSON" };
+  } finally {
+    try { reader.releaseLock(); } catch {}
   }
+
+  const bytes = new Uint8Array(total);
+  let offset = 0;
+  for (const chunk of chunks) {
+    bytes.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+
+  try {
+    const text = new TextDecoder("utf-8", { fatal: true }).decode(bytes);
+    return { ok: true, value: JSON.parse(text) };
+  } catch {
+    return { ok: false, status: 400, error: "Invalid JSON" };
+  }
+}
+
+async function exchangeLoginTicket(request, env) {
+  const parsed = await readJsonBodyLimited(request, 2048);
+  if (!parsed.ok) return json({ error: parsed.error }, parsed.status);
+  const body = parsed.value;
   if (typeof body?.ticket !== "string" ||
       body.ticket.length !== 64 ||
       !/^[a-f0-9]+$/i.test(body.ticket)) {
