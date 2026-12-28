@@ -1723,14 +1723,43 @@ function drawCometAtmosphere(){
    ctx.fillStyle='#f2ffff';ctx.globalAlpha=.72;ctx.beginPath();ctx.arc(x,y,2.1+i*.25,0,Math.PI*2);ctx.fill();ctx.globalAlpha=1;
   }
   for(let i=0;i<24;i++){const x=(i*173+elapsed*(5+i%4))%W,y=(i*97+elapsed*(8+i%3))%H;ctx.globalAlpha=.12+(i%4)*.045;ctx.fillStyle=i%3===0?'#ffffff':'#80E7D7';ctx.beginPath();ctx.arc(x,y,.8+(i%3)*.45,0,Math.PI*2);ctx.fill()}
-  // Sparse glints along distant orbits; no collision or particle-system changes.
-  for(let i=0;i<12;i++){
-   const phase=elapsed*(.10+i%3*.025)+i*2.399,orbit=i%3;
-   const cx=W*(.76+orbit*.07),cy=H*(.16+orbit*.045),rx=W*(.14+orbit*.055),ry=H*(.07+orbit*.025);
-   const x=cx+Math.cos(phase)*rx,y=cy+Math.sin(phase)*ry;
-   ctx.globalAlpha=.15+.16*(.5+.5*Math.sin(elapsed*.8+i));
-   ctx.fillStyle=i%4===0?'#ffffff':'#9CEAD8';
-   ctx.fillRect(x,y,1.2,1.2);
+  // Each expedition stage has its own decorative identity. These overlays never affect gameplay.
+  if(level===6){
+   // Level 6 — entry: a broad icy approach stream and sparse angular fragments.
+   ctx.save();ctx.globalAlpha=.24;ctx.strokeStyle='#a8fff0';ctx.lineWidth=1.4;
+   for(let i=0;i<5;i++){
+    const drift=(elapsed*(15+i*2)+i*137)%(W+180),x=W+70-drift,y=H*(.22+i*.105)+Math.sin(elapsed*.35+i)*13;
+    ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x+38,y-17);ctx.lineTo(x+62,y-13);ctx.stroke();
+   }
+   ctx.restore();
+  }else if(level===7){
+   // Level 7 — ancient orbits: a denser orbital mechanism around the distant planet.
+   ctx.save();ctx.globalAlpha=.22;ctx.strokeStyle='#a4f6e8';ctx.lineWidth=1.5;
+   for(let i=0;i<4;i++){
+    const a=elapsed*(.035+i*.009)+i*.7;
+    ctx.beginPath();ctx.ellipse(W*.73,H*.25,W*(.18+i*.035),H*(.09+i*.022),-.34+a*.025,a,a+Math.PI*1.52);ctx.stroke();
+   }
+   for(let i=0;i<9;i++){
+    const a=elapsed*(.12+i%3*.025)+i*2.399,rx=W*(.19+(i%3)*.035),ry=H*(.095+(i%3)*.022);
+    const x=W*.73+Math.cos(a)*rx,y=H*.25+Math.sin(a)*ry;
+    ctx.save();ctx.translate(x,y);ctx.rotate(a*.4);ctx.fillStyle=i%3===0?'#efffff':'#83d8d1';ctx.globalAlpha=.34;
+    ctx.beginPath();ctx.moveTo(0,-4);ctx.lineTo(3,1);ctx.lineTo(0,5);ctx.lineTo(-2,1);ctx.closePath();ctx.fill();ctx.restore();
+   }
+   ctx.restore();
+  }else if(level===8){
+   // Level 8 — heart of the belt: a luminous frozen nucleus with fractured ice rings.
+   const pulse=.5+.5*Math.sin(elapsed*1.25),cx=W*.72,cy=H*.24,r=25+pulse*3;
+   ctx.save();ctx.globalCompositeOperation='lighter';
+   const heart=ctx.createRadialGradient(cx,cy,2,cx,cy,r*3.2);
+   heart.addColorStop(0,'#eaffff66');heart.addColorStop(.28,'#8ce9df33');heart.addColorStop(1,'#8ce9df00');
+   ctx.fillStyle=heart;ctx.fillRect(cx-r*3.2,cy-r*3.2,r*6.4,r*6.4);
+   ctx.globalAlpha=.48+.12*pulse;ctx.strokeStyle='#d9fff8';ctx.lineWidth=2;
+   for(let i=0;i<3;i++){ctx.beginPath();ctx.ellipse(cx,cy,r*(1.55+i*.42),r*(.72+i*.2),-.28,elapsed*.05+i,elapsed*.05+i+Math.PI*1.7);ctx.stroke()}
+   ctx.globalAlpha=.78;ctx.fillStyle='#eaffff';ctx.shadowColor='#80E7D7';ctx.shadowBlur=22;
+   ctx.beginPath();ctx.arc(cx,cy,r,0,Math.PI*2);ctx.fill();
+   ctx.shadowBlur=0;ctx.strokeStyle='#78d9d0';ctx.lineWidth=2;
+   for(let i=0;i<8;i++){const a=i*Math.PI/4+elapsed*.025;ctx.beginPath();ctx.moveTo(cx+Math.cos(a)*r*.18,cy+Math.sin(a)*r*.18);ctx.lineTo(cx+Math.cos(a)*r*.9,cy+Math.sin(a)*r*.9);ctx.stroke()}
+   ctx.restore();
   }
   ctx.restore();ctx.globalAlpha=1;
  }
