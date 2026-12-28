@@ -56,7 +56,7 @@ await expectStatus(streamRequest([new Uint8Array(1500), new Uint8Array(600)]), 4
 await expectStatus(streamRequest([new Uint8Array(1200), new Uint8Array(900)], { "Content-Length": "1" }), 413); checks++;
 
 // A normal streamed request without Content-Length is parsed and reaches ticket validation.
-let response = await send(streamRequest([new TextEncoder().encode(JSON.stringify({ ticket: "x".repeat(64) }))]));
+let response = await send(streamRequest([new TextEncoder().encode(JSON.stringify({ ticket: "a".repeat(64) }))]));
 assert.equal(response.status, 401, await response.clone().text()); checks++;
 
 // Malformed JSON is rejected.
