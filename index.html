@@ -1908,15 +1908,15 @@ function drawAstralTitanArchitecture(g,x,y,w,h,highlight,glow){
  }
  // Broad command capsule with raised, overlapping gold armor plates.
  g.shadowColor=glow;g.shadowBlur=22;
- g.beginPath();g.moveTo(cx,y-10);g.lineTo(cx+w*.17,y+h*.2);g.lineTo(cx+w*.135,y+h*.72);g.lineTo(cx,y+h+5);g.lineTo(cx-w*.135,y+h*.72);g.lineTo(cx-w*.17,y+h*.2);g.closePath();
- const metal=g.createLinearGradient(cx-w*.17,0,cx+w*.17,0);metal.addColorStop(0,'#62451f');metal.addColorStop(.18,'#d7a64e');metal.addColorStop(.34,'#ffe9ae');metal.addColorStop(.5,'#3b454d');metal.addColorStop(.66,'#ffe9ae');metal.addColorStop(.82,'#d7a64e');metal.addColorStop(1,'#62451f');g.fillStyle=metal;g.fill();g.strokeStyle='#fff0c8';g.lineWidth=2;g.stroke();
+ g.beginPath();g.moveTo(cx,y-10);g.lineTo(cx+w*.195,y+h*.2);g.lineTo(cx+w*.135,y+h*.72);g.lineTo(cx,y+h+5);g.lineTo(cx-w*.135,y+h*.72);g.lineTo(cx-w*.195,y+h*.2);g.closePath();
+ const metal=g.createLinearGradient(cx-w*.195,0,cx+w*.195,0);metal.addColorStop(0,'#62451f');metal.addColorStop(.18,'#d7a64e');metal.addColorStop(.34,'#ffe9ae');metal.addColorStop(.5,'#3b454d');metal.addColorStop(.66,'#ffe9ae');metal.addColorStop(.82,'#d7a64e');metal.addColorStop(1,'#62451f');g.fillStyle=metal;g.fill();g.strokeStyle='#fff0c8';g.lineWidth=2;g.stroke();
  // Raised shoulder plates add visible thickness without altering the collision shape.
  for(const side of [-1,1]){
   g.save();g.translate(cx,0);g.scale(side,1);g.translate(-cx,0);
   g.shadowColor='#ffcf70';g.shadowBlur=8;
-  g.beginPath();g.moveTo(cx+w*.105,y+h*.22);g.lineTo(cx+w*.158,y+h*.29);g.lineTo(cx+w*.13,y+h*.57);g.lineTo(cx+w*.085,y+h*.68);g.lineTo(cx+w*.07,y+h*.48);g.closePath();
-  const plate=g.createLinearGradient(cx+w*.07,0,cx+w*.16,0);plate.addColorStop(0,'#6f4a20');plate.addColorStop(.48,'#ffd77f');plate.addColorStop(1,'#8a602b');g.fillStyle=plate;g.fill();g.strokeStyle='#fff0c8';g.lineWidth=1.15;g.stroke();
-  g.strokeStyle='rgba(255,244,207,.9)';g.lineWidth=.9;g.beginPath();g.moveTo(cx+w*.112,y+h*.3);g.lineTo(cx+w*.105,y+h*.53);g.stroke();
+  g.beginPath();g.moveTo(cx+w*.12,y+h*.22);g.lineTo(cx+w*.185,y+h*.29);g.lineTo(cx+w*.15,y+h*.57);g.lineTo(cx+w*.095,y+h*.68);g.lineTo(cx+w*.08,y+h*.48);g.closePath();
+  const plate=g.createLinearGradient(cx+w*.08,0,cx+w*.185,0);plate.addColorStop(0,'#6f4a20');plate.addColorStop(.48,'#ffd77f');plate.addColorStop(1,'#8a602b');g.fillStyle=plate;g.fill();g.strokeStyle='#fff0c8';g.lineWidth=1.15;g.stroke();
+  g.strokeStyle='rgba(255,244,207,.9)';g.lineWidth=.9;g.beginPath();g.moveTo(cx+w*.13,y+h*.3);g.lineTo(cx+w*.12,y+h*.53);g.stroke();
   g.restore();
  }
  g.fillStyle='#39dfff';g.shadowColor='#39dfff';g.shadowBlur=24;g.beginPath();g.ellipse(cx,y+h*.36,w*.105,h*.15,0,0,Math.PI*2);g.fill();
