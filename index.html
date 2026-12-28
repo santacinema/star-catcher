@@ -1536,9 +1536,12 @@ try{
 }catch{}
 function persistGalaxyState(){try{localStorage.setItem('star-catcher-galaxy-v1',JSON.stringify({completed:galaxyCompleted,selectedWorldId:galaxySelectedWorldId}))}catch{}}
 function saveGalaxyProgress(completed){
+ const previousCompleted=galaxyCompleted;
  galaxyCompleted=Math.max(galaxyCompleted,Math.max(0,Math.min(gameCatalog.levels.length,completed)));
- const resumeEntry=gameCatalog.levels[Math.min(galaxyCompleted,gameCatalog.levels.length-1)];
- if(resumeEntry)galaxySelectedWorldId=resumeEntry.worldId;
+ if(galaxyCompleted>previousCompleted){
+  const resumeEntry=gameCatalog.levels[Math.min(galaxyCompleted,gameCatalog.levels.length-1)];
+  if(resumeEntry)galaxySelectedWorldId=resumeEntry.worldId;
+ }
  persistGalaxyState();
 }
 function selectGalaxyWorld(worldId){galaxySelectedWorldId=worldId;persistGalaxyState();}
