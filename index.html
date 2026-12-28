@@ -1723,6 +1723,22 @@ function drawCometAtmosphere(){
    ctx.fillStyle='#f2ffff';ctx.globalAlpha=.72;ctx.beginPath();ctx.arc(x,y,2.1+i*.25,0,Math.PI*2);ctx.fill();ctx.globalAlpha=1;
   }
   for(let i=0;i<24;i++){const x=(i*173+elapsed*(5+i%4))%W,y=(i*97+elapsed*(8+i%3))%H;ctx.globalAlpha=.12+(i%4)*.045;ctx.fillStyle=i%3===0?'#ffffff':'#80E7D7';ctx.beginPath();ctx.arc(x,y,.8+(i%3)*.45,0,Math.PI*2);ctx.fill()}
+  // Parallax ice debris: background-only polygons, deliberately separate from collectible items.
+  ctx.save();
+  for(let layer=0;layer<3;layer++){
+   const count=layer===0?9:layer===1?7:5,speed=layer===0?5:layer===1?11:19,alpha=layer===0?.12:layer===1?.2:.3;
+   for(let i=0;i<count;i++){
+    const seed=i*97+layer*43,travel=(elapsed*speed+seed*13)%(W+100),x=W+45-travel;
+    const y=(seed*31+Math.sin(elapsed*.18+seed)*18)%(H*.78)+H*.08;
+    const size=(2.2+(seed%5)*.8)*(layer+1)*.55,rot=elapsed*(.08+layer*.035)+seed;
+    ctx.save();ctx.translate(x,y);ctx.rotate(rot);ctx.globalAlpha=alpha;
+    ctx.fillStyle=layer===0?'#d8fff9':layer===1?'#9ceadf':'#eaffff';
+    ctx.strokeStyle='#eaffff';ctx.lineWidth=.7;
+    ctx.beginPath();ctx.moveTo(-size*.8,-size*.35);ctx.lineTo(size*.25,-size);ctx.lineTo(size,.15*size);ctx.lineTo(-size*.2,size*.7);ctx.closePath();ctx.fill();ctx.stroke();
+    ctx.restore();
+   }
+  }
+  ctx.restore();
   // Each expedition stage has its own decorative identity. These overlays never affect gameplay.
   if(level===6){
    // Level 6 — entry: a broad icy approach stream and sparse angular fragments.
