@@ -19,6 +19,7 @@ Branch: `feature/universal-accounts-foundation`
 - [x] Local mocked smoke test passed with Node.js 24: health, OAuth start, state mismatch, successful mocked callback, identity creation, ticket exchange, ticket replay rejection, session validation, logout revocation, state replay rejection, and disallowed-origin rejection. Test: `worker/tests/yandex-auth-smoke.test.mjs`.
 - [x] SQLite-backed compatibility test passed against an in-memory SQLite database using the current D1 table/column layout: OAuth state insert/consume, transactional user+identity batch insert, ticket insert/consume, session insert/read/revoke. Test: `worker/tests/yandex-auth-sqlite.test.mjs`.
 - [x] Additional edge-case test passed locally: 13 assertions covering cookie/state mismatch, state replay and expiry, provider denial, token endpoint failure, profile failure/invalid profile, ticket expiry/replay, session expiry, and logout revocation. Test: `worker/tests/yandex-auth-edge-cases.test.mjs`.
+- [x] Concurrent first-login test passed locally: two parallel callbacks for the same Yandex subject produced exactly one user and one identity; both login tickets exchanged into sessions for that same user. Test: `worker/tests/yandex-auth-concurrent-login.test.mjs`.
 
 ## Not yet verified — mocked smoke test is not a real provider/runtime test
 
@@ -28,7 +29,7 @@ The smoke and edge-case tests use mocked provider responses. The SQLite test exe
 
 - [ ] Successful Yandex login end-to-end against the real provider.
 - [ ] Live Cloudflare D1 execution and browser CORS/preflight from the published game origin.
-- [ ] Concurrent first login for the same Yandex subject (race-recovery code exists but is not stress-tested).
+- [ ] Stress-test concurrent first login against live Cloudflare D1; the local SQLite concurrency test validates the intended unique-identity recovery path but does not model D1 transaction scheduling.
 - [ ] Explicit missing-state and malformed authorization-code cases.
 
 ## Security / release gates
