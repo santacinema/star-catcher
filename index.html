@@ -1600,6 +1600,14 @@ function drawStageAtmosphere(){
 function drawCometAtmosphere(){
  if(getWorldForLevel(level).visual.kind==='comet'&&effectsOn){
   ctx.save();ctx.globalCompositeOperation='lighter';
+  // Distant frozen orbital arcs: decorative only, fixed canvas coordinates.
+  ctx.lineWidth=1;
+  for(let i=0;i<3;i++){
+   const cx=W*(.76+i*.07),cy=H*(.16+i*.045),rx=W*(.14+i*.055),ry=H*(.07+i*.025);
+   ctx.globalAlpha=.07+i*.025;ctx.strokeStyle=i===1?'#e7fff8':'#80E7D7';
+   ctx.beginPath();ctx.ellipse(cx,cy,rx,ry,-.35,Math.PI*.08,Math.PI*1.72);ctx.stroke();
+  }
+  ctx.globalAlpha=1;
   for(let i=0;i<4;i++){
    const travel=(elapsed*(18+i*3)+i*173)%(W+260),x=W+90-travel,y=92+i*112+Math.sin(elapsed*.42+i*1.7)*24;
    const length=112+i*24,tail=ctx.createLinearGradient(x,y,x+length,y-length*.34);
@@ -1609,6 +1617,15 @@ function drawCometAtmosphere(){
    ctx.fillStyle='#f2ffff';ctx.globalAlpha=.72;ctx.beginPath();ctx.arc(x,y,2.1+i*.25,0,Math.PI*2);ctx.fill();ctx.globalAlpha=1;
   }
   for(let i=0;i<24;i++){const x=(i*173+elapsed*(5+i%4))%W,y=(i*97+elapsed*(8+i%3))%H;ctx.globalAlpha=.12+(i%4)*.045;ctx.fillStyle=i%3===0?'#ffffff':'#80E7D7';ctx.beginPath();ctx.arc(x,y,.8+(i%3)*.45,0,Math.PI*2);ctx.fill()}
+  // Sparse glints along distant orbits; no collision or particle-system changes.
+  for(let i=0;i<12;i++){
+   const phase=elapsed*(.10+i%3*.025)+i*2.399,orbit=i%3;
+   const cx=W*(.76+orbit*.07),cy=H*(.16+orbit*.045),rx=W*(.14+orbit*.055),ry=H*(.07+orbit*.025);
+   const x=cx+Math.cos(phase)*rx,y=cy+Math.sin(phase)*ry;
+   ctx.globalAlpha=.15+.16*(.5+.5*Math.sin(elapsed*.8+i));
+   ctx.fillStyle=i%4===0?'#ffffff':'#9CEAD8';
+   ctx.fillRect(x,y,1.2,1.2);
+  }
   ctx.restore();ctx.globalAlpha=1;
  }
 }
