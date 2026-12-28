@@ -1,0 +1,38 @@
+# Yandex OAuth candidate — verification checklist
+
+Candidate file: `worker/worker-auth-candidate.js`
+Branch: `feature/universal-accounts-foundation`
+
+## Completed checks
+
+- [x] Reviewed against the current D1 table/column layout supplied by the project owner.
+- [x] JavaScript syntax check with the installed Node.js runtime: `node --check worker-auth-candidate-reviewed.js` completed with no syntax errors.
+- [x] State is random, stored hashed, tied to a secure HttpOnly cookie, expiry-checked, and consumed once.
+- [x] Provider denial is handled only after state validation/consumption.
+- [x] Authorization-code exchange includes the exact configured redirect URI.
+- [x] Login ticket is random, hashed, expires after 90 seconds, and is consumed once.
+- [x] Session token is random and only its SHA-256 hash is stored.
+- [x] Session lookup enforces expiry and revocation; logout revokes.
+- [x] No account merge is performed by matching email.
+- [x] Malformed cookie percent-encoding is treated as an invalid cookie, not an uncaught decode error.
+- [x] Ticket and bearer token formats are length- and character-checked.
+
+## Not yet verified — requires a disposable D1 database and controlled OAuth test app
+
+- [ ] Successful Yandex login end-to-end.
+- [ ] Consent denial with valid state.
+- [ ] Missing, mismatched, expired, and replayed state.
+- [ ] Missing/invalid authorization code and token endpoint failure.
+- [ ] Profile endpoint failure and missing provider subject.
+- [ ] Login ticket replay and expiry.
+- [ ] Session expiry, logout revocation, and invalid bearer token.
+- [ ] Concurrent first login for the same Yandex subject.
+- [ ] Browser CORS/preflight behavior from the published game origin.
+
+## Security / release gates
+
+- This candidate returns a bearer token to browser JavaScript. Do not connect it to the live game until the client-side token storage/XSS threat model is reviewed. Prefer an HttpOnly cookie session if the cross-origin deployment can support it safely.
+- No Google or VK support is included yet.
+- No account-linking or cloud-save endpoints are included yet.
+- No production D1 migration or Worker deployment has been performed.
+- Keep the currently deployed Worker, production D1 data, GitHub Pages site, and `main` unchanged until test results are reviewed and the owner explicitly approves deployment.
