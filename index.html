@@ -1257,6 +1257,13 @@ body:has(#overlay.fullscreen-menu #shipMarketScreen:not([hidden])){
   margin-top:8px!important;
  }
 }
+
+/* Desktop Titan showcase: override the more specific market preview rule and lift only the canvas. */
+@media (min-width:900px){
+ #overlay.fullscreen-menu:has(#shipMarketScreen:not([hidden])) .premium-ship-visual canvas.skin-preview{
+  position:relative!important;top:-18px!important;
+ }
+}
 </style>
 </head>
 <body>
