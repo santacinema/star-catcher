@@ -1711,9 +1711,10 @@ function drawNavigationScanner(){
  if(shape==='astralTitan'){
   c.save();c.globalCompositeOperation='lighter';c.lineCap='round';
   const pulse=animated?Math.sin(phase*18)*.035+Math.sin(phase*11+1)*.025:0;
-  for(const side of [-1,1])for(const offset of [.25,.39]){
-   const ex=cx+side*w*offset,base=y+h*(.775+pulse),len=h*.39,width=w*.034;
-   c.shadowColor=glow;c.shadowBlur=18;
+  const titanNozzles=[{x:cx-w*.39,width:w*.034},{x:cx-w*.25,width:w*.034},{x:cx,width:w*.042},{x:cx+w*.25,width:w*.034},{x:cx+w*.39,width:w*.034}];
+  for(const nozzle of titanNozzles){
+   const ex=nozzle.x,base=y+h*(.775+pulse),len=h*(nozzle.x===cx?.42:.39),width=nozzle.width;
+   c.shadowColor=glow;c.shadowBlur=nozzle.x===cx?22:18;
    const outer=c.createLinearGradient(0,base,0,base+len);
    outer.addColorStop(0,'#ffffff');outer.addColorStop(.13,'#b9fbff');outer.addColorStop(.42,glow);outer.addColorStop(.78,'rgba(57,223,255,.48)');outer.addColorStop(1,'rgba(57,223,255,0)');
    c.fillStyle=outer;c.beginPath();c.moveTo(ex-width*.52,base);c.bezierCurveTo(ex-width*.78,base+len*.28,ex-width*.3,base+len*.72,ex,base+len);c.bezierCurveTo(ex+width*.3,base+len*.72,ex+width*.78,base+len*.28,ex+width*.52,base);c.closePath();c.fill();
