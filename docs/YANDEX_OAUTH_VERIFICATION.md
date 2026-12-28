@@ -18,22 +18,18 @@ Branch: `feature/universal-accounts-foundation`
 - [x] Ticket and bearer token formats are length- and character-checked.
 - [x] Local mocked smoke test passed with Node.js 24: health, OAuth start, state mismatch, successful mocked callback, identity creation, ticket exchange, ticket replay rejection, session validation, logout revocation, state replay rejection, and disallowed-origin rejection. Test: `worker/tests/yandex-auth-smoke.test.mjs`.
 - [x] SQLite-backed compatibility test passed against an in-memory SQLite database using the current D1 table/column layout: OAuth state insert/consume, transactional user+identity batch insert, ticket insert/consume, session insert/read/revoke. Test: `worker/tests/yandex-auth-sqlite.test.mjs`.
+- [x] Additional edge-case test passed locally: 13 assertions covering cookie/state mismatch, state replay and expiry, provider denial, token endpoint failure, profile failure/invalid profile, ticket expiry/replay, session expiry, and logout revocation. Test: `worker/tests/yandex-auth-edge-cases.test.mjs`.
 
 ## Not yet verified — mocked smoke test is not a real provider/runtime test
 
-The smoke test uses mocked provider responses. The SQLite test executes the worker's SQL statements against a local in-memory SQLite engine with a schema matching the reviewed D1 layout; this is a strong local compatibility check, but not a live Cloudflare D1 test. Neither test performs a real Yandex OAuth exchange.
+The smoke and edge-case tests use mocked provider responses. The SQLite test executes the worker's SQL statements against a local in-memory SQLite engine with a schema matching the reviewed D1 layout; this is a strong local compatibility check, but not a live Cloudflare D1 test. None of these tests performs a real Yandex OAuth exchange.
 
 ## Not yet verified — requires a disposable D1 database and controlled OAuth test app
 
-- [ ] Successful Yandex login end-to-end.
-- [ ] Consent denial with valid state.
-- [ ] Missing, mismatched, expired, and replayed state.
-- [ ] Missing/invalid authorization code and token endpoint failure.
-- [ ] Profile endpoint failure and missing provider subject.
-- [ ] Login ticket replay and expiry.
-- [ ] Session expiry, logout revocation, and invalid bearer token.
-- [ ] Concurrent first login for the same Yandex subject.
-- [ ] Browser CORS/preflight behavior from the published game origin.
+- [ ] Successful Yandex login end-to-end against the real provider.
+- [ ] Live Cloudflare D1 execution and browser CORS/preflight from the published game origin.
+- [ ] Concurrent first login for the same Yandex subject (race-recovery code exists but is not stress-tested).
+- [ ] Explicit missing-state and malformed authorization-code cases.
 
 ## Security / release gates
 
