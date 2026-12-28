@@ -43,3 +43,26 @@ These are local mocked/SQLite tests only. They do not prove live Yandex, Cloudfl
 4. Only then plan a separately approved staging deployment and real Yandex/browser tests.
 
 No deployed Worker, production D1 data, GitHub Pages site, or `main` branch was changed.
+
+## Bounded request-body parsing — completed
+
+The hardened candidate now reads `POST /api/auth/exchange` JSON through a bounded stream reader with a 2 KiB maximum, rather than calling `request.json()` before checking the header.
+
+- A present Content-Length must be a canonical non-negative integer; invalid values return 400 and declared sizes above 2 KiB return 413 before reading.
+- The stream is consumed incrementally and actual bytes are counted, so absent or deliberately understated Content-Length cannot bypass the limit.
+- On overflow the reader is cancelled and the endpoint returns 413.
+- UTF-8 decoding is fatal and malformed UTF-8/JSON returns 400.
+- Stream read failures return a safe 400 response.
+
+Verification on the local Windows 11 home PC (Node.js 24):
+- `node --check worker-auth-hardened-candidate.js`: PASS.
+- New `yandex-auth-bounded-body.test.mjs`: PASS, 7 assertions covering no Content-Length oversized stream, false low Content-Length, normal streamed request without a length header, malformed JSON, early declared-length rejection, reader cancellation, and successful one-time ticket exchange.
+- Existing smoke test: PASS.
+- Existing SQLite compatibility test: PASS.
+- Existing edge-case suite: PASS, 13 assertions.
+- Existing concurrent-login test: PASS.
+- Existing hardening-extra suite: PASS, 7 assertions.
+
+The new bounded-body test explicitly imports the hardened candidate. The existing edge/concurrent/extra suites were also run against the local hardened candidate copy using the documented WORKER_CANDIDATE_PATH override where applicable.
+
+Remaining release blockers are unchanged: no live Yandex OAuth or deployed staging test, no live Cloudflare D1 test, browser/client session-token storage remains unsuitable for production until the cross-site session architecture is resolved, and rate limiting/abuse controls plus scheduled cleanup remain outstanding. This candidate has not been deployed and production Worker, D1, GitHub Pages, and main remain untouched.
