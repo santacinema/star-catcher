@@ -4,7 +4,6 @@ const YANDEX_REDIRECT_URI = "https://star-catcher-api.santacinema.workers.dev/au
 const SESSION_TTL_SECONDS = 60 * 60 * 24 * 30;
 const LOGIN_TICKET_TTL_SECONDS = 90;
 const OAUTH_STATE_TTL_SECONDS = 600;
-const MAX_BEARER_LENGTH = 200;
 
 function json(data, status = 200, origin = APP_ORIGIN) {
   return new Response(JSON.stringify(data), {
@@ -137,7 +136,8 @@ async function yandexCallback(request, env) {
     grant_type: "authorization_code",
     code,
     client_id: env.YANDEX_CLIENT_ID || "",
-    client_secret: env.YANDEX_CLIENT_SECRET || ""
+    client_secret: env.YANDEX_CLIENT_SECRET || "",
+    redirect_uri: YANDEX_REDIRECT_URI
   });
 
   const tokenResponse = await fetch("https://oauth.yandex.ru/token", {
