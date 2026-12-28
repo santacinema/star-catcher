@@ -31,8 +31,8 @@ These are local mocked/SQLite tests only. They do not prove live Yandex, Cloudfl
 
 - The exchange endpoint still returns a bearer token to browser JavaScript. This candidate is **not production-ready**.
 - A HttpOnly cookie on the current `workers.dev` API and `github.io` game would be cross-site. Browser third-party-cookie restrictions can block it; do not simply switch to `SameSite=None` and assume it works. A same-site custom domain or another browser-tested session architecture is needed first.
-- Cloudflare edge rate limiting, bot/abuse controls, and scheduled cleanup are not configured.
-- The Content-Length check is only an early rejection when the header is present. It is **not** a strict streaming body-size limit; request bodies still need bounded reading before JSON parsing.
+- Cloudflare edge-level rate limiting and additional bot/abuse controls are not configured. Application-level D1 rate limits are implemented below.
+- The scheduled cleanup handler is implemented, but a Cloudflare Cron Trigger has not been configured.
 - No real Yandex OAuth, live D1, or browser tests have been run.
 
 ## Next validation
@@ -99,7 +99,7 @@ Local Windows 11 / Node.js 24 verification:
 - hardening-extra suite: PASS, 7 assertions;
 - candidate syntax check: PASS.
 
-Test SQLite schemas were updated to include the new rate-limit table. The smoke-test harness still needs adaptation to the new D1 rate-limit statement before it can be counted as part of the post-rate-limit full suite.
+Test SQLite schemas were updated to include the new rate-limit table. The smoke-test harness has since been adapted to the hardened candidate and its D1 rate-limit statement; the complete local suite now passes.
 
 Before any staging or production use:
 1. Apply migration 0002 to a disposable/staging D1 database and run the complete integration suite against it.
@@ -108,3 +108,23 @@ Before any staging or production use:
 4. Address the separate browser session-token storage architecture and remaining provider/browser E2E blockers.
 
 No deployed Worker, production D1 data, GitHub Pages site, Cron Trigger, or `main` branch was changed.
+
+
+## Full local suite after smoke-harness adaptation — PASS
+
+The smoke test now imports `worker/worker-auth-hardened-candidate.js` directly and its in-memory D1 test double implements the atomic `auth_rate_limits` upsert. This ensures the smoke test exercises the same hardened Worker candidate as the bounded-body and rate-limit tests.
+
+Verified on the home Windows 11 PC with Node.js 24; one combined run completed successfully:
+
+- `node --check worker-auth-hardened-candidate.js`: PASS.
+- `yandex-auth-bounded-body.test.mjs`: PASS, 7 assertions.
+- `yandex-auth-rate-limit-cleanup.test.mjs`: PASS, 4 assertions.
+- `yandex-auth-smoke.test.mjs`: PASS, including health, OAuth start/callback, state mismatch/replay, identity creation, ticket exchange/replay rejection, session validation, logout revocation, and CORS rejection.
+- `yandex-auth-sqlite.test.mjs`: PASS, SQLite compatibility for the current D1 SQL/schema.
+- `yandex-auth-edge-cases.test.mjs`: PASS, 13 assertions.
+- `yandex-auth-concurrent-login.test.mjs`: PASS, concurrent first-login race.
+- `yandex-auth-hardening-extra.test.mjs`: PASS, 7 assertions.
+
+All eight checks passed in the same combined run. These remain local tests using mocks and local SQLite; they do not establish live Yandex, Cloudflare D1, cross-region rate-limit, or browser compatibility.
+
+No Worker deployment, D1 migration, Cron Trigger, GitHub Pages change, or `main` branch change was performed. The hardened candidate remains a non-production candidate. The browser session-token architecture and separately approved staging/live verification remain release blockers.
