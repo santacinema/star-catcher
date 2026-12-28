@@ -1,0 +1,352 @@
+const APP_ORIGIN = "https://santacinema.github.io";
+const APP_RETURN_URL = "https://santacinema.github.io/star-catcher/";
+const YANDEX_REDIRECT_URI = "https://star-catcher-api.santacinema.workers.dev/auth/yandex/callback";
+const SESSION_TTL_SECONDS = 60 * 60 * 24 * 30;
+const LOGIN_TICKET_TTL_SECONDS = 90;
+const OAUTH_STATE_TTL_SECONDS = 600;
+
+function json(data, status = 200, origin = APP_ORIGIN) {
+  return new Response(JSON.stringify(data), {
+    status,
+    headers: {
+      "Content-Type": "application/json; charset=utf-8",
+      "Access-Control-Allow-Origin": origin,
+      "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
+      "Access-Control-Allow-Headers": "Content-Type, Authorization",
+      "Vary": "Origin",
+      "Cache-Control": "no-store"
+    }
+  });
+}
+
+function redirect(url, headers = {}) {
+  return new Response(null, {
+    status: 302,
+    headers: { Location: url, "Cache-Control": "no-store", ...headers }
+  });
+}
+
+function randomToken(bytes = 32) {
+  const data = new Uint8Array(bytes);
+  crypto.getRandomValues(data);
+  return Array.from(data, b => b.toString(16).padStart(2, "0")).join("");
+}
+
+async function sha256(value) {
+  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(value));
+  return Array.from(new Uint8Array(digest), b => b.toString(16).padStart(2, "0")).join("");
+}
+
+function getCookie(request, name) {
+  const raw = request.headers.get("Cookie") || "";
+  const entry = raw.split(";").map(v => v.trim()).find(v => v.startsWith(name + "="));
+  if (!entry) return null;
+  try {
+    return decodeURIComponent(entry.slice(name.length + 1));
+  } catch {
+    return null;
+  }
+}
+
+function cookie(name, value, maxAge, path = "/") {
+  return `${name}=${encodeURIComponent(value)}; Path=${path}; Max-Age=${maxAge}; HttpOnly; Secure; SameSite=Lax`;
+}
+
+function stateCookieName(state) {
+  return "sc_yandex_state_" + state.slice(0, 16);
+}
+
+function validStateFormat(state) {
+  return typeof state === "string" && /^[a-f0-9]{64}$/i.test(state);
+}
+
+function appRedirectWithError(code, clearStateCookie) {
+  const target = new URL(APP_RETURN_URL);
+  target.searchParams.set("login_error", code);
+  return redirect(target.toString(), { "Set-Cookie": clearStateCookie });
+}
+
+async function createOrFindUser(env, provider, subject, email) {
+  const existing = await env.DB.prepare(
+    "SELECT user_id FROM auth_identities WHERE provider = ? AND provider_subject = ?"
+  ).bind(provider, subject).first();
+
+  if (existing?.user_id) return existing.user_id;
+
+  const userId = crypto.randomUUID();
+  try {
+    await env.DB.batch([
+      env.DB.prepare("INSERT INTO users (id) VALUES (?)").bind(userId),
+      env.DB.prepare(
+        "INSERT INTO auth_identities (id, user_id, provider, provider_subject, email) VALUES (?, ?, ?, ?, ?)"
+      ).bind(crypto.randomUUID(), userId, provider, subject, email || null)
+    ]);
+    return userId;
+  } catch (error) {
+    // A concurrent callback may have created this provider identity. Never merge by email.
+    const raced = await env.DB.prepare(
+      "SELECT user_id FROM auth_identities WHERE provider = ? AND provider_subject = ?"
+    ).bind(provider, subject).first();
+    if (raced?.user_id) return raced.user_id;
+    throw error;
+  }
+}
+
+async function yandexStart(env) {
+  if (!env.YANDEX_CLIENT_ID || !env.YANDEX_CLIENT_SECRET) {
+    return json({ error: "Yandex login is not configured" }, 503);
+  }
+
+  const state = randomToken(32);
+  const stateHash = await sha256(state);
+  const now = Math.floor(Date.now() / 1000);
+
+  await env.DB.prepare(
+    "INSERT INTO oauth_states (state_hash, provider, expires_at) VALUES (?, 'yandex', ?)"
+  ).bind(stateHash, now + OAUTH_STATE_TTL_SECONDS).run();
+
+  const authorize = new URL("https://oauth.yandex.ru/authorize");
+  authorize.searchParams.set("response_type", "code");
+  authorize.searchParams.set("client_id", env.YANDEX_CLIENT_ID);
+  authorize.searchParams.set("redirect_uri", YANDEX_REDIRECT_URI);
+  authorize.searchParams.set("state", state);
+
+  return redirect(authorize.toString(), {
+    "Set-Cookie": cookie(stateCookieName(state), state, OAUTH_STATE_TTL_SECONDS, "/auth/yandex/callback")
+  });
+}
+
+async function consumeYandexState(request, env, state) {
+  if (!validStateFormat(state)) return false;
+  const cookieState = getCookie(request, stateCookieName(state));
+  if (!cookieState || state !== cookieState) return false;
+
+  const stateHash = await sha256(state);
+  const now = Math.floor(Date.now() / 1000);
+  const row = await env.DB.prepare(
+    "DELETE FROM oauth_states WHERE state_hash = ? AND provider = 'yandex' AND expires_at > ? RETURNING state_hash"
+  ).bind(stateHash, now).first();
+  return Boolean(row?.state_hash);
+}
+
+async function yandexCallback(request, env) {
+  const url = new URL(request.url);
+  const state = url.searchParams.get("state");
+  const code = url.searchParams.get("code");
+  const stateCookie = validStateFormat(state) ? stateCookieName(state) : "sc_yandex_state_invalid";
+  const clearStateCookie = cookie(stateCookie, "", 0, "/auth/yandex/callback");
+
+  // Consume the state even when the provider denies consent; it must never be reusable.
+  const validState = await consumeYandexState(request, env, state);
+  if (!validState) return appRedirectWithError("invalid_or_expired_state", clearStateCookie);
+  if (url.searchParams.has("error")) return appRedirectWithError("provider_denied", clearStateCookie);
+  if (!code || code.length > 4096) return appRedirectWithError("missing_code", clearStateCookie);
+
+  const tokenBody = new URLSearchParams({
+    grant_type: "authorization_code",
+    code,
+    client_id: env.YANDEX_CLIENT_ID || "",
+    client_secret: env.YANDEX_CLIENT_SECRET || "",
+    redirect_uri: YANDEX_REDIRECT_URI
+  });
+
+  let tokenResponse;
+  try {
+    tokenResponse = await fetch("https://oauth.yandex.ru/token", {
+      method: "POST",
+      headers: { "Content-Type": "application/x-www-form-urlencoded" },
+      body: tokenBody,
+      signal: AbortSignal.timeout(8000)
+    });
+  } catch {
+    return appRedirectWithError("token_exchange_unavailable", clearStateCookie);
+  }
+  if (!tokenResponse.ok) return appRedirectWithError("token_exchange_failed", clearStateCookie);
+
+  let tokenData;
+  try {
+    tokenData = await tokenResponse.json();
+  } catch {
+    return appRedirectWithError("token_exchange_invalid_response", clearStateCookie);
+  }
+  if (typeof tokenData.access_token !== "string" || !tokenData.access_token) {
+    return appRedirectWithError("missing_access_token", clearStateCookie);
+  }
+
+  let profileResponse;
+  try {
+    profileResponse = await fetch("https://login.yandex.ru/info?format=json", {
+      headers: { Authorization: "OAuth " + tokenData.access_token },
+      signal: AbortSignal.timeout(8000)
+    });
+  } catch {
+    return appRedirectWithError("profile_lookup_unavailable", clearStateCookie);
+  }
+  if (!profileResponse.ok) return appRedirectWithError("profile_lookup_failed", clearStateCookie);
+
+  let profile;
+  try {
+    profile = await profileResponse.json();
+  } catch {
+    return appRedirectWithError("profile_lookup_invalid_response", clearStateCookie);
+  }
+  if (profile.id === undefined || profile.id === null || String(profile.id).length === 0 || String(profile.id).length > 256) {
+    return appRedirectWithError("invalid_profile", clearStateCookie);
+  }
+
+  const email = profile.default_email ||
+    (Array.isArray(profile.emails) ? profile.emails[0] : null);
+  const userId = await createOrFindUser(env, "yandex", String(profile.id), email);
+
+  const ticket = randomToken(32);
+  const ticketHash = await sha256(ticket);
+  const now = Math.floor(Date.now() / 1000);
+  await env.DB.prepare(
+    "INSERT INTO login_tickets (ticket_hash, user_id, expires_at) VALUES (?, ?, ?)"
+  ).bind(ticketHash, userId, now + LOGIN_TICKET_TTL_SECONDS).run();
+
+  const target = new URL(APP_RETURN_URL);
+  target.hash = "auth_ticket=" + encodeURIComponent(ticket);
+  return redirect(target.toString(), { "Set-Cookie": clearStateCookie });
+}
+
+async function exchangeLoginTicket(request, env) {
+  let body;
+  try {
+    body = await request.json();
+  } catch {
+    return json({ error: "Invalid JSON" }, 400);
+  }
+
+  if (request.headers.get("Content-Length") && Number(request.headers.get("Content-Length")) > 2048) {
+    return json({ error: "Request too large" }, 413);
+  }
+  if (typeof body?.ticket !== "string" ||
+      body.ticket.length !== 64 ||
+      !/^[a-f0-9]+$/i.test(body.ticket)) {
+    return json({ error: "Invalid ticket" }, 400);
+  }
+
+  const ticketHash = await sha256(body.ticket);
+  const now = Math.floor(Date.now() / 1000);
+  const ticketRow = await env.DB.prepare(
+    "DELETE FROM login_tickets WHERE ticket_hash = ? AND expires_at > ? RETURNING user_id"
+  ).bind(ticketHash, now).first();
+
+  if (!ticketRow?.user_id) return json({ error: "Ticket expired or already used" }, 401);
+
+  const sessionToken = randomToken(32);
+  const sessionHash = await sha256(sessionToken);
+  await env.DB.prepare(
+    "INSERT INTO sessions (id, user_id, token_hash, expires_at) VALUES (?, ?, ?, ?)"
+  ).bind(crypto.randomUUID(), ticketRow.user_id, sessionHash, now + SESSION_TTL_SECONDS).run();
+
+  return json({ ok: true, token: sessionToken, expiresAt: now + SESSION_TTL_SECONDS });
+}
+
+function bearerToken(request) {
+  const auth = request.headers.get("Authorization") || "";
+  if (!auth.startsWith("Bearer ")) return null;
+  const token = auth.slice(7);
+  if (token.length !== 64 || !/^[a-f0-9]+$/i.test(token)) return null;
+  return token;
+}
+
+async function getCurrentUser(request, env) {
+  const token = bearerToken(request);
+  if (!token) return json({ error: "Unauthorized" }, 401);
+
+  const tokenHash = await sha256(token);
+  const now = Math.floor(Date.now() / 1000);
+  const row = await env.DB.prepare(
+    "SELECT users.id, users.created_at FROM sessions JOIN users ON users.id = sessions.user_id WHERE sessions.token_hash = ? AND sessions.expires_at > ? AND sessions.revoked_at IS NULL"
+  ).bind(tokenHash, now).first();
+
+  if (!row) return json({ error: "Unauthorized" }, 401);
+  return json({ ok: true, user: { id: row.id, createdAt: row.created_at } });
+}
+
+async function logout(request, env) {
+  const token = bearerToken(request);
+  if (!token) return json({ ok: true });
+
+  const tokenHash = await sha256(token);
+  const now = Math.floor(Date.now() / 1000);
+  await env.DB.prepare(
+    "UPDATE sessions SET revoked_at = ? WHERE token_hash = ? AND revoked_at IS NULL"
+  ).bind(now, tokenHash).run();
+  return json({ ok: true });
+}
+
+export default {
+  async fetch(request, env) {
+    const url = new URL(request.url);
+    const origin = request.headers.get("Origin");
+
+    if (origin && origin !== APP_ORIGIN) {
+      return json({ error: "Origin not allowed" }, 403);
+    }
+
+    if (request.method === "OPTIONS") {
+      if (origin !== APP_ORIGIN) return new Response(null, { status: 403 });
+      return new Response(null, {
+        status: 204,
+        headers: {
+          "Access-Control-Allow-Origin": APP_ORIGIN,
+          "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
+          "Access-Control-Allow-Headers": "Content-Type, Authorization",
+          "Access-Control-Max-Age": "86400",
+          "Vary": "Origin"
+        }
+      });
+    }
+
+    try {
+      if (request.method === "GET" && url.pathname === "/") {
+        return json({ service: "star-catcher-api", status: "running" });
+      }
+
+      if (request.method === "GET" && url.pathname === "/api/health") {
+        const result = await env.DB.prepare("SELECT 1 AS database_connected").first();
+        if (result?.database_connected !== 1) throw new Error("Database unavailable");
+        return json({
+          status: "ok",
+          service: "star-catcher-api",
+          database: "connected",
+          providers: {
+            yandex: Boolean(env.YANDEX_CLIENT_ID && env.YANDEX_CLIENT_SECRET),
+            google: false,
+            vk: false
+          }
+        });
+      }
+
+      if (request.method === "GET" && url.pathname === "/auth/yandex/start") {
+        return await yandexStart(env);
+      }
+      if (request.method === "GET" && url.pathname === "/auth/yandex/callback") {
+        const stateValues = url.searchParams.getAll("state");
+        const codeValues = url.searchParams.getAll("code");
+        if (stateValues.length !== 1 || codeValues.length > 1) {
+          return appRedirectWithError("malformed_callback", cookie("sc_yandex_state_invalid", "", 0, "/auth/yandex/callback"));
+        }
+        return await yandexCallback(request, env);
+      }
+      if (request.method === "POST" && url.pathname === "/api/auth/exchange") {
+        if (origin !== APP_ORIGIN) return json({ error: "Origin not allowed" }, 403);
+        return await exchangeLoginTicket(request, env);
+      }
+      if (request.method === "GET" && url.pathname === "/api/me") {
+        return await getCurrentUser(request, env);
+      }
+      if (request.method === "POST" && url.pathname === "/api/logout") {
+        if (origin !== APP_ORIGIN) return json({ error: "Origin not allowed" }, 403);
+        return await logout(request, env);
+      }
+      return json({ error: "Not found" }, 404);
+    } catch {
+      // Do not leak provider responses, SQL details, credentials, or raw tokens to clients.
+      return json({ error: "Internal server error" }, 500);
+    }
+  }
+};
