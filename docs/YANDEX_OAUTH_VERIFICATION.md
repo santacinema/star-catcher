@@ -17,10 +17,11 @@ Branch: `feature/universal-accounts-foundation`
 - [x] Malformed cookie percent-encoding is treated as an invalid cookie, not an uncaught decode error.
 - [x] Ticket and bearer token formats are length- and character-checked.
 - [x] Local mocked smoke test passed with Node.js 24: health, OAuth start, state mismatch, successful mocked callback, identity creation, ticket exchange, ticket replay rejection, session validation, logout revocation, state replay rejection, and disallowed-origin rejection. Test: `worker/tests/yandex-auth-smoke.test.mjs`.
+- [x] SQLite-backed compatibility test passed against an in-memory SQLite database using the current D1 table/column layout: OAuth state insert/consume, transactional user+identity batch insert, ticket insert/consume, session insert/read/revoke. Test: `worker/tests/yandex-auth-sqlite.test.mjs`.
 
 ## Not yet verified — mocked smoke test is not a real provider/runtime test
 
-The smoke test uses an in-memory D1-shaped test double and mocked Yandex token/profile responses. It validates the handler flow but does not prove Cloudflare D1 SQL compatibility or a real Yandex OAuth exchange.
+The smoke test uses mocked provider responses. The SQLite test executes the worker's SQL statements against a local in-memory SQLite engine with a schema matching the reviewed D1 layout; this is a strong local compatibility check, but not a live Cloudflare D1 test. Neither test performs a real Yandex OAuth exchange.
 
 ## Not yet verified — requires a disposable D1 database and controlled OAuth test app
 
