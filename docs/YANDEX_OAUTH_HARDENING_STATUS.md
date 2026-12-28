@@ -66,3 +66,45 @@ Verification on the local Windows 11 home PC (Node.js 24):
 The new bounded-body test explicitly imports the hardened candidate. The existing edge/concurrent/extra suites were also run against the local hardened candidate copy using the documented WORKER_CANDIDATE_PATH override where applicable.
 
 Remaining release blockers are unchanged: no live Yandex OAuth or deployed staging test, no live Cloudflare D1 test, browser/client session-token storage remains unsuitable for production until the cross-site session architecture is resolved, and rate limiting/abuse controls plus scheduled cleanup remain outstanding. This candidate has not been deployed and production Worker, D1, GitHub Pages, and main remain untouched.
+
+## Application-level rate limiting and scheduled cleanup — implemented, not deployed
+
+The candidate now uses a D1-backed atomic fixed-window counter. It hashes the Cloudflare-provided `CF-Connecting-IP` together with the route scope; raw IP addresses are not stored.
+
+Configured limits per client IP:
+- Yandex OAuth start: 10 requests per 10 minutes.
+- Yandex OAuth callback: 20 requests per 10 minutes.
+- Login-ticket exchange: 30 requests per 10 minutes.
+
+Exceeded limits return HTTP 429 with a `Retry-After` header. Each route has a separate counter. If the rate-limit table is unavailable, the request fails closed rather than bypassing protection.
+
+Migration added: `worker/migrations/0002_auth_rate_limits.sql`. It creates the counter table and its window index. This migration has **not** been applied to production D1.
+
+The Worker now has a `scheduled` handler that removes:
+- expired OAuth states;
+- expired one-time login tickets;
+- expired sessions;
+- sessions revoked more than 7 days ago;
+- rate-limit buckets older than 24 hours.
+
+The scheduled handler is not self-scheduling: a Cloudflare Cron Trigger must be configured for the Worker (recommended `0 4 * * *`, daily at 04:00 UTC) after a separately approved staging deployment. No Cron Trigger or deployment has been changed here.
+
+New test: `worker/tests/yandex-auth-rate-limit-cleanup.test.mjs`.
+Local Windows 11 / Node.js 24 verification:
+- rate-limit/cleanup test: PASS, 4 assertions covering each endpoint's threshold, 429 + Retry-After, expired-record cleanup, and retention of valid/recently revoked records;
+- bounded streaming-body test: PASS, 7 assertions;
+- SQLite compatibility test: PASS;
+- OAuth edge-case suite: PASS, 13 assertions;
+- concurrent-login test: PASS;
+- hardening-extra suite: PASS, 7 assertions;
+- candidate syntax check: PASS.
+
+Test SQLite schemas were updated to include the new rate-limit table. The smoke-test harness still needs adaptation to the new D1 rate-limit statement before it can be counted as part of the post-rate-limit full suite.
+
+Before any staging or production use:
+1. Apply migration 0002 to a disposable/staging D1 database and run the complete integration suite against it.
+2. Configure and verify the Cron Trigger in staging.
+3. Validate rate-limit behavior across Cloudflare requests/regions and confirm the platform-provided client-IP header behavior.
+4. Address the separate browser session-token storage architecture and remaining provider/browser E2E blockers.
+
+No deployed Worker, production D1 data, GitHub Pages site, Cron Trigger, or `main` branch was changed.
