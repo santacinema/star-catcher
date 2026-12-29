@@ -96,3 +96,24 @@ Use a conditional SQL write/transaction so the version check and increment are a
 6. Obtain explicit approval before applying any production D1 migration, deploying the Worker, changing Pages, or enabling cloud sync in the live game.
 
 This document is an architecture proposal, not a claim that cloud saves are implemented or secure in production.
+
+## Branch implementation status — 2026-12-29
+
+The first server-side implementation now exists in `worker/worker-auth-no-domain-candidate.js` on this branch only:
+
+- `GET /api/save` reads only the authenticated session owner's row.
+- `PUT /api/save` validates a version-1 envelope and writes with a single SQLite/D1 `INSERT ... ON CONFLICT ... WHERE version = ? RETURNING` compare-and-swap statement.
+- New rows start at version 1 (client `baseVersion: 0`); updates increment the version; stale writes return HTTP 409 with current version metadata.
+- Reads and writes require the exact GitHub Pages Origin and a valid unexpired, non-revoked bearer session.
+- Request streaming is capped at 64 KiB; the serialized save is capped at 60 KiB. Nested values have depth/node/array/object/string bounds and reject prototype-sensitive property names.
+- CORS preflight explicitly allows PUT.
+- Added idempotent `worker/migrations/0003_player_saves.sql` matching the existing `player_saves(user_id, save_json, version, updated_at)` layout.
+- Added `worker/tests/cloud-save-api.test.mjs` for migration idempotency, session checks, read/write, account isolation, version conflicts, payload validation/limits, origin checks, preflight and concurrent compare-and-swap.
+
+Important remaining gates:
+
+- The API currently stores a validated JSON object but is not yet connected to the game's 11 localStorage keys. The exact mapping and import/conflict UI must be implemented and tested before any player data is synchronized.
+- The migration has not been applied to the production D1 database. The existing production table was previously confirmed to exist; the new migration only ensures the table/index exist idempotently.
+- The candidate Worker has not been deployed. Do not call these endpoints on the live service; production still does not expose them.
+- Automated tests use an isolated in-memory SQLite fixture. They do not prove deployed Cloudflare D1 behavior or real OAuth-provider integration.
+- Preserve the local-only game flow until client synchronization and browser tests are complete.
