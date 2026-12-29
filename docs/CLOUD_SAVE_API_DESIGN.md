@@ -1,0 +1,98 @@
+# Cloud-save API design (proposal)
+
+Status: design only; not deployed and not wired into the game.
+Target branch: `feature/universal-accounts-foundation`.
+
+## Goals
+
+- One game profile follows the same authenticated account across desktop and mobile browsers.
+- Keep the existing 11 local game-storage keys intact as the local cache and recovery source.
+- Never store access tokens, OAuth tickets, provider tokens, or session secrets in localStorage/sessionStorage.
+- Prevent an older device from silently overwriting a newer cloud save.
+- Keep the live game, default branch, deployed Pages site, Worker, and production D1 unchanged until separately reviewed and approved.
+
+## Proposed API
+
+All routes require the existing short-lived opaque Bearer access token, validated against the SHA-256 token hash in `sessions`. The user ID is derived only from the validated session; clients must never submit a user ID to select the save owner.
+
+- `GET /api/save`: return the current user's save envelope, or `{ "save": null }` when no cloud save exists. Include the current integer `version` and `updatedAt`.
+- `PUT /api/save`: create or replace the save only when the submitted `baseVersion` equals the server's current version. First save uses `baseVersion: 0`. A successful write increments the version and returns the new envelope.
+- Version mismatch returns `409 Conflict` with the current server version and timestamp, but not the full save payload. The client must fetch and present a deliberate recovery/restore choice; it must not blindly retry with the new version.
+
+No delete route in the first release. No arbitrary user/profile lookup route. No multi-slot or cross-account merge in v1.
+
+## Save envelope
+
+```json
+{
+  "schemaVersion": 1,
+  "baseVersion": 0,
+  "clientSaveId": "random-id-for-diagnostics",
+  "save": {
+    "progress": {},
+    "settings": {},
+    "ships": {},
+    "upgrades": {},
+    "currency": {},
+    "achievements": {},
+    "statistics": {}
+  }
+}
+```
+
+The inner object is a proposed normalized projection of the game's existing local state, not permission to accept arbitrary browser data. Before implementation, map every existing localStorage key to a typed field and define validation/defaults. Unknown fields and unsupported schema versions must be rejected or handled by an explicit migration; never evaluate or render submitted HTML.
+
+## Storage model (proposal)
+
+Add a dedicated table, separate from auth tables:
+
+- `user_id` primary key and foreign key to `users(id)`
+- `save_json` canonical validated JSON text
+- `version` integer, monotonically increasing
+- `schema_version` integer
+- `updated_at` timestamp
+
+Use a conditional SQL write/transaction so the version check and increment are atomic. Do not rely on a read-then-write sequence without a conditional update: two devices can save concurrently. The exact D1 migration must be authored only after reading the repository's current migration/schema files and checking naming/order conventions.
+
+## Validation and abuse limits
+
+- Require authenticated session; reject expired/revoked sessions.
+- Bound request body before JSON parsing (reuse the existing bounded-reader pattern).
+- Initial proposed maximum payload: 64 KiB; confirm against measured real game state before implementation.
+- Validate JSON shape, field types, integer ranges, array lengths, string lengths, and allowed keys server-side.
+- Apply per-user write throttling and general IP rate limiting; avoid logging payloads or bearer tokens.
+- Return `Cache-Control: no-store`; do not enable credentialed cross-origin requests.
+- Keep CORS limited to the exact game origin already configured.
+- Do not trust client timestamps, user IDs, version numbers beyond the concurrency precondition, or currency/progression claims without schema validation.
+
+## Client synchronization policy
+
+1. On login, fetch cloud metadata/save. Do not upload local data automatically.
+2. If cloud save is absent, offer an explicit one-time import of the current local progress.
+3. If local and cloud saves both exist, compare versions and show a clear choice before either side is replaced. Preserve a local backup snapshot before any import.
+4. After a successful cloud load, write the normalized values through the game's existing persistence functions; do not clear/rename the 11 current keys.
+5. On each save, send the last server version as `baseVersion`. A `409` pauses automatic sync and requires conflict resolution.
+6. If offline or the session expires, keep local gameplay working and queue no authenticated secret. Re-login before syncing.
+7. Account linking must be completed and tested separately; never merge accounts merely because email addresses match.
+
+## Required tests before implementation is considered ready
+
+- Unauthenticated, expired, revoked, malformed, oversized, and wrong-origin requests.
+- Save create/read/update; version increments; stale version returns 409.
+- Two concurrent writes using the same base version: exactly one succeeds.
+- User A cannot read or overwrite user B's save, including by tampering with request fields.
+- Malformed JSON, unknown fields, unsupported schema version, oversized arrays/strings, and invalid numeric values.
+- Existing localStorage keys remain unchanged; local-only play still works when API is unavailable.
+- Client conflict handling does not silently overwrite either copy.
+- Browser tests on desktop and mobile, including logout/login as a different account and expired-session recovery.
+
+## Release gates
+
+1. Read the actual D1 migration/schema files and map all 11 local keys to a versioned save schema.
+2. Implement the save table and routes only on the feature branch, with isolated test database fixtures.
+3. Add unit, concurrency, authorization, and regression tests; require CI green.
+4. Browser-test on an isolated test deployment and test real OAuth separately.
+5. Review migration, backup/restore, rate limits, payload size, CSP and privacy/logging.
+6. Obtain explicit approval before applying any production D1 migration, deploying the Worker, changing Pages, or enabling cloud sync in the live game.
+
+This document is an architecture proposal, not a claim that cloud saves are implemented or secure in production.
