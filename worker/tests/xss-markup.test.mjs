@@ -3,12 +3,12 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import vm from "node:vm";
 
-const html = readFileSync(new URL("../../index.html", import.meta.url), "utf8");
+const game = readFileSync(new URL("../../game.js", import.meta.url), "utf8");
 function loadHelper(name, nextName) {
-  const start = html.indexOf("function " + name);
-  const end = html.indexOf("function " + nextName, start);
-  assert.ok(start >= 0 && end > start, name + " helper must exist in index.html");
-  return vm.runInNewContext("(" + html.slice(start, end).trim() + ")");
+  const start = game.indexOf("function " + name);
+  const end = game.indexOf("function " + nextName, start);
+  assert.ok(start >= 0 && end > start, name + " helper must exist in game.js");
+  return vm.runInNewContext("(" + game.slice(start, end).trim() + ")");
 }
 const escapeHTML = loadHelper("escapeHTML", "safeCssColor");
 const safeCssColor = loadHelper("safeCssColor", "renderAchievements");
@@ -27,12 +27,16 @@ test("CSS colors accept expected literals and reject CSS injection", () => {
 });
 
 test("all dynamic HTML templates escape catalog/user-facing text", () => {
-  assert.match(html, /escapeHTML\\(world\\.name\\)/);
-  assert.match(html, /escapeHTML\\(world\\.description\\)/);
-  assert.match(html, /escapeHTML\\(entry\\.targetStars\\)/);
-  assert.match(html, /escapeHTML\\(a\\.name\\)/);
-  assert.match(html, /escapeHTML\\(a\\.desc\\)/);
-  assert.match(html, /safeCssColor\\(world\\.accent\\)/);
-  assert.match(html, /safeCssColor\\(s\\.color\\)/);
-  assert.match(html, /escapeHTML\\(label\\)/);
+  for (const expression of [
+    "escapeHTML(world.name)",
+    "escapeHTML(world.description)",
+    "escapeHTML(entry.targetStars)",
+    "escapeHTML(a.name)",
+    "escapeHTML(a.desc)",
+    "safeCssColor(world.accent)",
+    "safeCssColor(s.color)",
+    "escapeHTML(label)"
+  ]) {
+    assert.ok(game.includes(expression), "game.js must contain " + expression);
+  }
 });
