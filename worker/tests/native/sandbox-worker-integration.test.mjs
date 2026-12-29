@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
 import {createHash} from "node:crypto";
 import {Miniflare} from "miniflare";
-import worker from "../../sandbox-worker.mjs";
+import worker from "../../sandbox/entry.mjs";
 import {fulfillSandboxPayment} from "../../payments/payment-repository.mjs";
 import {createSafeSync} from "../../../src/cloud-save/safe-sync.mjs";
 test("isolated Worker: two devices, account isolation, D1 save conflicts and entitlement",async t=>{
@@ -13,11 +13,8 @@ test("isolated Worker: two devices, account isolation, D1 save conflicts and ent
       env:{DB:{type:"d1",id:"star-catcher-integration"}}}}]});
   t.after(()=>mf.dispose());
   const db=await mf.getD1Database("DB");
-  const schema=[
-    "CREATE TABLE users (id TEXT PRIMARY KEY, created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)",
-    "CREATE TABLE sessions (id TEXT PRIMARY KEY, user_id TEXT NOT NULL REFERENCES users(id), token_hash TEXT NOT NULL UNIQUE, expires_at INTEGER NOT NULL, revoked_at INTEGER)"
-  ];
-  for (const file of ["0002_auth_rate_limits.sql","0003_player_saves.sql","0004_payment_sandbox.sql"]) {
+  const schema=[];
+  for (const file of ["../sandbox/bootstrap-auth.sql","0002_auth_rate_limits.sql","0003_player_saves.sql","0004_payment_sandbox.sql"]) {
     schema.push(...readFileSync(new URL("../../migrations/"+file,import.meta.url),"utf8").replace(/^--.*$/gm,"").split(";").map(x=>x.trim()).filter(Boolean));
   }
   await db.batch(schema.map(sql=>db.prepare(sql)));
@@ -34,6 +31,10 @@ test("isolated Worker: two devices, account isolation, D1 save conflicts and ent
   const request=(token)=>(path,options={})=>worker.fetch(new Request("https://test.invalid"+path,{
     ...options,headers:{Origin:"https://santacinema.github.io",Authorization:"Bearer "+token,...options.headers}
   }),env);
+  assert.equal((await worker.fetch(new Request("https://test.invalid/health"),{DB:db})).status,404);
+  const health=await worker.fetch(new Request("https://test.invalid/health"),env);
+  assert.equal(health.status,200);
+  assert.deepEqual(await health.json(),{status:"ok",sandbox:true,schemaReady:true,catalogReady:true});
   assert.equal((await worker.fetch(new Request("https://test.invalid/api/save"),{DB:db})).status,404);
   assert.equal((await request(pc)("/auth/yandex/start")).status,404);
   const a=createSafeSync({request:request(pc)}),b=createSafeSync({request:request(phone)}),c=createSafeSync({request:request(other)});
