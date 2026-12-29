@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { DatabaseSync } from "node:sqlite";
 
-const workerPath = new URL("../worker-auth-candidate.js", import.meta.url);
+const workerPath = new URL("../worker-auth-no-domain-candidate.js", import.meta.url);
 const source = readFileSync(workerPath, "utf8");
 const { default: worker } = await import("data:text/javascript;base64," + Buffer.from(source).toString("base64"));
 const sqlite = new DatabaseSync(":memory:");
