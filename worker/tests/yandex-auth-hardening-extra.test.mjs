@@ -29,9 +29,9 @@ const DB = {
     catch (e) { sqlite.exec("ROLLBACK"); throw e; }
   }
 };
-const env = { DB, YANDEX_CLIENT_ID: "test-client", YANDEX_CLIENT_SECRET: "test-secret" };
-const api = "https://star-catcher-api.santacinema.workers.dev";
+const api = "https://sandbox-api.test.invalid";
 const origin = "https://santacinema.github.io";
+const env = { DB, APP_RETURN_URL: origin + "/star-catcher/", YANDEX_REDIRECT_URI: api + "/auth/yandex/callback", YANDEX_CLIENT_ID: "test-client", YANDEX_CLIENT_SECRET: "test-secret" };
 const req = (path, options = {}) => new Request(api + path, { ...options, headers: { Origin: origin, ...(options.headers || {}) } });
 const originalFetch = globalThis.fetch;
 let mode = "ok";
