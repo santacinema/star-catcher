@@ -12,7 +12,7 @@ function json(data, status = 200, origin = APP_ORIGIN) {
     headers: {
       "Content-Type": "application/json; charset=utf-8",
       "Access-Control-Allow-Origin": origin,
-      "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
+      "Access-Control-Allow-Methods": "GET, POST, PUT, OPTIONS",
       "Access-Control-Allow-Headers": "Content-Type, Authorization",
       "Vary": "Origin",
       "Cache-Control": "no-store"
@@ -341,6 +341,91 @@ function bearerToken(request) {
   return token;
 }
 
+async function authenticatedSession(request, env) {
+  const token = bearerToken(request);
+  if (!token) return null;
+  const tokenHash = await sha256(token);
+  const now = Math.floor(Date.now() / 1000);
+  return await env.DB.prepare(
+    "SELECT users.id FROM sessions JOIN users ON users.id = sessions.user_id WHERE sessions.token_hash = ? AND sessions.expires_at > ? AND sessions.revoked_at IS NULL"
+  ).bind(tokenHash, now).first();
+}
+
+function validateSaveValue(value, depth = 0, budget = { nodes: 0 }) {
+  if (++budget.nodes > 12000 || depth > 12) return false;
+  if (value === null || typeof value === "boolean") return true;
+  if (typeof value === "number") return Number.isFinite(value) && Math.abs(value) <= Number.MAX_SAFE_INTEGER;
+  if (typeof value === "string") return value.length <= 4096;
+  if (Array.isArray(value)) {
+    if (value.length > 2000) return false;
+    return value.every(item => validateSaveValue(item, depth + 1, budget));
+  }
+  if (!value || typeof value !== "object" || Object.getPrototypeOf(value) !== Object.prototype) return false;
+  const entries = Object.entries(value);
+  if (entries.length > 256) return false;
+  for (const [key, child] of entries) {
+    if (!key || key.length > 80 || key === "__proto__" || key === "prototype" || key === "constructor") return false;
+    if (!validateSaveValue(child, depth + 1, budget)) return false;
+  }
+  return true;
+}
+
+async function getCloudSave(request, env) {
+  if (request.headers.get("Origin") !== APP_ORIGIN) return json({ error: "Origin not allowed" }, 403);
+  const limited = await checkRateLimit(request, env, "cloud_save_read", 120, 600);
+  if (limited) return limited;
+  const user = await authenticatedSession(request, env);
+  if (!user?.id) return json({ error: "Unauthorized" }, 401);
+  const row = await env.DB.prepare(
+    "SELECT save_json, version, updated_at FROM player_saves WHERE user_id = ?"
+  ).bind(user.id).first();
+  if (!row) return json({ ok: true, save: null, version: 0, updatedAt: null });
+  let save;
+  try { save = JSON.parse(row.save_json); } catch { return json({ error: "Stored save is invalid" }, 500); }
+  return json({ ok: true, save, version: row.version, updatedAt: row.updated_at });
+}
+
+async function putCloudSave(request, env) {
+  if (request.headers.get("Origin") !== APP_ORIGIN) return json({ error: "Origin not allowed" }, 403);
+  const limited = await checkRateLimit(request, env, "cloud_save_write", 60, 600);
+  if (limited) return limited;
+  const user = await authenticatedSession(request, env);
+  if (!user?.id) return json({ error: "Unauthorized" }, 401);
+  const parsed = await readJsonBodyLimited(request, 65536);
+  if (!parsed.ok) return json({ error: parsed.error }, parsed.status);
+  const body = parsed.value;
+  if (!body || typeof body !== "object" || Array.isArray(body) ||
+      Object.keys(body).some(key => !["schemaVersion", "baseVersion", "clientSaveId", "save"].includes(key)) ||
+      body.schemaVersion !== 1 ||
+      !Number.isSafeInteger(body.baseVersion) || body.baseVersion < 0 ||
+      typeof body.clientSaveId !== "string" || !/^[A-Za-z0-9._:-]{1,64}$/.test(body.clientSaveId) ||
+      !body.save || typeof body.save !== "object" || Array.isArray(body.save) ||
+      !validateSaveValue(body.save)) {
+    return json({ error: "Invalid save envelope" }, 400);
+  }
+  const serialized = JSON.stringify(body.save);
+  if (new TextEncoder().encode(serialized).byteLength > 60000) {
+    return json({ error: "Save payload too large" }, 413);
+  }
+  const row = await env.DB.prepare(
+    `INSERT INTO player_saves (user_id, save_json, version)
+     VALUES (?, ?, 1)
+     ON CONFLICT(user_id) DO UPDATE SET
+       save_json = excluded.save_json,
+       version = player_saves.version + 1,
+       updated_at = CURRENT_TIMESTAMP
+     WHERE player_saves.version = ?
+     RETURNING version, updated_at`
+  ).bind(user.id, serialized, body.baseVersion).first();
+  if (!row) {
+    const current = await env.DB.prepare(
+      "SELECT version, updated_at FROM player_saves WHERE user_id = ?"
+    ).bind(user.id).first();
+    return json({ error: "Save version conflict", code: "SAVE_VERSION_CONFLICT", version: current?.version ?? 0, updatedAt: current?.updated_at ?? null }, 409);
+  }
+  return json({ ok: true, version: row.version, updatedAt: row.updated_at, clientSaveId: body.clientSaveId });
+}
+
 async function getCurrentUser(request, env) {
   const token = bearerToken(request);
   if (!token) return json({ error: "Unauthorized" }, 401);
@@ -431,7 +516,7 @@ export default {
         if (limited) return limited;
         return await exchangeLoginTicket(request, env);
       }
-      if (request.method === "GET" && url.pathname === "/api/me") {
+      if (request.method === "GET" && url.pathname === "/api/save") return await getCloudSave(request, env);\n      if (request.method === "PUT" && url.pathname === "/api/save") return await putCloudSave(request, env);\n      if (request.method === "GET" && url.pathname === "/api/me") {
         return await getCurrentUser(request, env);
       }
       if (request.method === "POST" && url.pathname === "/api/logout") {
