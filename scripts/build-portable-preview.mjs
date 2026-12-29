@@ -7,7 +7,28 @@ const game=read('game.js');
 const keys=[...new Set([...game.matchAll(/localStorage\.(?:getItem|setItem|removeItem)\('([^']+)'/g)].map(m=>m[1]))];
 if(keys.length!==11 || keys.some(k=>!k.startsWith('star-catcher-'))) throw Error('Review storage inventory before building');
 // All game storage references use the same local-only namespace, including the migration marker.
-const namespaced=game.replace(/\blocalStorage\b/g,'previewStorage');
+let namespaced=game.replace(/\blocalStorage\b/g,'previewStorage');
+// Add test-only access after ordinary save loading, without changing production game.js.
+function insertBeforeOnce(source,anchor,addition){
+ if(source.split(anchor).length!==2)throw Error('Preview hook changed: '+anchor);
+ return source.replace(anchor,()=>addition+'\n'+anchor);
+}
+namespaced=insertBeforeOnce(namespaced,"const menuScreen=document.querySelector('#menuScreen')",String.raw`
+// PREVIEW_FLEET_START
+ownedSkins=skinDefs.filter(ship=>ship.currency!=='premium').map(ship=>ship.id);
+function refillPreviewWallet(){
+ credits=Math.max(1000,Number.isFinite(credits)?credits:0);
+ crystalBalance=Math.max(2000,Number.isFinite(crystalBalance)?crystalBalance:0);
+ saveShop();updateWalletUI();
+}
+// PREVIEW_FLEET_END
+`);
+namespaced=insertBeforeOnce(namespaced,"\nupdateWalletUI();\nsyncGraphicsSettings();",String.raw`
+document.querySelector('#portableWallet').addEventListener('click',()=>{
+ refillPreviewWallet();
+ document.querySelector('#portableWalletStatus').textContent='Тестовый баланс пополнен. Все корабли доступны в ангаре.';
+});
+`);
 const sync=read('src/cloud-save/safe-sync.mjs').replace(/\bexport /g,'');
 const storage=`const previewStorage=Object.freeze({getItem:key=>localStorage.getItem(${JSON.stringify(prefix)}+key),setItem:(key,value)=>localStorage.setItem(${JSON.stringify(prefix)}+key,value),removeItem:key=>localStorage.removeItem(${JSON.stringify(prefix)}+key)});`;
 const boot=`${storage}\n${sync}\n`+String.raw`
@@ -32,7 +53,7 @@ const control=String.raw`
  panel.querySelector('#portableExport').onclick=()=>{try{field.value=JSON.stringify(readSafeLocal(previewStorage));field.focus();field.select();status.textContent='Скопируйте код на другое устройство. Только карта, рекорд и графика.';}catch{status.textContent='Не удалось прочитать тестовое сохранение.';}};
  panel.querySelector('#portableImport').onclick=()=>{try{if(field.value.length>4000)throw Error('too large');const save=validateSafeSave(JSON.parse(field.value));if(!window.confirm('Заменить карту, рекорд и настройки графики в этой тестовой копии?'))return;previewStorage.setItem('pending-restore',JSON.stringify(save));location.reload();}catch{status.textContent='Неверный код или хранилище недоступно. Прогресс не изменён.';}};
 })();`;
-const panel=`<details id="portableSave" style="margin:8px 0;padding:8px;border:1px solid #53d9ff55;border-radius:10px;text-align:left;font-size:13px;background:#102338"><summary style="cursor:pointer;color:#9be9ff">ТЕСТОВАЯ КОПИЯ · перенос прогресса</summary><p>Автономно, без входа и платежей. Титан открыт для теста. Прогресс не связан с основной игрой.</p><textarea aria-label="Код переноса прогресса" rows="3" style="width:100%;box-sizing:border-box;font:inherit;color:#fff;background:#071423;border:1px solid #527f98"></textarea><div style="display:flex;flex-wrap:wrap;gap:6px"><button type="button" class="secondary" id="portableExport">Получить код</button><button type="button" class="secondary" id="portableImport">Восстановить код</button></div><p role="status" aria-live="polite"></p></details>`;
+const panel=`<details id="portableSave" style="margin:8px 0;padding:8px;border:1px solid #53d9ff55;border-radius:10px;text-align:left;font-size:13px;background:#102338"><summary style="cursor:pointer;color:#9be9ff">ТЕСТ · все корабли открыты</summary><p>Автономно, без входа и платежей. Все 9 кораблей доступны в ангаре. Прогресс не связан с основной игрой.</p><button type="button" class="secondary" id="portableWallet">Пополнить тестовый баланс · 1000 ⭐ / 2000 💎</button><p id="portableWalletStatus" aria-live="polite"></p><p>Ручной перенос карты, рекорда и графики:</p><textarea aria-label="Код переноса прогресса" rows="3" style="width:100%;box-sizing:border-box;font:inherit;color:#fff;background:#071423;border:1px solid #527f98"></textarea><div style="display:flex;flex-wrap:wrap;gap:6px"><button type="button" class="secondary" id="portableExport">Получить код</button><button type="button" class="secondary" id="portableImport">Восстановить код</button></div><p role="status" aria-live="polite"></p></details>`;
 const script=s=>'<script>'+s.replace(/<\/script/gi,'<\\/script')+'</script>';
 let html=read('index.html').replace('<title>Ловец звёзд</title>','<title>Ловец звёзд — автономный тест</title>')
  .replace('<link rel="icon" href="favicon.svg" type="image/svg+xml">','<link rel="icon" href="data:image/svg+xml;base64,'+Buffer.from(read('favicon.svg')).toString('base64')+'">')
