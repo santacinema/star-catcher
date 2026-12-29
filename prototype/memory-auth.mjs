@@ -33,6 +33,6 @@ export function createMemoryAuth({fetchImpl = globalThis.fetch, now = Date.now} 
     if (response.status === 401 && current === generation) clear();
     return response;
   }
-  async function logout() { try { if (active()) await request("/api/logout", {method:"POST"}); } finally { clear(); } }
+  async function logout() { const pending = active() ? request("/api/logout", {method:"POST"}) : null; clear(); if (pending) await pending; }
   return Object.freeze({exchangeFromLocation, request, logout, clear, active});
 }
