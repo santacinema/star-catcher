@@ -87,7 +87,7 @@ try {
   assert.equal(response.status, 200);
   assert.equal((await response.json()).version, 2);
 
-  response = await put(tokenA, 1, safeSave(99, 9999));
+  response = await put(tokenA, 1, safeSave(8, 9999));
   assert.equal(response.status, 409, "stale writes conflict");
   const conflict = await response.json();
   assert.equal(conflict.code, "SAVE_VERSION_CONFLICT");
