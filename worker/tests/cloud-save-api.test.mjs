@@ -92,8 +92,8 @@ try {
   response = await call("/api/save", tokenA);
   assert.equal((await response.json()).save.progress.level, 5, "account B cannot overwrite account A");
 
-  response = await put(tokenA, 2, { __proto__: { polluted: true } });
-  assert.equal(response.status, 400, "invalid save envelope rejected");
+  response = await call("/api/save", tokenA, { method: "PUT", headers: { "Content-Type": "application/json" }, body: '{"schemaVersion":1,"baseVersion":2,"clientSaveId":"x","save":{"__proto__":{"polluted":true}}}' });
+  assert.equal(response.status, 400, "prototype-pollution key rejected");
   response = await put(tokenA, 2, ["not", "an", "object"]);
   assert.equal(response.status, 400, "array save rejected");
   response = await call("/api/save", tokenA, { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ schemaVersion: 1, baseVersion: 2, clientSaveId: "x", save: { ok: true }, extra: true }) });
