@@ -370,6 +370,27 @@ function validateSaveValue(value, depth = 0, budget = { nodes: 0 }) {
   return true;
 }
 
+function validateCloudSaveV1(save) {
+  // Until a server-authoritative economy/entitlement ledger exists, cloud v1
+  // deliberately accepts only non-economic state. Client wallets, purchases,
+  // owned skins, upgrades, and reward counters are not trusted inputs.
+  const exactKeys = (value, allowed) => value && typeof value === "object" &&
+    !Array.isArray(value) && Object.keys(value).every(key => allowed.includes(key));
+  if (!exactKeys(save, ["schemaVersion", "progress", "settings", "statistics"]) ||
+      save.schemaVersion !== 1) return false;
+  if (!exactKeys(save.progress, ["galaxy"]) ||
+      !exactKeys(save.progress.galaxy, ["completed", "selectedWorldId"])) return false;
+  const galaxy = save.progress.galaxy;
+  const worlds = ["first-flight", "amethyst-depth", "fire-frontier", "ice-abyss", "universe-heart", "comet-belt"];
+  if (!Number.isSafeInteger(galaxy.completed) || galaxy.completed < 0 || galaxy.completed > 8 ||
+      !(galaxy.selectedWorldId === null || worlds.includes(galaxy.selectedWorldId))) return false;
+  if (!exactKeys(save.settings, ["graphicsQuality"]) ||
+      !["auto", "high", "balanced", "low"].includes(save.settings.graphicsQuality)) return false;
+  if (!exactKeys(save.statistics, ["bestScore"]) ||
+      !Number.isSafeInteger(save.statistics.bestScore) || save.statistics.bestScore < 0) return false;
+  return true;
+}
+
 async function getCloudSave(request, env) {
   if (request.headers.get("Origin") !== APP_ORIGIN) return json({ error: "Origin not allowed" }, 403);
   const limited = await checkRateLimit(request, env, "cloud_save_read", 120, 600);
@@ -400,7 +421,7 @@ async function putCloudSave(request, env) {
       !Number.isSafeInteger(body.baseVersion) || body.baseVersion < 0 ||
       typeof body.clientSaveId !== "string" || !/^[A-Za-z0-9._:-]{1,64}$/.test(body.clientSaveId) ||
       !body.save || typeof body.save !== "object" || Array.isArray(body.save) ||
-      !validateSaveValue(body.save)) {
+      !validateSaveValue(body.save) || !validateCloudSaveV1(body.save)) {
     return json({ error: "Invalid save envelope" }, 400);
   }
   const serialized = JSON.stringify(body.save);
