@@ -4,13 +4,14 @@ import { readFileSync } from "node:fs";
 import vm from "node:vm";
 
 const html = readFileSync(new URL("../../index.html", import.meta.url), "utf8");
-function loadHelper(name) {
-  const match = html.match(new RegExp("function " + name + "\\([^\\n]*\\}"));
-  assert.ok(match, name + " helper must exist in index.html");
-  return vm.runInNewContext("(" + match[0] + ")");
+function loadHelper(name, nextName) {
+  const start = html.indexOf("function " + name);
+  const end = html.indexOf("function " + nextName, start);
+  assert.ok(start >= 0 && end > start, name + " helper must exist in index.html");
+  return vm.runInNewContext("(" + html.slice(start, end).trim() + ")");
 }
-const escapeHTML = loadHelper("escapeHTML");
-const safeCssColor = loadHelper("safeCssColor");
+const escapeHTML = loadHelper("escapeHTML", "safeCssColor");
+const safeCssColor = loadHelper("safeCssColor", "renderAchievements");
 
 test("HTML text and attribute metacharacters are escaped", () => {
   assert.equal(escapeHTML("<img src=x onerror=alert(1)>"), "&lt;img src=x onerror=alert(1)&gt;");
