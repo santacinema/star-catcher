@@ -21,3 +21,16 @@ test("logout race cannot restore token",async()=>{
  await assert.rejects(pending,/superseded/); assert.equal(auth.active(),false);
 });
 test("external path rejected",async()=>{const auth=createMemoryAuth(); await assert.rejects(auth.request("https://evil.example"),/Invalid API path/);});
+
+test("logout clears immediately and late response cannot clear a newer login",async()=>{
+ let time=1000, pendingLogout; const win=browser();
+ const auth=createMemoryAuth({now:()=>time,fetchImpl:async(url)=>{
+  if(url.endsWith("/api/logout")) return new Promise(r=>pendingLogout=r);
+  return Response.json({accessToken:token,tokenType:"Bearer",expiresAt:100});
+ }});
+ await auth.exchangeFromLocation(win);
+ const pending=auth.logout(); assert.equal(auth.active(),false);
+ await auth.exchangeFromLocation(browser()); assert.equal(auth.active(),true);
+ pendingLogout(Response.json({ok:true})); await pending;
+ assert.equal(auth.active(),true);
+});
