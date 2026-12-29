@@ -28,4 +28,4 @@ jobs:
           node --check game.js
           node --check --input-type=module < worker/worker-auth-no-domain-candidate.js
       - name: Run worker and client regression tests
-        run: node --test worker/tests/*.test.mjs
+        run: node --test worker/tests/*.test.mjs src/cloud-save/tests/*.test.mjs
