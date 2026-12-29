@@ -28,7 +28,7 @@ test("orders snapshot server catalog values and enforce account idempotency", ()
   const database = db();
   const insert = database.prepare("INSERT INTO payment_orders(order_id,user_id,sku,entitlement_id,amount_minor,currency,idempotency_key) SELECT ?, ?, sku, entitlement_id, amount_minor, currency, ? FROM payment_products WHERE sku=?");
   insert.run("order-1","player-1","key-1","astral_titan");
-  assert.deepEqual(database.prepare("SELECT amount_minor,currency,status FROM payment_orders WHERE order_id='order-1'").get(), {amount_minor:49900,currency:"RUB",status:"pending"});
+  assert.deepEqual({ ...database.prepare("SELECT amount_minor,currency,status FROM payment_orders WHERE order_id='order-1'").get() }, {amount_minor:49900,currency:"RUB",status:"pending"});
   assert.throws(() => insert.run("order-2","player-1","key-1","astral_titan")); database.close();
 });
 test("foreign keys prevent orders for unknown users or products", () => {
