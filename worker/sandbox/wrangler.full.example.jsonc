@@ -1,0 +1,14 @@
+{
+  "name": "star-catcher-sandbox-api",
+  "main": "./entry.mjs",
+  "compatibility_date": "2026-12-29",
+  "workers_dev": true,
+  "vars": { "SANDBOX_ENABLED": "true" },
+  "d1_databases": [
+    {
+      "binding": "SANDBOX_DB",
+      "database_name": "star-catcher-sandbox-db",
+      "database_id": "REPLACE_WITH_SANDBOX_D1_UUID"
+    }
+  ]
+}
