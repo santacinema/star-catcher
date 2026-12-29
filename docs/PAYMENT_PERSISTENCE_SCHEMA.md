@@ -1,33 +1,29 @@
-# Payment persistence schema — candidate milestone
+# Payment persistence and sandbox fulfillment — candidate milestone
 
 Date: 2026-12-29
 Branch: feature/universal-accounts-foundation
 
 ## Scope
 
-Added candidate migration worker/migrations/0004_payment_sandbox.sql and SQLite tests worker/tests/payment-schema.test.mjs. These files are branch-only. The migration is exercised against a fresh in-memory SQLite database with a minimal users fixture. It is not applied to any D1 database and is not wired into the live Worker.
+The candidate D1 schema in `worker/migrations/0004_payment_sandbox.sql` is paired with an isolated D1-compatible repository helper in `worker/payments/payment-repository.mjs`. Its only operation, `fulfillSandboxPayment`, is intended for explicitly enabled test harnesses and is not imported by the live Worker.
 
-## Tables
+## Atomic sandbox fulfillment
 
-- payment_products: server-owned SKU, entitlement ID, integer minor-unit RUB price, and inactive-by-default switch. The 49900 value is illustrative test pricing.
-- payment_orders: account-bound pending order with immutable price/currency snapshot, unique per-user idempotency key, provider reference, and lifecycle timestamps.
-- payment_events: unique provider event ID to prevent replay/duplicate fulfillment.
-- player_entitlements: account-bound ownership linked to a unique source order.
+The helper accepts only order ID, unique event ID, and a SHA-256-shaped payload hash. It does not accept a user ID, SKU, entitlement, price, currency, provider, or payment status from the caller. In one D1 `batch()` it:
+1. Inserts a unique `sandbox/payment_succeeded` event only for a pending sandbox order.
+2. Conditionally marks that order paid.
+3. Grants the entitlement from the server-owned order snapshot.
 
-Foreign keys, unique constraints, state checks, positive price checks, and RUB-only catalog currency are enforced by SQLite.
+D1 batch atomicity means a constraint failure rolls back all three statements. The helper checks affected-row counts and rejects missing, non-pending, or already-processed orders. Replaying the same event for the same order returns a duplicate result without a second grant; reusing the event ID for another order is rejected.
 
-## Deliberate non-goals
+## Verification
 
-This schema does not yet implement a repository, Worker HTTP endpoints, a fake webhook verifier, refunds/chargebacks workflow, transaction orchestration, product activation, or game UI. The test-only in-memory PurchaseSandbox is not connected to this schema. No client can grant an entitlement through this migration alone.
+`worker/tests/payment-repository.test.mjs` exercises the helper with a SQLite-backed D1 test adapter and covers successful fulfillment, event replay, cross-order event reuse, missing/cancelled/real-provider orders, already-paid orders, and rollback when entitlement insertion fails.
 
-Before implementing a sandbox repository, define one atomic transaction that verifies the order is pending; inserts a unique sandbox event; updates the order to paid; inserts the entitlement; and rolls back all operations if any step fails. A real provider integration must verify the provider signature and independently validate merchant/order/amount/currency/status before the same fulfillment transaction. Never trust a browser redirect as payment proof.
+## Critical boundaries
 
-The live Worker must later expose entitlements only after server-side session authentication. Do not put premium ownership back into client-writable cloud-save fields.
-
-## Safety boundary
-
-- No production D1 migration.
-- No Worker deployment.
-- No main or published-game changes.
-- No real payments or payment credentials.
-- No tax-status or registration changes.
+- This is a sandbox-only candidate, not a real provider integration.
+- A real Robokassa/CloudPayments webhook must be independently authenticated: verify signature, merchant, order, amount, currency, and provider status before entering a provider-specific fulfillment path. Browser redirects are never proof of payment.
+- Product activation and order creation endpoints are not implemented here.
+- The helper is not wired to Worker routes or game UI.
+- No production D1 migration, Worker deployment, main-branch change, real payment, credential, or tax-status change was made.
