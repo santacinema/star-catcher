@@ -148,3 +148,17 @@ Reviewed directly against `game.js` on this branch. The current client has exact
 ### Next implementation checkpoint
 
 Before connecting the client, add a pure serializer/deserializer with round-trip tests for all portable fields, explicit tests for missing/corrupt/legacy values, and a fixture proving the local-only migration marker is untouched. Then add an explicit user-confirmed first-import/conflict flow. Do not auto-upload on login, silently replace either copy, or deploy/apply a production migration as part of this checkpoint.
+
+
+## Runtime catalog reconciliation — 2026-12-29
+
+The game catalog and persistence code were re-read from `feature/universal-accounts-foundation` before client integration:
+
+- `world-catalog.js` currently defines 6 world IDs: `first-flight`, `amethyst-depth`, `fire-frontier`, `ice-abyss`, `universe-heart`, `comet-belt`.
+- It currently defines 8 ordered levels; the cloud mapper's `maxLevels` must therefore be 8 for this build.
+- `game.js` defines 6 achievement IDs: `first`, `crystals`, `gold`, `clean`, `combo`, `winner`.
+- The 8 ordinary in-game skins are `mint`, `gold`, `nebula`, `pulse`, `phantom`, `supernova`, `shadowGhost`, and `starGuardian`.
+- `astralTitan` is marked premium in the game catalog and is intentionally excluded from ordinary client-owned skin data. Any real-money entitlement must be verified and represented by a separate server-authoritative entitlement flow; a client save must never grant it.
+- Legacy game initialization synthesizes 10 remaining runs for each owned engine/collector/scanner module when the store-runs key is absent. The serializer now mirrors that exact fallback instead of silently turning those uses into zero.
+
+These IDs and compatibility rules are reflected in the schema test fixtures. This is still a pure mapper/test milestone: no game UI integration, OAuth flow change, Worker deployment, D1 migration, or production data write has been performed. Before connecting the browser client, the server must validate allowed save fields and protect currency/entitlements against client-forged values.
