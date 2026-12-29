@@ -57,10 +57,12 @@ test("fulfillment atomically marks order paid and grants entitlement", async () 
   db.sqlite.close();
 });
 
-test("same event replay is idempotent and does not duplicate entitlement", async () => {
+test("same event replay is idempotent only when every immutable event field matches", async () => {
   const db = makeDb();
   await fulfillSandboxPayment(db, event());
   assert.deepEqual(await fulfillSandboxPayment(db, event()), { status: "duplicate", orderId: "order-1" });
+  await assert.rejects(() => fulfillSandboxPayment(db, event({ payloadHash: "b".repeat(64) })), /different content/);
+  await assert.rejects(() => fulfillSandboxPayment(db, event({ orderId: "order-2" })), /different content/);
   assert.equal(db.sqlite.prepare("SELECT COUNT(*) AS n FROM payment_events").get().n, 1);
   assert.equal(db.sqlite.prepare("SELECT COUNT(*) AS n FROM player_entitlements").get().n, 1);
   db.sqlite.close();
@@ -71,7 +73,7 @@ test("event id cannot be replayed for another order", async () => {
   db.sqlite.prepare(`INSERT INTO payment_orders(order_id,user_id,sku,entitlement_id,amount_minor,currency,idempotency_key,provider)
     VALUES ('order-2','player-1','astral_titan','astralTitan',49900,'RUB','idem-2','sandbox')`).run();
   await fulfillSandboxPayment(db, event());
-  await assert.rejects(() => fulfillSandboxPayment(db, event({ orderId: "order-2" })), /already used/);
+  await assert.rejects(() => fulfillSandboxPayment(db, event({ orderId: "order-2" })), /different content/);
   db.sqlite.close();
 });
 
