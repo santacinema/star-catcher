@@ -204,8 +204,8 @@ async function yandexCallback(request, env) {
   // Consume the state even when the provider denies consent; it must never be reusable.
   const validState = await consumeYandexState(request, env, state);
   if (!validState) return appRedirectWithError(env, "invalid_or_expired_state", clearStateCookie);
-  if (url.searchParams.has("error")) return appRedirectWithError("provider_denied", clearStateCookie);
-  if (!code || code.length > 4096) return appRedirectWithError("missing_code", clearStateCookie);
+  if (url.searchParams.has("error")) return appRedirectWithError(env, "provider_denied", clearStateCookie);
+  if (!code || code.length > 4096) return appRedirectWithError(env, "missing_code", clearStateCookie);
 
   const tokenBody = new URLSearchParams({
     grant_type: "authorization_code",
@@ -224,18 +224,18 @@ async function yandexCallback(request, env) {
       signal: AbortSignal.timeout(8000)
     });
   } catch {
-    return appRedirectWithError("token_exchange_unavailable", clearStateCookie);
+    return appRedirectWithError(env, "token_exchange_unavailable", clearStateCookie);
   }
-  if (!tokenResponse.ok) return appRedirectWithError("token_exchange_failed", clearStateCookie);
+  if (!tokenResponse.ok) return appRedirectWithError(env, "token_exchange_failed", clearStateCookie);
 
   let tokenData;
   try {
     tokenData = await tokenResponse.json();
   } catch {
-    return appRedirectWithError("token_exchange_invalid_response", clearStateCookie);
+    return appRedirectWithError(env, "token_exchange_invalid_response", clearStateCookie);
   }
   if (typeof tokenData.access_token !== "string" || !tokenData.access_token) {
-    return appRedirectWithError("missing_access_token", clearStateCookie);
+    return appRedirectWithError(env, "missing_access_token", clearStateCookie);
   }
 
   let profileResponse;
@@ -245,18 +245,18 @@ async function yandexCallback(request, env) {
       signal: AbortSignal.timeout(8000)
     });
   } catch {
-    return appRedirectWithError("profile_lookup_unavailable", clearStateCookie);
+    return appRedirectWithError(env, "profile_lookup_unavailable", clearStateCookie);
   }
-  if (!profileResponse.ok) return appRedirectWithError("profile_lookup_failed", clearStateCookie);
+  if (!profileResponse.ok) return appRedirectWithError(env, "profile_lookup_failed", clearStateCookie);
 
   let profile;
   try {
     profile = await profileResponse.json();
   } catch {
-    return appRedirectWithError("profile_lookup_invalid_response", clearStateCookie);
+    return appRedirectWithError(env, "profile_lookup_invalid_response", clearStateCookie);
   }
   if (profile.id === undefined || profile.id === null || String(profile.id).length === 0 || String(profile.id).length > 256) {
-    return appRedirectWithError("invalid_profile", clearStateCookie);
+    return appRedirectWithError(env, "invalid_profile", clearStateCookie);
   }
 
   const email = profile.default_email ||
@@ -554,7 +554,7 @@ export default {
         const stateValues = url.searchParams.getAll("state");
         const codeValues = url.searchParams.getAll("code");
         if (stateValues.length !== 1 || codeValues.length > 1) {
-          return appRedirectWithError("malformed_callback", cookie("sc_yandex_state_invalid", "", 0, "/auth/yandex/callback"));
+          return appRedirectWithError(env, "malformed_callback", cookie("sc_yandex_state_invalid", "", 0, "/auth/yandex/callback"));
         }
         return await yandexCallback(request, env);
       }
