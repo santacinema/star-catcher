@@ -117,3 +117,34 @@ Important remaining gates:
 - The candidate Worker has not been deployed. Do not call these endpoints on the live service; production still does not expose them.
 - Automated tests use an isolated in-memory SQLite fixture. They do not prove deployed Cloudflare D1 behavior or real OAuth-provider integration.
 - Preserve the local-only game flow until client synchronization and browser tests are complete.
+
+## Exact localStorage key inventory and proposed mapping — 2026-12-29
+
+Reviewed directly against `game.js` on this branch. The current client has exactly these 11 distinct game-storage keys:
+
+| Existing key | Current stored shape | Proposed cloud field | Treatment |
+|---|---|---|---|
+| `star-catcher-galaxy-v1` | Object: `completed` and `selectedWorldId` | `progress.galaxy` | Validate completed-world identifiers against the game's world catalogue; selected world is a valid catalogue ID. |
+| `star-catcher-achievements-v1` | Object: `unlocked[]`, `crystals`, `gold` | `achievements` plus legacy reconciliation | Validate unlocked IDs against achievement definitions. Its `crystals` value is legacy input only; canonical crystal balance is the separate crystals key. |
+| `star-catcher-best` | Non-negative numeric best score | `statistics.bestScore` | Parse as a finite, non-negative safe integer; preserve local numeric-string representation when writing back. |
+| `star-catcher-credits-v1` | Non-negative numeric wallet balance | `currency.credits` | Keep separate from crystals until the game explicitly defines a conversion or unification rule. Never infer a conversion. |
+| `star-catcher-crystals-v1` | Non-negative numeric crystal balance | `currency.crystals` | Canonical crystal balance used by the current wallet code. |
+| `star-catcher-crystals-migrated-v1` | Migration marker string `"1"` | Local-only migration metadata | Do not sync as player progress; preserve unchanged on the device so the one-time local migration is not replayed. |
+| `star-catcher-shop-v1` | Object: `owned[]`, `selected` | `ships.ownedSkins`, `ships.selectedSkin` | Validate all IDs against `skinDefs`; always retain the default `mint` skin as the client currently does. |
+| `star-catcher-ship-upgrades-v1` | Object with `shadowGhost` and `starGuardian` integer tiers | `upgrades.ship` | Current tiers are clamped to 0–3. Do not invent tiers for other ships. |
+| `star-catcher-store-v1` | Object: shield, magnet, engine, collector, scanner, stabilizer, chronometer, navGuide | `upgrades.store` | Validate each known field using the current per-field bounds in `game.js`; reject unknown keys. |
+| `star-catcher-store-runs-v1` | Object: engine, collector, scanner remaining-use counts | `upgrades.storeRuns` | Validate integer counts 0–30. Preserve current first-load fallback behavior only as a documented migration rule. |
+| `star-catcher-graphics-v1` | String enum: auto, high, balanced, low | `settings.graphicsQuality` | Accept only the four existing enum values. |
+
+### Mapping decisions and unresolved semantics
+
+- The eleven-key count includes the one-time crystal migration marker. That marker is device migration bookkeeping, not portable gameplay state; it stays local and is intentionally excluded from the cloud payload.
+- The achievements object's embedded `crystals` field is a legacy source used by the one-time crystal migration. It must not overwrite `currency.crystals` after migration. During an explicit first import, reconcile it only when the canonical crystals key is absent, matching the existing client behavior.
+- Credits and crystals remain separate balances. Their business meaning and any future conversion are not established by the current code.
+- Galaxy completion IDs, selected world IDs, achievement IDs, and skin IDs must be checked against authoritative client/server allowlists derived from the game's definitions; do not accept arbitrary strings.
+- The current game file does not establish a general-purpose cloud schema for every future field. New persisted keys require a schema-versioned migration and tests before release.
+- The mapping is a review artifact only. It does not alter game code, localStorage, the API, migration state, production D1, Worker, Pages, or `main`.
+
+### Next implementation checkpoint
+
+Before connecting the client, add a pure serializer/deserializer with round-trip tests for all portable fields, explicit tests for missing/corrupt/legacy values, and a fixture proving the local-only migration marker is untouched. Then add an explicit user-confirmed first-import/conflict flow. Do not auto-upload on login, silently replace either copy, or deploy/apply a production migration as part of this checkpoint.
