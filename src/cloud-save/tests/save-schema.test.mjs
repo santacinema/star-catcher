@@ -3,16 +3,18 @@ import assert from "node:assert/strict";
 import { LOCAL_SAVE_KEYS, serializeLocalStorage, deserializeCloudSave } from "../save-schema.mjs";
 
 const options = {
-  worldIds: ["earth", "mars"],
-  skinIds: ["mint", "gold", "astralTitan"],
-  achievementIds: ["first", "winner", "gold"],
-  maxLevels: 50
+  // Exact IDs from world-catalog.js, game.js skinDefs, and game.js achievementDefs.
+  worldIds: ["first-flight", "amethyst-depth", "fire-frontier", "ice-abyss", "universe-heart", "comet-belt"],
+  // The premium Astral Titan is deliberately excluded: real-money entitlements must be server-verified separately.
+  skinIds: ["mint", "gold", "nebula", "pulse", "phantom", "supernova", "shadowGhost", "starGuardian"],
+  achievementIds: ["first", "crystals", "gold", "clean", "combo", "winner"],
+  maxLevels: 8
 };
 function storage(seed = {}) {
   return { getItem(key) { return Object.hasOwn(seed, key) ? seed[key] : null; } };
 }
 const seed = {
-  "star-catcher-galaxy-v1": JSON.stringify({ completed: 7, selectedWorldId: "mars" }),
+  "star-catcher-galaxy-v1": JSON.stringify({ completed: 7, selectedWorldId: "comet-belt" }),
   "star-catcher-achievements-v1": JSON.stringify({ unlocked: ["first", "winner"], crystals: 4, gold: 2 }),
   "star-catcher-best": "1250",
   "star-catcher-credits-v1": "91",
@@ -41,10 +43,24 @@ test("serializes portable state and excludes the device-only migration marker", 
   assert.equal(JSON.stringify(save).includes("crystals-migrated"), false);
 });
 
+test("matches the real game catalog and rejects premium ship ownership in ordinary saves", () => {
+  assert.equal(options.worldIds.length, 6);
+  assert.equal(options.maxLevels, 8);
+  const premium = { ...seed, "star-catcher-shop-v1": JSON.stringify({ owned: ["mint", "astralTitan"], selected: "mint" }) };
+  assert.throws(() => serializeLocalStorage(storage(premium), options), /recognized game ID/);
+});
+
 test("legacy crystals are used only when canonical crystal key is absent", () => {
   const legacy = { ...seed };
   delete legacy["star-catcher-crystals-v1"];
   assert.equal(serializeLocalStorage(storage(legacy), options).currency.crystals, 4);
+});
+
+test("reconstructs the game legacy 10-run default when store-runs key is absent", () => {
+  const legacy = { ...seed };
+  delete legacy["star-catcher-store-runs-v1"];
+  const save = serializeLocalStorage(storage(legacy), options);
+  assert.deepEqual(save.upgrades.storeRuns, { engine: 10, collector: 10, scanner: 10 });
 });
 
 test("round-trips all portable values without mutating input storage", () => {
