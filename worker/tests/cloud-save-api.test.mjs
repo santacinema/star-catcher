@@ -46,6 +46,12 @@ const call = (path, token, options = {}) => worker.fetch(new Request(api + path,
   ...options,
   headers: { Origin: origin, ...(token ? { Authorization: "Bearer " + token } : {}), ...(options.headers || {}) }
 }), { DB });
+const safeSave = (completed = 4, bestScore = 125) => ({
+  schemaVersion: 1,
+  progress: { galaxy: { completed, selectedWorldId: "first-flight" } },
+  settings: { graphicsQuality: "auto" },
+  statistics: { bestScore }
+});
 const put = (token, baseVersion, save, clientSaveId = "test-client-01") => call("/api/save", token, {
   method: "PUT", headers: { "Content-Type": "application/json" },
   body: JSON.stringify({ schemaVersion: 1, baseVersion, clientSaveId, save })
@@ -66,7 +72,7 @@ try {
   assert.equal(response.status, 200);
   assert.deepEqual(await response.json(), { ok: true, save: null, version: 0, updatedAt: null });
 
-  response = await put(tokenA, 0, { progress: { level: 4 }, stars: 125 });
+  response = await put(tokenA, 0, safeSave(4, 125));
   assert.equal(response.status, 200);
   const created = await response.json();
   assert.equal(created.version, 1);
@@ -75,13 +81,13 @@ try {
   assert.equal(response.status, 200);
   const loaded = await response.json();
   assert.equal(loaded.version, 1);
-  assert.deepEqual(loaded.save, { progress: { level: 4 }, stars: 125 });
+  assert.deepEqual(loaded.save, safeSave(4, 125));
 
-  response = await put(tokenA, 1, { progress: { level: 5 }, stars: 150 }, "client-02");
+  response = await put(tokenA, 1, safeSave(5, 150), "client-02");
   assert.equal(response.status, 200);
   assert.equal((await response.json()).version, 2);
 
-  response = await put(tokenA, 1, { progress: { level: 99 }, stars: 9999 });
+  response = await put(tokenA, 1, safeSave(99, 9999));
   assert.equal(response.status, 409, "stale writes conflict");
   const conflict = await response.json();
   assert.equal(conflict.code, "SAVE_VERSION_CONFLICT");
@@ -90,10 +96,10 @@ try {
   response = await call("/api/save", tokenB);
   assert.equal(response.status, 200);
   assert.deepEqual((await response.json()).save, null, "another account cannot read this account's save");
-  response = await put(tokenB, 0, { progress: { level: 1 }, stars: 0 });
+  response = await put(tokenB, 0, safeSave(1, 0));
   assert.equal(response.status, 200);
   response = await call("/api/save", tokenA);
-  assert.equal((await response.json()).save.progress.level, 5, "account B cannot overwrite account A");
+  assert.equal((await response.json()).save.progress.galaxy.completed, 5, "account B cannot overwrite account A");
 
   response = await call("/api/save", tokenA, { method: "PUT", headers: { "Content-Type": "application/json" }, body: '{"schemaVersion":1,"baseVersion":2,"clientSaveId":"x","save":{"__proto__":{"polluted":true}}}' });
   assert.equal(response.status, 400, "prototype-pollution key rejected");
@@ -101,6 +107,22 @@ try {
   assert.equal(response.status, 400, "array save rejected");
   response = await call("/api/save", tokenA, { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ schemaVersion: 1, baseVersion: 2, clientSaveId: "x", save: { ok: true }, extra: true }) });
   assert.equal(response.status, 400, "unknown envelope fields rejected");
+  response = await put(tokenA, 2, {
+    schemaVersion: 1,
+    progress: { galaxy: { completed: 5, selectedWorldId: "first-flight" } },
+    settings: { graphicsQuality: "auto" },
+    statistics: { bestScore: 100 },
+    currency: { credits: 999999, crystals: 999999 }
+  });
+  assert.equal(response.status, 400, "client-forged currency fields are rejected");
+  response = await put(tokenA, 2, {
+    schemaVersion: 1,
+    progress: { galaxy: { completed: 5, selectedWorldId: "first-flight" } },
+    settings: { graphicsQuality: "auto" },
+    statistics: { bestScore: 100 },
+    ships: { ownedSkins: ["mint", "astralTitan"], selectedSkin: "astralTitan" }
+  });
+  assert.equal(response.status, 400, "client-forged premium ownership is rejected");
   response = await put(tokenA, -1, { ok: true });
   assert.equal(response.status, 400, "negative base version rejected");
   response = await put(tokenA, 2, { value: "x".repeat(5000) });
@@ -113,8 +135,8 @@ try {
   assert.equal(response.status, 403, "wrong origin rejected");
 
   const concurrent = await Promise.all([
-    put(tokenA, 2, { winner: "first" }, "parallel-a"),
-    put(tokenA, 2, { winner: "second" }, "parallel-b")
+    put(tokenA, 2, safeSave(6, 200), "parallel-a"),
+    put(tokenA, 2, safeSave(7, 250), "parallel-b")
   ]);
   assert.equal(concurrent.filter(item => item.status === 200).length, 1, "exactly one concurrent writer wins");
   assert.equal(concurrent.filter(item => item.status === 409).length, 1, "the other concurrent writer gets conflict");
