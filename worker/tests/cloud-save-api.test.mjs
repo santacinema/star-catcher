@@ -55,7 +55,7 @@ try {
   let response = await worker.fetch(new Request(api + "/api/save", { method: "OPTIONS", headers: { Origin: origin, "Access-Control-Request-Method": "PUT", "Access-Control-Request-Headers": "authorization,content-type" } }), { DB });
   assert.equal(response.status, 204, "PUT preflight is accepted");
   assert.match(response.headers.get("Access-Control-Allow-Methods") || "", /PUT/);
-  let response = await call("/api/save", null);
+  response = await call("/api/save", null);
   assert.equal(response.status, 401, "anonymous read is denied");
   response = await call("/api/save", expiredToken);
   assert.equal(response.status, 401, "expired session is denied");
