@@ -68,7 +68,8 @@ export function serializeLocalStorage(storage, options = {}) {
   const shop = jsonObject(storage.getItem("star-catcher-shop-v1"), "shop");
   const shipUpgrades = jsonObject(storage.getItem("star-catcher-ship-upgrades-v1"), "ship upgrades");
   const store = jsonObject(storage.getItem("star-catcher-store-v1"), "store");
-  const runs = jsonObject(storage.getItem("star-catcher-store-runs-v1"), "store runs");
+  const runsRaw = storage.getItem("star-catcher-store-runs-v1");
+  const runs = jsonObject(runsRaw, "store runs");
 
   const unlocked = achievements.unlocked ?? [];
   if (!Array.isArray(unlocked) || unlocked.length > achievementIds.size) throw new TypeError("achievements.unlocked is invalid");
@@ -101,7 +102,13 @@ export function serializeLocalStorage(storage, options = {}) {
     upgrades: {
       ship: pickBounded(shipUpgrades, Object.fromEntries(SHIP_UPGRADE_KEYS.map(k => [k, 3])), "ship upgrades"),
       store: pickBounded(store, STORE_LIMITS, "store"),
-      storeRuns: pickBounded(runs, Object.fromEntries(RUN_KEYS.map(k => [k, 30])), "store runs")
+      storeRuns: pickBounded(
+        runsRaw == null || runsRaw === ""
+          ? Object.fromEntries(RUN_KEYS.map(k => [k, store[k] > 0 ? 10 : 0]))
+          : runs,
+        Object.fromEntries(RUN_KEYS.map(k => [k, 30])),
+        "store runs"
+      )
     },
     currency: {
       credits: creditsRaw == null || creditsRaw === "" ? 0 : integer(creditsRaw, "credits"),
