@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { DatabaseSync } from "node:sqlite";
 
-const workerPath = "D:\\ИИ GPT\\Создание игр\\Ловец звезд\\worker-auth-candidate-reviewed.js";
+const workerPath = new URL("../worker-auth-no-domain-candidate.js", import.meta.url);
 const source = readFileSync(workerPath, "utf8");
 const { default: worker } = await import("data:text/javascript;base64," + Buffer.from(source).toString("base64"));
 
@@ -87,7 +87,7 @@ try {
   assert.equal(res.status, 200);
   const session = await res.json();
 
-  res = await worker.fetch(request("/api/me", { headers: { Authorization: "Bearer " + session.token } }), env);
+  res = await worker.fetch(request("/api/me", { headers: { Authorization: "Bearer " + session.accessToken } }), env);
   assert.equal(res.status, 200);
 
   res = await worker.fetch(request("/api/logout", {
