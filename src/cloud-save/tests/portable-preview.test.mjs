@@ -3,10 +3,11 @@ import assert from 'node:assert/strict';
 import {readFileSync,mkdtempSync,rmSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
+import {fileURLToPath} from 'node:url';
 import {execFileSync} from 'node:child_process';
 import vm from 'node:vm';
 const dir=mkdtempSync(join(tmpdir(),'star-catcher-preview-'));
-let html;try{const file=join(dir,'preview.html');execFileSync(process.execPath,[new URL('../../../scripts/build-portable-preview.mjs',import.meta.url).pathname,file]);html=readFileSync(file,'utf8');}finally{rmSync(dir,{recursive:true,force:true});}
+let html;try{const file=join(dir,'preview.html');execFileSync(process.execPath,[fileURLToPath(new URL('../../../scripts/build-portable-preview.mjs',import.meta.url)),file]);html=readFileSync(file,'utf8');}finally{rmSync(dir,{recursive:true,force:true});}
 const scripts=[...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m=>m[1]);
 const prefix='portable-preview-v1:';
 const save={schemaVersion:1,progress:{galaxy:{completed:2,selectedWorldId:'first-flight'}},settings:{graphicsQuality:'balanced'},statistics:{bestScore:123}};
