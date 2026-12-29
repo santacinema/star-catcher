@@ -1,0 +1,45 @@
+import {readFileSync,writeFileSync} from 'node:fs';
+import {resolve} from 'node:path';
+const root=resolve(import.meta.dirname,'..');
+const read=name=>readFileSync(resolve(root,name),'utf8');
+const prefix='portable-preview-v1:';
+const game=read('game.js');
+const keys=[...new Set([...game.matchAll(/localStorage\.(?:getItem|setItem|removeItem)\('([^']+)'/g)].map(m=>m[1]))];
+if(keys.length!==11 || keys.some(k=>!k.startsWith('star-catcher-'))) throw Error('Review storage inventory before building');
+// All game storage references use the same local-only namespace, including the migration marker.
+const namespaced=game.replace(/\blocalStorage\b/g,'previewStorage');
+const sync=read('src/cloud-save/safe-sync.mjs').replace(/\bexport /g,'');
+const storage=`const previewStorage=Object.freeze({getItem:key=>localStorage.getItem(${JSON.stringify(prefix)}+key),setItem:(key,value)=>localStorage.setItem(${JSON.stringify(prefix)}+key,value),removeItem:key=>localStorage.removeItem(${JSON.stringify(prefix)}+key)});`;
+const boot=`${storage}\n${sync}\n`+String.raw`
+(function(){
+ try {
+  const pending=previewStorage.getItem('pending-restore');
+  if(!pending)return;
+  const plan=planSafeRestore(JSON.parse(pending));
+  const backup=Object.fromEntries(SYNC_KEYS.map(k=>[k,previewStorage.getItem(k)]));
+  previewStorage.setItem('restore-backup',JSON.stringify(backup));
+  try { for(const [k,v] of Object.entries(plan))previewStorage.setItem(k,v); }
+  catch(e){for(const [k,v] of Object.entries(backup)){if(v===null)previewStorage.removeItem(k);else previewStorage.setItem(k,v);}throw e;}
+  previewStorage.removeItem('pending-restore');
+  window.previewRestoreResult='Прогресс восстановлен. Валюта и корабли не изменены.';
+ }catch(e){try{previewStorage.removeItem('pending-restore')}catch{};window.previewRestoreResult='Восстановление не завершено. Проверьте сохранение.';}
+})();`;
+const control=String.raw`
+(function(){
+ const panel=document.querySelector('#portableSave');
+ const field=panel.querySelector('textarea');const status=panel.querySelector('[role=status]');
+ if(window.previewRestoreResult){panel.open=true;status.textContent=window.previewRestoreResult;}
+ panel.querySelector('#portableExport').onclick=()=>{try{field.value=JSON.stringify(readSafeLocal(previewStorage));field.focus();field.select();status.textContent='Скопируйте код на другое устройство. Только карта, рекорд и графика.';}catch{status.textContent='Не удалось прочитать тестовое сохранение.';}};
+ panel.querySelector('#portableImport').onclick=()=>{try{if(field.value.length>4000)throw Error('too large');const save=validateSafeSave(JSON.parse(field.value));if(!window.confirm('Заменить карту, рекорд и настройки графики в этой тестовой копии?'))return;previewStorage.setItem('pending-restore',JSON.stringify(save));location.reload();}catch{status.textContent='Неверный код или хранилище недоступно. Прогресс не изменён.';}};
+})();`;
+const panel=`<details id="portableSave" style="margin:8px 0;padding:8px;border:1px solid #53d9ff55;border-radius:10px;text-align:left;font-size:13px;background:#102338"><summary style="cursor:pointer;color:#9be9ff">ТЕСТОВАЯ КОПИЯ · перенос прогресса</summary><p>Автономно, без входа и платежей. Титан открыт для теста. Прогресс не связан с основной игрой.</p><textarea aria-label="Код переноса прогресса" rows="3" style="width:100%;box-sizing:border-box;font:inherit;color:#fff;background:#071423;border:1px solid #527f98"></textarea><div style="display:flex;flex-wrap:wrap;gap:6px"><button type="button" class="secondary" id="portableExport">Получить код</button><button type="button" class="secondary" id="portableImport">Восстановить код</button></div><p role="status" aria-live="polite"></p></details>`;
+const script=s=>'<script>'+s.replace(/<\/script/gi,'<\\/script')+'</script>';
+let html=read('index.html').replace('<title>Ловец звёзд</title>','<title>Ловец звёзд — автономный тест</title>')
+ .replace('<link rel="icon" href="favicon.svg" type="image/svg+xml">','<link rel="icon" href="data:image/svg+xml;base64,'+Buffer.from(read('favicon.svg')).toString('base64')+'">')
+ .replace('<link rel="stylesheet" href="styles.css">','<style>'+read('styles.css')+'</style>')
+ .replace('<p class="menu-footnote">',panel+'<p class="menu-footnote">')
+ .replace('<script src="world-catalog.js"></script>',()=>script(boot)+'\n'+script(read('world-catalog.js')))
+ .replace('<script src="progression.js"></script>',()=>script(read('progression.js')))
+ .replace('<script src="game.js"></script>',()=>script(namespaced)+'\n'+script(control));
+if(html.includes('<script src=')||html.includes('rel="stylesheet" href='))throw Error('External source remains');
+writeFileSync(resolve(process.argv[2]||'star-catcher-portable.html'),html);
