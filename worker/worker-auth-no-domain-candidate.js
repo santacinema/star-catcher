@@ -428,16 +428,21 @@ async function putCloudSave(request, env) {
   if (new TextEncoder().encode(serialized).byteLength > 60000) {
     return json({ error: "Save payload too large" }, 413);
   }
-  const row = await env.DB.prepare(
-    `INSERT INTO player_saves (user_id, save_json, version)
-     VALUES (?, ?, 1)
-     ON CONFLICT(user_id) DO UPDATE SET
-       save_json = excluded.save_json,
-       version = player_saves.version + 1,
-       updated_at = CURRENT_TIMESTAMP
-     WHERE player_saves.version = ?
-     RETURNING version, updated_at`
-  ).bind(user.id, serialized, body.baseVersion).first();
+  // Initial creation and versioned updates are distinct atomic operations.
+  // A stale nonzero version must not recreate a missing save.
+  const row = body.baseVersion === 0
+    ? await env.DB.prepare(
+        `INSERT INTO player_saves (user_id, save_json, version)
+         VALUES (?, ?, 1)
+         ON CONFLICT(user_id) DO NOTHING
+         RETURNING version, updated_at`
+      ).bind(user.id, serialized).first()
+    : await env.DB.prepare(
+        `UPDATE player_saves SET save_json = ?, version = version + 1,
+           updated_at = CURRENT_TIMESTAMP
+         WHERE user_id = ? AND version = ?
+         RETURNING version, updated_at`
+      ).bind(serialized, user.id, body.baseVersion).first();
   if (!row) {
     const current = await env.DB.prepare(
       "SELECT version, updated_at FROM player_saves WHERE user_id = ?"
@@ -556,3 +561,4 @@ export default {
     ctx.waitUntil(cleanupExpiredAuthData(env));
   }
 };
+
