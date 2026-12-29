@@ -162,3 +162,13 @@ The game catalog and persistence code were re-read from `feature/universal-accou
 - Legacy game initialization synthesizes 10 remaining runs for each owned engine/collector/scanner module when the store-runs key is absent. The serializer now mirrors that exact fallback instead of silently turning those uses into zero.
 
 These IDs and compatibility rules are reflected in the schema test fixtures. This is still a pure mapper/test milestone: no game UI integration, OAuth flow change, Worker deployment, D1 migration, or production data write has been performed. Before connecting the browser client, the server must validate allowed save fields and protect currency/entitlements against client-forged values.
+
+## Server trust boundary — 2026-12-29
+
+The Worker candidate now enforces a deliberately narrow version-1 allowlist: galaxy completion/selection, graphics quality, and best score only. It rejects all other top-level fields, including client-provided currency, achievements/reward counters, owned ships, upgrades, and any premium entitlement claim. World IDs, level range, graphics enum, and score type/range are checked server-side.
+
+This is an intentional compatibility boundary: the current browser mapper still produces the broader local snapshot, so it must **not** be connected to this endpoint unchanged. The client integration must explicitly project only the accepted non-economic fields until the server-authoritative economy exists. Do not silently drop wallet or purchase data during restore.
+
+Important security distinction: strict shape validation is not anti-cheat. Even accepted progress and score values can be modified by a hostile client; they are synchronized convenience state, not proof of legitimate play. Currency, reward balances, paid purchases, and premium ship entitlements must remain outside cloud-save writes until implemented as server-authoritative ledger/entitlement records with verified game events or payment-provider confirmation. A browser save must never grant `astralTitan`.
+
+Tests now assert rejection of forged currency and premium-ownership fields. This remains branch-only code and isolated SQLite testing; no deployed Worker, production D1, or live game has been changed.
