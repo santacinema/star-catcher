@@ -1,6 +1,23 @@
 const APP_ORIGIN = "https://santacinema.github.io";
-const APP_RETURN_URL = "https://santacinema.github.io/star-catcher/";
-const YANDEX_REDIRECT_URI = "https://star-catcher-api.santacinema.workers.dev/auth/yandex/callback";
+function configuredAppReturnUrl(env) {
+  try {
+    const target = new URL(env.APP_RETURN_URL);
+    if (target.protocol !== "https:" || target.origin !== APP_ORIGIN ||
+        target.pathname !== "/star-catcher/" || target.search || target.hash) return null;
+    return target.toString();
+  } catch { return null; }
+}
+
+function configuredYandexRedirectUri(request, env) {
+  try {
+    const target = new URL(env.YANDEX_REDIRECT_URI);
+    const current = new URL(request.url);
+    if (target.protocol !== "https:" || target.origin !== current.origin ||
+        target.pathname !== "/auth/yandex/callback" || target.search || target.hash ||
+        target.username || target.password) return null;
+    return target.toString();
+  } catch { return null; }
+}
 // Temporary no-domain access session; no refresh credential.
 const SESSION_TTL_SECONDS = 15 * 60;
 const LOGIN_TICKET_TTL_SECONDS = 90;
@@ -61,8 +78,10 @@ function validStateFormat(state) {
   return typeof state === "string" && /^[a-f0-9]{64}$/i.test(state);
 }
 
-function appRedirectWithError(code, clearStateCookie) {
-  const target = new URL(APP_RETURN_URL);
+function appRedirectWithError(env, code, clearStateCookie) {
+  const returnUrl = configuredAppReturnUrl(env);
+  if (!returnUrl) return json({ error: "sandbox_redirect_not_configured" }, 503);
+  const target = new URL(returnUrl);
   target.searchParams.set("login_error", code);
   return redirect(target.toString(), { "Set-Cookie": clearStateCookie });
 }
@@ -135,8 +154,9 @@ async function createOrFindUser(env, provider, subject, email) {
   }
 }
 
-async function yandexStart(env) {
-  if (!env.YANDEX_CLIENT_ID || !env.YANDEX_CLIENT_SECRET) {
+async function yandexStart(request, env) {
+  const redirectUri = configuredYandexRedirectUri(request, env);
+  if (!redirectUri || !configuredAppReturnUrl(env) || !env.YANDEX_CLIENT_ID || !env.YANDEX_CLIENT_SECRET) {
     return json({ error: "Yandex login is not configured" }, 503);
   }
 
@@ -151,7 +171,7 @@ async function yandexStart(env) {
   const authorize = new URL("https://oauth.yandex.ru/authorize");
   authorize.searchParams.set("response_type", "code");
   authorize.searchParams.set("client_id", env.YANDEX_CLIENT_ID);
-  authorize.searchParams.set("redirect_uri", YANDEX_REDIRECT_URI);
+  authorize.searchParams.set("redirect_uri", redirectUri);
   authorize.searchParams.set("state", state);
 
   return redirect(authorize.toString(), {
@@ -174,6 +194,8 @@ async function consumeYandexState(request, env, state) {
 
 async function yandexCallback(request, env) {
   const url = new URL(request.url);
+  const redirectUri = configuredYandexRedirectUri(request, env);
+  if (!redirectUri || !configuredAppReturnUrl(env)) return json({ error: "sandbox_redirect_not_configured" }, 503);
   const state = url.searchParams.get("state");
   const code = url.searchParams.get("code");
   const stateCookie = validStateFormat(state) ? stateCookieName(state) : "sc_yandex_state_invalid";
@@ -181,7 +203,7 @@ async function yandexCallback(request, env) {
 
   // Consume the state even when the provider denies consent; it must never be reusable.
   const validState = await consumeYandexState(request, env, state);
-  if (!validState) return appRedirectWithError("invalid_or_expired_state", clearStateCookie);
+  if (!validState) return appRedirectWithError(env, "invalid_or_expired_state", clearStateCookie);
   if (url.searchParams.has("error")) return appRedirectWithError("provider_denied", clearStateCookie);
   if (!code || code.length > 4096) return appRedirectWithError("missing_code", clearStateCookie);
 
@@ -190,7 +212,7 @@ async function yandexCallback(request, env) {
     code,
     client_id: env.YANDEX_CLIENT_ID || "",
     client_secret: env.YANDEX_CLIENT_SECRET || "",
-    redirect_uri: YANDEX_REDIRECT_URI
+    redirect_uri: redirectUri
   });
 
   let tokenResponse;
@@ -248,7 +270,7 @@ async function yandexCallback(request, env) {
     "INSERT INTO login_tickets (ticket_hash, user_id, expires_at) VALUES (?, ?, ?)"
   ).bind(ticketHash, userId, now + LOGIN_TICKET_TTL_SECONDS).run();
 
-  const target = new URL(APP_RETURN_URL);
+  const target = new URL(configuredAppReturnUrl(env));
   target.hash = "auth_ticket=" + encodeURIComponent(ticket);
   return redirect(target.toString(), { "Set-Cookie": clearStateCookie });
 }
@@ -524,7 +546,7 @@ export default {
       if (request.method === "GET" && url.pathname === "/auth/yandex/start") {
         const limited = await checkRateLimit(request, env, "yandex_start", 10, 600);
         if (limited) return limited;
-        return await yandexStart(env);
+        return await yandexStart(request, env);
       }
       if (request.method === "GET" && url.pathname === "/auth/yandex/callback") {
         const limited = await checkRateLimit(request, env, "yandex_callback", 20, 600);
