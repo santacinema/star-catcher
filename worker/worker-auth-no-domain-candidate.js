@@ -517,7 +517,8 @@ export default {
         return await exchangeLoginTicket(request, env);
       }
       if (request.method === "GET" && url.pathname === "/api/save") return await getCloudSave(request, env);
-      if (request.method === "PUT" && url.pathname === "/api/save") return await putCloudSave(request, env);\n      if (request.method === "GET" && url.pathname === "/api/me") {
+      if (request.method === "PUT" && url.pathname === "/api/save") return await putCloudSave(request, env);
+      if (request.method === "GET" && url.pathname === "/api/me") {
         return await getCurrentUser(request, env);
       }
       if (request.method === "POST" && url.pathname === "/api/logout") {
