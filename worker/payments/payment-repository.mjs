@@ -1,5 +1,4 @@
 // Isolated persistence helper for sandbox fulfillment. Not imported by the live Worker.
-// D1 batch is atomic: any constraint error rolls back the complete batch.
 const ID_RE = /^[a-zA-Z0-9._:-]{1,128}$/;
 const HASH_RE = /^[a-f0-9]{64}$/i;
 
@@ -29,10 +28,13 @@ export async function fulfillSandboxPayment(db, input) {
   const { orderId, eventId, payloadHash } = validateEvent(input);
 
   const existing = await db.prepare(
-    "SELECT order_id FROM payment_events WHERE event_id = ?"
+    "SELECT provider, order_id, event_type, payload_hash FROM payment_events WHERE event_id = ?"
   ).bind(eventId).first();
   if (existing) {
-    if (existing.order_id !== orderId) throw new Error("Payment event already used");
+    if (existing.provider !== "sandbox" || existing.order_id !== orderId ||
+        existing.event_type !== "payment_succeeded" || existing.payload_hash !== payloadHash) {
+      throw new Error("Payment event already used with different content");
+    }
     return { status: "duplicate", orderId };
   }
 
