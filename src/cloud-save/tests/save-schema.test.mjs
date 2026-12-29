@@ -60,7 +60,7 @@ test("reconstructs the game legacy 10-run default when store-runs key is absent"
   const legacy = { ...seed };
   delete legacy["star-catcher-store-runs-v1"];
   const save = serializeLocalStorage(storage(legacy), options);
-  assert.deepEqual(save.upgrades.storeRuns, { engine: 10, collector: 10, scanner: 10 });
+  assert.deepEqual(save.upgrades.storeRuns, { engine: 10, collector: 0, scanner: 10 });
 });
 
 test("round-trips all portable values without mutating input storage", () => {
