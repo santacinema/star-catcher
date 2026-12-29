@@ -1,7 +1,7 @@
 import {readFileSync,writeFileSync} from 'node:fs';
 import {resolve} from 'node:path';
 const root=resolve(import.meta.dirname,'..');
-const read=name=>readFileSync(resolve(root,name),'utf8');
+const read=name=>readFileSync(resolve(root,name),'utf8').replace(/\r\n/g,'\n');
 const localCloud=process.argv.includes('--local-cloud');
 const prefix=localCloud?'loopback-cloud-preview-v1:':'portable-preview-v1:';
 const game=read('game.js');
