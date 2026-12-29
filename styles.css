@@ -1,0 +1,1300 @@
+#stageProgressBar{height:9px;margin:0 0 12px;background:#10243a;border:1px solid #294663;border-radius:99px;overflow:hidden}#stageFill{height:100%;width:0%;border-radius:99px;background:linear-gradient(90deg,#16b8a6,#7ee7d4);box-shadow:0 0 12px #16b8a688;transition:width .18s ease}#runStats{display:none;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:14px auto 16px;max-width:390px;text-align:left}#runStats.visible{display:grid}#achievementPanel{display:none;max-width:440px;margin:12px auto;text-align:left}#achievementPanel.visible{display:block}#achievementPanel h3{margin:0 0 8px;font-size:16px;color:#7ee7d4}#achievementList{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}.achievement{padding:8px 9px;border-radius:10px;background:#102b46;border:1px solid #34516e;color:#a9bdd3;font-size:12px}.achievement.unlocked{border-color:#b99a43;color:#fff0a8;background:#3b321d}.achievement b{display:block;font-size:13px;color:inherit}.achievement small{display:block;margin-top:3px;opacity:.8}.result-item{background:#102b46;border:1px solid #34516e;border-radius:10px;padding:8px 10px;color:#d7e8f8;font-size:14px}.result-item b{float:right;color:#7ee7d4;font-variant-numeric:tabular-nums}
+
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;display:grid;place-items:center;padding:16px;background:radial-gradient(ellipse at top,#18385b,#081426 70%);color:#f4f8ff;font:16px system-ui,Segoe UI,sans-serif}
+main{width:min(900px,100%)}
+header,.stats,.controls,.pad,.settings{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header,.controls{justify-content:space-between;margin:12px 0}
+h1{margin:0;font-size:clamp(25px,4vw,36px)}
+.stat{background:#12243a;border:1px solid #294663;border-radius:12px;padding:8px 13px}
+.stat b{color:#7ee7d4;font-variant-numeric:tabular-nums}
+.chronometer-panel{display:flex;align-items:center;gap:14px;min-height:88px;margin:12px 0;padding:13px 18px;border:1px solid #347b91;border-radius:17px;background:linear-gradient(105deg,#102b46 0%,#123b53 52%,#10243d 100%);box-shadow:0 8px 28px #00c8d522,inset 0 0 24px #48dff00c;position:relative;overflow:hidden}
+.chronometer-panel[hidden]{display:none!important}.chronometer-panel:before{content:"";position:absolute;inset:0 auto 0 0;width:3px;background:linear-gradient(#8df8ff,#16b8a6);box-shadow:0 0 15px #65edff}
+.chronometer-orb{display:grid;place-items:center;flex:0 0 52px;width:52px;height:52px;border:1px solid #69dce9;border-radius:50%;background:#0b1c31;color:#a6f7ff;font-size:27px;box-shadow:0 0 18px #42d9e633;animation:chronoGlow 3s ease-in-out infinite}
+.chronometer-copy{display:grid;gap:2px;min-width:0}.chronometer-kicker,.chronometer-pace span{font-size:10px;font-weight:900;letter-spacing:.16em;color:#9beaf0}.chronometer-copy strong{font-size:clamp(27px,5vw,36px);line-height:1.05;letter-spacing:.06em;color:#f4ffff;font-variant-numeric:tabular-nums;text-shadow:0 0 16px #69eaff55}.chronometer-copy small{font-size:11px;color:#b8d5e5}
+.chronometer-pace{margin-left:auto;padding:7px 13px;border-left:1px solid #70dce544;display:grid;gap:1px;text-align:right}.chronometer-pace b{font-size:22px;line-height:1.1;color:#ffe49a;font-variant-numeric:tabular-nums}.chronometer-pace small{font-size:10px;color:#c5d8e7}
+@keyframes chronoGlow{50%{box-shadow:0 0 25px #42d9e655;border-color:#a1f7ff}}
+@media(max-width:520px){.chronometer-panel{min-height:76px;margin:9px 0;padding:10px 13px;gap:10px}.chronometer-orb{flex-basis:44px;width:44px;height:44px;font-size:23px}.chronometer-pace{padding:5px 0 5px 9px}.chronometer-pace b{font-size:19px}.chronometer-kicker,.chronometer-pace span{font-size:9px}}
+@media(prefers-reduced-motion:reduce){.chronometer-orb{animation:none}}
+#stage{position:relative;overflow:hidden;border:1px solid #34516e;border-radius:18px;background:#07101f;box-shadow:0 18px 60px #0008}
+canvas{display:block;width:100%;height:auto;touch-action:pan-y}
+#overlay{position:absolute;inset:0;display:grid;place-items:center;background:#061326cf;text-align:center;padding:20px;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+#overlay[hidden]{display:none!important}
+.panel{max-width:440px}.panel h2{font-size:clamp(28px,5vw,42px);margin:0}.panel p{line-height:1.55;color:#d0dfef}
+button{border:0;border-radius:12px;padding:12px 19px;font:inherit;font-weight:700;cursor:pointer;background:#16b8a6;color:#06201e}
+button.secondary{background:#203b58;color:#eef6ff;border:1px solid #45627f}
+button:focus-visible{outline:3px solid #ffe27a;outline-offset:3px}
+.pad button{min-width:58px;min-height:48px;font-size:20px;touch-action:pan-y;user-select:none}
+.settings{justify-content:flex-end;margin:8px 0}.settings button{padding:9px 13px;font-size:14px}
+.hint{color:#a9bdd3;font-size:14px}
+#toast{position:absolute;left:50%;top:18px;transform:translateX(-50%);padding:8px 14px;border-radius:999px;background:#123d4c;color:#b8fff2;font-weight:800;opacity:0;pointer-events:none;transition:opacity .15s}
+#toast.show{opacity:1}
+/* Cinematic launch sequence */
+#launchIntro{position:absolute;inset:0;z-index:8;display:grid;place-items:center;overflow:hidden;text-align:center;background:radial-gradient(ellipse at 50% 48%,#174b7acc 0,transparent 48%),linear-gradient(180deg,#030817ee,#071a34f2);opacity:0;pointer-events:none}
+#launchIntro[hidden]{display:none!important}
+#launchIntro.active{animation:intro-fade-in .45s ease-out forwards}
+#launchIntro::before{content:"";position:absolute;width:42%;aspect-ratio:1;border-radius:50%;background:radial-gradient(circle at 34% 28%,#e6fbff,#6abbe9 12%,#28558e 42%,#101d45 72%);box-shadow:0 0 45px #48cfff88,0 0 120px #398bff55;animation:intro-planet 2.6s ease-in-out both}
+#launchIntro::after{content:"";position:absolute;inset:-30%;background:repeating-linear-gradient(105deg,transparent 0 8%,#8cecff22 8.1% 8.25%,transparent 8.4% 16%);transform:translateX(-70%);animation:intro-stars 1.8s ease-out both}
+.intro-copy{position:relative;z-index:2;padding:20px;text-shadow:0 3px 18px #000;animation:intro-copy 2.5s ease both}
+.intro-kicker{color:#8cecff;font-size:clamp(11px,2vw,15px);font-weight:900;letter-spacing:.35em}
+.intro-title{margin:10px 0;color:#fff;font-size:clamp(25px,5vw,48px);font-weight:950;letter-spacing:.08em;text-shadow:0 0 28px #68dfff99}
+.intro-ship{display:block;width:clamp(100px,18vw,170px);height:auto;margin:8px auto 16px;filter:drop-shadow(0 0 14px #51dfff);animation:intro-ship 2.4s cubic-bezier(.2,.7,.25,1) both}
+.intro-caption{color:#c3eaff;font-size:clamp(12px,1.8vw,16px);letter-spacing:.16em}
+@keyframes intro-fade-in{to{opacity:1}}@keyframes intro-planet{0%{transform:scale(.35);opacity:0}25%{opacity:1}100%{transform:scale(1.45);opacity:.72}}@keyframes intro-stars{to{transform:translateX(70%)}}@keyframes intro-copy{0%{opacity:0;transform:translateY(22px)}18%,76%{opacity:1;transform:translateY(0)}100%{opacity:0;transform:translateY(-18px)}}@keyframes intro-ship{0%{transform:translate(-80px,65px) rotate(-24deg) scale(.55);opacity:0}30%{opacity:1}70%{transform:translate(0,0) rotate(-5deg) scale(1)}100%{transform:translate(80px,-65px) rotate(8deg) scale(.7);opacity:0}}
+@media(prefers-reduced-motion:reduce){#launchIntro.active,#launchIntro::before,#launchIntro::after,.intro-copy,.intro-ship{animation-duration:.01ms!important;animation-iteration-count:1!important}}
+@keyframes score-pulse{0%{transform:scale(1);box-shadow:0 0 0 #7ee7d400}35%{transform:scale(1.13);box-shadow:0 0 22px #7ee7d477;border-color:#7ee7d4}100%{transform:scale(1);box-shadow:0 0 0 #7ee7d400}}
+.stat.score-pop{animation:score-pulse .48s ease-out}.stat.combo-tier-2{animation:combo-tier-two .62s ease-out;border-color:#72eaff;background:linear-gradient(120deg,#123b50,#12243a);box-shadow:0 0 18px #42d9e655}.stat.combo-tier-3{animation:combo-tier-three .72s ease-out;border-color:#b9a0ff;background:linear-gradient(120deg,#302552,#12243a);box-shadow:0 0 22px #a88bff77}.stat.combo-tier-4{animation:combo-tier-four .82s ease-out;border-color:#ffe27a;background:linear-gradient(120deg,#4a3b1b,#12243a);box-shadow:0 0 28px #ffd65a88}@keyframes combo-tier-two{35%{transform:scale(1.08);box-shadow:0 0 20px #72eaff99}}@keyframes combo-tier-three{35%{transform:scale(1.12);box-shadow:0 0 26px #b99affbb}}@keyframes combo-tier-four{35%{transform:scale(1.15);box-shadow:0 0 32px #ffe27acc}}@media(prefers-reduced-motion:reduce){.stat.combo-tier-2,.stat.combo-tier-3,.stat.combo-tier-4{animation:none}}
+#overlay.fullscreen-menu{position:fixed;inset:0;z-index:50;display:grid;place-items:center;overflow-y:auto;overflow-x:hidden;padding:clamp(18px,4vw,42px);border:0;border-radius:0;background:radial-gradient(ellipse at 78% 18%,#244b78 0,transparent 34%),radial-gradient(ellipse at 18% 82%,#30235f 0,transparent 38%),linear-gradient(145deg,#050b19 0%,#091a32 52%,#080d20 100%);overscroll-behavior:contain}
+#overlay.fullscreen-menu::before{content:"";position:absolute;z-index:0;width:min(58vw,520px);aspect-ratio:1;right:-12%;top:5%;border-radius:50%;background:radial-gradient(circle at 34% 30%,#b4c6ff 0,#6474b8 12%,#3b3e78 36%,#171d42 66%,#090f24 73%);box-shadow:inset -28px -22px 50px #030816,0 0 90px #6d64ff35;opacity:.72}
+#overlay.fullscreen-menu::after{content:"";position:absolute;inset:0;z-index:0;pointer-events:none;background-image:radial-gradient(2px 2px at 12% 18%,#fff 98%,transparent),radial-gradient(2px 2px at 31% 76%,#7cecff 98%,transparent),radial-gradient(3px 3px at 68% 28%,#d4a0ff 98%,transparent),radial-gradient(2px 2px at 88% 68%,#fff 98%,transparent),radial-gradient(1px 1px at 54% 88%,#fff 98%,transparent),radial-gradient(1px 1px at 8% 62%,#8beeff 98%,transparent);background-size:230px 190px,310px 260px,390px 320px,280px 230px,180px 170px,250px 210px;opacity:.75}
+@keyframes cosmic-drift{0%,100%{transform:translate3d(0,0,0) rotate(0deg)}50%{transform:translate3d(-2.5%,2%,0) rotate(2deg)}}@keyframes star-drift{0%{background-position:0 0,0 0,0 0,0 0,0 0,0 0}100%{background-position:0 190px,0 -260px,0 320px,0 -230px,0 170px,0 -210px}}#overlay.fullscreen-menu{animation:nebula-pan 28s ease-in-out infinite;background-size:160% 160%}@keyframes nebula-pan{0%,100%{background-position:0% 50%}50%{background-position:100% 50%}}#overlay.fullscreen-menu{background:radial-gradient(ellipse at 50% 115%,#146c8b55 0,transparent 42%),radial-gradient(ellipse at 5% 48%,#6031a955 0,transparent 40%),radial-gradient(ellipse at 92% 78%,#135b8b66 0,transparent 36%),linear-gradient(145deg,#030816 0%,#091b38 42%,#111334 72%,#050b1b 100%);background-size:160% 160%;animation:nebula-pan 28s ease-in-out infinite}#overlay.fullscreen-menu::before{animation:cosmic-drift 22s ease-in-out infinite;box-shadow:inset -28px -22px 50px #030816,0 0 90px #6d64ff55,0 0 170px #3a9dff22}#overlay.fullscreen-menu::after{animation:star-drift 65s linear infinite;opacity:.9}#overlay.fullscreen-menu .subscreen{isolation:isolate}#overlay.fullscreen-menu .subscreen::before{content:"";position:absolute;z-index:-1;inset:0;border:1px solid #82caff20;border-radius:28px;background:linear-gradient(135deg,#10264af2,#111b3af0 55%,#261b4bf0);box-shadow:0 24px 80px #0005,inset 0 1px #ffffff12;backdrop-filter:none;pointer-events:none}
+#overlay.fullscreen-menu #menuScreen,#overlay.fullscreen-menu .subscreen{position:relative;z-index:1;width:min(760px,100%);margin:auto}
+.menu-screen{text-align:center;padding:clamp(10px,3vw,30px)}
+.menu-eyebrow{margin:0 0 8px;color:#75e8ed;font-size:12px;font-weight:800;letter-spacing:.34em}
+.menu-title{margin:0;font-size:clamp(42px,8vw,76px);line-height:1.04;font-weight:950;letter-spacing:.035em;text-shadow:0 0 28px #5b65ff55}
+.menu-title span{background:linear-gradient(90deg,#35d9e8,#8e70ff 55%,#e36bd8);-webkit-background-clip:text;background-clip:text;color:transparent}
+.menu-subtitle{margin:14px auto 28px;color:#c1d5ed;font-size:clamp(14px,2.4vw,18px);letter-spacing:.04em}
+.menu-actions{display:grid;gap:12px;width:min(520px,100%);margin:0 auto}
+.menu-actions button{min-height:62px;border-radius:16px;font-size:clamp(16px,2.5vw,20px);letter-spacing:.045em;box-shadow:0 9px 26px #0006;transition:transform .16s ease,filter .16s ease}
+.menu-actions .menu-hangar{display:flex;align-items:center;justify-content:center;gap:12px;background:linear-gradient(110deg,#142c43ee,#183b58ee 55%,#202d50ee);border:1px solid #55cde0;color:#eafaff;box-shadow:0 0 20px #36cbe522,0 9px 26px #0006}
+.menu-hangar-icon{width:34px;height:34px;flex:0 0 34px;filter:drop-shadow(0 0 7px #55dfff88)}
+.menu-actions button:hover{transform:translateY(-2px);filter:brightness(1.12)}
+.menu-actions .menu-primary{background:linear-gradient(100deg,#16b8c9,#4a8dff 55%,#9563f2);color:#fff;border:1px solid #9deeff66;box-shadow:0 0 28px #29c8ed35,0 10px 28px #0007}
+.menu-actions .secondary{background:linear-gradient(110deg,#121f3aee,#1a2346ee);border:1px solid #5b76a7;color:#eaf3ff}
+.menu-wallet{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;width:min(650px,100%);margin:28px auto 0;padding:13px 10px;background:linear-gradient(100deg,#0a1732f2,#18244af2,#0a1732f2);border:1px solid #5372a433;border-radius:22px;box-shadow:inset 0 1px #ffffff10,0 12px 30px #0002;backdrop-filter:none}
+.menu-wallet>div{display:grid;gap:5px}.menu-wallet small,.record-card small{color:#87a9d2;font-size:10px;font-weight:800;letter-spacing:.14em}.menu-wallet b{font-size:clamp(16px,3vw,23px);color:#fff1a7;font-variant-numeric:tabular-nums}
+.menu-footnote{margin:17px 0 0;color:#829ab9;font-size:12px;letter-spacing:.04em}
+.subscreen{padding:clamp(10px,3vw,26px);text-align:center}
+.subscreen-top{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:14px;margin-bottom:24px;text-align:left}
+.subscreen-top h2{margin:0;color:#e9f2ff;font-size:clamp(25px,5vw,38px);letter-spacing:.08em}
+.subscreen-top p{margin:4px 0 0;color:#9eb5d4;font-size:14px}
+.subscreen-top button{padding:10px 14px;white-space:nowrap}
+.shop-balance{display:inline-flex;align-items:center;gap:7px;padding:8px 15px;border:1px solid #8a77c588;border-radius:999px;background:linear-gradient(110deg,#161e3dcc,#29214dcc);color:#ffe58a;white-space:normal;flex-wrap:wrap;justify-content:center;box-shadow:0 0 22px #8b70ff18,inset 0 1px #ffffff12}.store-item button .coin-icon{display:inline-grid;width:18px;height:18px;font-size:11px;vertical-align:middle;box-shadow:0 0 7px #ffd65a55;margin-left:0}.store-price{display:inline-flex;align-items:center;gap:7px;vertical-align:middle;white-space:nowrap}.coin-icon{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;border:1.5px solid #ffe27a;color:#fff0a0;font-size:13px;font-weight:900;background:radial-gradient(circle at 35% 30%,#fff0a966,#b87b2c55);box-shadow:0 0 12px #ffd65a55}
+.shop-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.shop-item{position:relative;overflow:hidden;padding:18px 14px;border:1px solid #536a9b88;border-radius:20px;background:linear-gradient(145deg,#192b4deF,#11152feF);box-shadow:0 12px 30px #0005,inset 0 1px #ffffff10;transition:transform .2s ease,border-color .2s ease,box-shadow .2s ease}.shop-item::before{content:"";position:absolute;inset:0 0 auto;height:2px;background:linear-gradient(90deg,transparent,var(--skin-highlight),transparent);opacity:.55}.shop-item:hover{transform:translateY(-3px);border-color:var(--skin-highlight);box-shadow:0 16px 34px #0007,0 0 22px var(--skin-glow),inset 0 1px #ffffff18}.shop-item.selected{border-color:var(--skin-highlight);box-shadow:0 0 0 1px var(--skin-highlight),0 0 26px var(--skin-glow),0 14px 32px #0006}.shop-item:has(.shape-butterfly){border-color:#d66ca988;background:linear-gradient(145deg,#39213feF,#17182feF)}.shop-item.selected:has(.shape-butterfly){border-color:var(--skin-highlight);box-shadow:0 0 0 1px var(--skin-highlight),0 0 26px var(--skin-glow),0 14px 32px #0006}
+@keyframes hangar-hover{0%,100%{transform:translateY(0) scale(1)}50%{transform:translateY(-4px) scale(1.025)}}@keyframes hangar-glow{0%,100%{filter:drop-shadow(0 0 9px var(--skin-glow))}50%{filter:drop-shadow(0 0 16px var(--skin-glow))}}.skin-preview{display:block;width:150px;height:90px;margin:0 auto 10px;border:0;border-radius:12px;background:radial-gradient(ellipse at 50% 48%,#314b7544,transparent 68%);filter:drop-shadow(0 0 10px var(--skin-glow));clip-path:none;animation:hangar-hover 4s ease-in-out infinite,hangar-glow 3.2s ease-in-out infinite}.shop-item:nth-child(2) .skin-preview{animation-delay:-.7s,-.5s}.shop-item:nth-child(3) .skin-preview{animation-delay:-1.4s,-1s}.shop-item:nth-child(4) .skin-preview{animation-delay:-2.1s,-1.5s}.skin-preview::before,.skin-preview::after{display:none}
+.shop-item h3{margin:0;color:#f0f5ff;font-size:16px}.shop-item p{margin:6px 0 10px;color:#9fb4d0;font-size:12px;min-height:32px}.shop-specs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin:12px 0 10px;text-align:left}.shop-spec{padding:7px 8px;border:1px solid #45608088;border-radius:9px;background:#0b1b32aa;color:#a9c1df;font-size:10px;line-height:1.25}.shop-spec b{display:block;color:#eaf5ff;font-size:12px;margin-bottom:2px}.shop-ability{grid-column:1/-1;border-color:#5a9faaaa;background:linear-gradient(100deg,#123b4caa,#202b55aa);color:#c5f8ff}.spec-track{display:block;height:5px;margin-top:6px;border-radius:99px;background:#071426;overflow:hidden;box-shadow:inset 0 1px 3px #0009}.spec-track i{display:block;height:100%;border-radius:inherit;background:linear-gradient(90deg,var(--skin-color),var(--skin-highlight));box-shadow:0 0 9px var(--skin-glow);animation:stat-charge 1.8s ease-in-out both;transform-origin:left}@keyframes stat-charge{from{transform:scaleX(.08);filter:brightness(1.7)}to{transform:scaleX(1);filter:brightness(1)}}.shop-item.selected::after{content:'ВЫБРАН';position:absolute;top:10px;right:10px;padding:4px 8px;border:1px solid var(--skin-highlight);border-radius:99px;background:#071426dd;color:var(--skin-highlight);font-size:9px;font-weight:900;letter-spacing:.13em;box-shadow:0 0 13px var(--skin-glow)}.shop-perks{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;margin:0 0 13px}.shop-perk{display:inline-flex;align-items:center;gap:5px;padding:5px 9px;border:1px solid #ff7b9b88;border-radius:999px;background:linear-gradient(100deg,#5b233e88,#342044aa);color:#ffd7e5;font-size:11px;font-weight:850;letter-spacing:.02em;box-shadow:0 0 13px #ff5d9e20}.shop-perk.armored{border-color:#72e8d988;background:linear-gradient(100deg,#164c5088,#263e64aa);color:#bffff2;box-shadow:0 0 14px #55ffe020}.shop-item:has(.shop-perk) p{min-height:32px}
+.shop-item button{width:100%;padding:10px 8px;font-size:14px;background:linear-gradient(90deg,#1bbbc0,#5288ee);color:#061b2b}
+.shop-item button:disabled{opacity:.55;cursor:default;filter:saturate(.5)}
+.shop-note{color:#8fa7c7;font-size:12px;margin:18px 0 0}.shop-launch-wrap{display:grid;gap:8px;width:min(460px,100%);margin:22px auto 0}.shop-selected-label{color:#9db7d7;font-size:13px}.shop-launch{min-height:58px;border:1px solid #a7fff088;background:linear-gradient(100deg,#16b8a6,#318de4 58%,#875de8);color:#fff;font-size:clamp(16px,2.4vw,19px);letter-spacing:.035em;box-shadow:0 0 26px #29c8ed35,0 10px 26px #0006}.shop-launch:hover{filter:brightness(1.12);transform:translateY(-2px)}
+.record-card{display:grid;gap:8px;max-width:460px;margin:12px auto;padding:24px;border:1px solid #6174a8;border-radius:18px;background:linear-gradient(135deg,#142748ee,#19183fee);box-shadow:0 12px 30px #0005}
+.record-card strong{font-size:clamp(34px,7vw,54px);color:#ffe27a;font-variant-numeric:tabular-nums}.record-card span{color:#a7bbd5;font-size:13px}
+/* Level-clear celebration: separate presentation layer; gameplay state stays untouched. */
+#overlay.levelup-mode{background:radial-gradient(ellipse at 50% 42%,#145b7cdd 0,transparent 48%),linear-gradient(145deg,#041326f5,#071a35f5 58%,#17143bf5)}
+#overlay.levelup-mode #gamePanel{width:min(560px,100%);max-width:560px;margin-inline:auto;text-align:center;padding:clamp(18px,4vw,34px);border:1px solid #6deaff88;border-radius:26px;background:linear-gradient(150deg,#102e50f2,#111d3df2 60%,#29204ff2);box-shadow:0 0 0 1px #ffffff12 inset,0 0 38px #39cfff44,0 24px 70px #0009;position:relative;overflow:hidden}
+#overlay.levelup-mode #gamePanel::before{content:"";position:absolute;inset:0 0 auto;height:3px;background:linear-gradient(90deg,transparent,#8ffaff,#fff,#a78bfa,transparent)}
+.levelup-art,.levelup-kicker{display:none}.levelup-reward[hidden]{display:none!important}#overlay.levelup-mode .levelup-art{display:grid}#overlay.levelup-mode .levelup-kicker{display:block}.levelup-art{position:relative;place-items:center;width:clamp(116px,22vw,154px);aspect-ratio:1;margin:0 auto 12px;border-radius:50%;background:radial-gradient(circle,#fff7c955 0 9%,#ffe27a33 10% 27%,#4fdfff22 48%,transparent 70%);animation:levelup-float 2.8s ease-in-out infinite}
+.levelup-art::before,.levelup-art::after{content:"";position:absolute;inset:8%;border:1px solid #83efff99;border-radius:50%;box-shadow:0 0 18px #42dfff55;animation:levelup-orbit 7s linear infinite}
+.levelup-art::after{inset:20%;border-color:#ffe58b99;animation-duration:5s;animation-direction:reverse}
+.levelup-star{font-size:clamp(66px,12vw,92px);line-height:1;color:#fff0a0;text-shadow:0 0 14px #ffe27a,0 0 36px #ffbd4f;filter:drop-shadow(0 0 12px #ffe27a88)}
+.levelup-kicker{margin:0 0 8px;color:#8cecff;font-size:12px;font-weight:950;letter-spacing:.3em}
+#overlay.levelup-mode #headline{font-size:clamp(28px,5vw,43px);line-height:1.08;color:#fff;text-shadow:0 0 24px #65dfff88;letter-spacing:.025em}
+#overlay.levelup-mode #message{width:100%;max-width:430px;margin:12px auto 18px;text-align:center;color:#d9ecff;font-size:clamp(14px,2vw,17px)}
+.levelup-reward{display:flex;justify-content:center;align-items:center;gap:10px;width:max-content;max-width:100%;margin:0 auto 18px;padding:10px 18px;border:1px solid #f4d77b88;border-radius:999px;background:linear-gradient(100deg,#6b4c1f66,#3c376766);color:#fff0a8;font-weight:900;box-shadow:0 0 22px #ffd65a22}
+.levelup-reward b{font-size:24px;color:#fff}
+#overlay.levelup-mode #start{min-width:min(100%,300px);padding:15px 24px;border:1px solid #b7ffff99;border-radius:15px;background:linear-gradient(100deg,#13bcae,#328fe8 58%,#8565ed);color:#fff;font-size:clamp(16px,2.4vw,19px);box-shadow:0 0 28px #32c8ee55,0 10px 24px #0006}
+@keyframes levelup-float{0%,100%{transform:translateY(0)}50%{transform:translateY(-7px)}}
+@keyframes levelup-orbit{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){.levelup-art,.levelup-art::before,.levelup-art::after{animation:none!important}}
+#gamePanel[hidden],#menuScreen[hidden],.subscreen[hidden]{display:none!important}
+#homeBtn{display:block;width:min(100%,320px);margin:8px auto 12px}
+body.menu-active{display:block;overflow:hidden;height:100svh;min-height:100svh;padding:0}body.menu-active main{width:100%;height:100%;margin:0}body.menu-active main>header,body.menu-active #stageProgressBar,body.menu-active .controls,body.menu-active .settings{display:none!important}body.menu-active #stage{height:100%;min-height:100%;border:0;border-radius:0;box-shadow:none}
+@media(prefers-reduced-motion:reduce){.skin-preview{animation:none!important}.shop-item{transition:none!important}#overlay.fullscreen-menu,#overlay.fullscreen-menu::before,#overlay.fullscreen-menu::after,.spec-track i{animation:none!important}}.shop-launch-wrap{margin-top:16px}.shop-launch{width:100%;min-height:54px}@media(max-width:520px){#overlay.fullscreen-menu{padding:12px}#overlay.fullscreen-menu::before{width:85vw;right:-34%;top:1%;opacity:.48}.menu-screen{padding:10px 4px}.menu-subtitle{margin:10px auto 20px}.menu-wallet{margin-top:20px;padding:10px 6px;gap:4px}.menu-wallet small{font-size:8px;letter-spacing:.08em}.subscreen-top{grid-template-columns:auto 1fr;gap:10px}.shop-balance{grid-column:2;justify-self:start}.shop-grid{gap:9px}.shop-item{padding:13px 9px}.skin-preview{width:120px;height:72px}.shop-item h3{font-size:13px}.shop-item p{font-size:11px;min-height:44px}.shop-spec{font-size:9px;padding:6px}.shop-spec b{font-size:11px}.shop-perks{gap:4px;margin-bottom:10px}.shop-perk{font-size:10px;padding:5px 7px}.subscreen-top button{font-size:13px;padding:9px 10px}}
+@media(prefers-reduced-motion:reduce){.menu-actions button{transition:none}}
+
+@media(max-width:520px){body{display:block;min-height:100svh;padding:9px;overflow-x:hidden}main{width:100%;margin:0 auto}.controls{justify-content:center}.pad{justify-content:center;gap:7px}.ship-ability-button{min-width:92px;min-height:48px}.hint{width:100%;text-align:center}.settings{justify-content:center}#stage:has(#overlay:not([hidden])){min-height:clamp(490px,64svh,560px)}#overlay{place-items:start center;padding:14px 12px;overflow-y:auto;overflow-x:hidden;overscroll-behavior-y:auto;-webkit-overflow-scrolling:touch;touch-action:pan-y}.panel{width:100%;max-width:440px;margin:0 auto;padding-bottom:12px}.panel h2{font-size:clamp(27px,7vw,34px)}.panel p{margin:9px 0 13px;font-size:15px;line-height:1.45}#start{display:block;width:min(100%,320px);margin:8px auto 12px;box-shadow:0 4px 18px #0008}#achievementPanel{margin:8px auto 4px}#achievementList{gap:6px;max-height:clamp(150px,27svh,240px);overflow-y:auto;overflow-x:hidden;overscroll-behavior-y:auto;-webkit-overflow-scrolling:touch;touch-action:pan-y;padding:2px;scrollbar-width:thin;scrollbar-color:#16b8a6 #102b46}.achievement{padding:7px 8px;font-size:11px}.achievement b{font-size:12px}.achievement small{margin-top:2px}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;transition:none!important}}
+
+/* Main-menu cosmic scene redesign */
+#overlay.fullscreen-menu{background:radial-gradient(ellipse at 18% 52%,#1d4d7955 0,transparent 42%),radial-gradient(ellipse at 72% 15%,#56318c55 0,transparent 38%),radial-gradient(ellipse at 52% 100%,#087e9850 0,transparent 44%),linear-gradient(115deg,#020817 0%,#07152d 48%,#100e2c 100%);background-size:cover;animation:none}
+#overlay.fullscreen-menu::before{content:"";width:clamp(520px,68vw,980px);right:auto;left:-18%;top:50%;transform:translateY(-50%);aspect-ratio:1;border-radius:50%;background:radial-gradient(circle,#438bd544 0,#263d8150 35%,#16265328 55%,transparent 72%);filter:blur(8px);opacity:.95;animation:planet-float 24s ease-in-out infinite}
+#overlay.fullscreen-menu::after{background-image:radial-gradient(2px 2px at 12% 18%,#fff 98%,transparent),radial-gradient(2px 2px at 31% 76%,#7cecff 98%,transparent),radial-gradient(3px 3px at 68% 28%,#d4a0ff 98%,transparent),radial-gradient(2px 2px at 88% 68%,#fff 98%,transparent),radial-gradient(1px 1px at 54% 88%,#fff 98%,transparent),radial-gradient(1px 1px at 8% 62%,#8beeff 98%,transparent);opacity:.78}
+@keyframes planet-float{0%,100%{margin-top:0;filter:brightness(.96)}50%{margin-top:-13px;filter:brightness(1.12)}}
+.menu-layout{position:relative;z-index:2;width:min(1500px,100%);min-height:min(760px,92svh);margin:auto;display:grid;grid-template-columns:minmax(0,1.12fr) minmax(430px,.88fr);align-items:center;gap:clamp(12px,3vw,54px)}
+.menu-scene{position:relative;min-width:0;height:min(740px,88svh);display:grid;place-items:center;isolation:isolate}
+.menu-scene svg{width:100%;height:100%;overflow:visible;filter:drop-shadow(0 20px 35px #0006)}
+.scene-planet-halo{fill:none;stroke:#80dfff;stroke-width:2;opacity:.28;filter:url(#softGlow)}
+.planet-rings{fill:none;stroke-linecap:round}.planet-ring-third{stroke:#a79aff;stroke-width:4;opacity:.48}.planet-ring-outer{stroke:#659ee8;stroke-width:13;opacity:.24}.planet-ring-inner{stroke:#8be7ff;stroke-width:7;opacity:.52}.planet-ring-edge{stroke:#d0f7ff;stroke-width:1.3;opacity:.65}.planet-rings-front{filter:drop-shadow(0 0 5px #5ecfff66)}
+.scene-ship{transform-origin:50% 50%;animation:scene-ship-hover 5s ease-in-out infinite}
+@keyframes scene-ship-hover{0%,100%{transform:translate(0,0) rotate(-5deg)}50%{transform:translate(8px,-13px) rotate(-1deg)}}
+.scene-engine{animation:scene-engine-pulse .8s ease-in-out infinite alternate;transform-origin:center}
+@keyframes scene-engine-pulse{from{opacity:.55;transform:scaleY(.82)}to{opacity:1;transform:scaleY(1.18)}}
+.scene-asteroid{animation:scene-asteroid-drift 16s ease-in-out infinite}
+.scene-asteroid.a2{animation-delay:-6s}.scene-asteroid.a3{animation-delay:-11s}
+/* Animate asteroid drift with individual transform properties so each SVG rock keeps its authored translate(...) position. */
+@keyframes scene-asteroid-drift{0%,100%{translate:0 0;rotate:0deg}50%{translate:8px -12px;rotate:8deg}}
+.scene-caption{position:absolute;left:8%;bottom:7%;display:flex;align-items:center;gap:10px;color:#a8c9ec;font-size:11px;letter-spacing:.2em;text-transform:uppercase;text-shadow:0 2px 10px #000}
+.scene-caption:before{content:"";width:32px;height:1px;background:#67e7ff;box-shadow:0 0 10px #67e7ff}
+#overlay.fullscreen-menu #menuScreen{width:100%;max-width:620px;margin:auto;padding:clamp(12px,2vw,28px);text-align:left}
+#overlay.fullscreen-menu .menu-eyebrow{letter-spacing:.3em}
+#overlay.fullscreen-menu .menu-title{font-size:clamp(42px,5.3vw,76px)}
+#overlay.fullscreen-menu .menu-subtitle{margin:14px 0 25px;max-width:500px;line-height:1.5}
+#overlay.fullscreen-menu .menu-actions{width:100%;margin:0}
+#overlay.fullscreen-menu .menu-wallet{width:100%;margin:24px 0 0}
+#overlay.fullscreen-menu .menu-footnote{margin-left:2px}
+@media(max-width:900px){.menu-layout{grid-template-columns:minmax(0,1fr) minmax(360px,.9fr);gap:8px}.menu-scene{height:78svh}#overlay.fullscreen-menu::before{width:55vw;left:-16%}}
+@media(max-width:650px){#overlay.fullscreen-menu{padding:10px 14px;place-items:start center}.menu-layout{display:flex;flex-direction:column;justify-content:flex-start;gap:0;min-height:100%;width:min(520px,100%)}.menu-scene{width:100%;height:clamp(150px,27svh,230px);min-height:150px;overflow:hidden;margin:-4px 0 -12px}.menu-scene svg{width:115%;height:145%;max-width:none;transform:translateY(-5%)}#overlay.fullscreen-menu::before{width:65vw;left:-20%;top:5%;transform:none;opacity:.88}#overlay.fullscreen-menu #menuScreen{padding:8px 4px 20px;text-align:center}.menu-title{font-size:clamp(38px,10vw,54px)!important}.menu-subtitle{margin:9px auto 16px!important}.menu-actions{gap:9px}.menu-actions button{min-height:52px;font-size:16px}.menu-wallet{margin-top:15px!important;padding:10px 6px}.scene-caption{display:none}}
+@media(prefers-reduced-motion:reduce){#overlay.fullscreen-menu::before,.scene-ship,.scene-engine,.scene-asteroid{animation:none!important}}
+
+
+/* Screenshot 33/34 corrections: remove legacy pseudo-planet and fix responsive scene sizing */
+#overlay.fullscreen-menu::before{display:none!important}
+#overlay.fullscreen-menu::after{z-index:0;pointer-events:none}
+.menu-scene{background:radial-gradient(ellipse at 48% 46%,#2866a944 0,transparent 42%),radial-gradient(ellipse at 45% 50%,#6a43b522 0,transparent 68%)}
+.menu-scene svg{width:112%;height:112%;max-width:none;transform:scale(1.04);transform-origin:center}
+#overlay.fullscreen-menu #menuScreen{max-width:660px}
+@media(max-width:900px){.menu-layout{grid-template-columns:minmax(0,1.05fr) minmax(340px,.95fr);width:100%;gap:8px}.menu-scene svg{width:116%;height:116%}}
+@media(max-width:650px){
+ #overlay.fullscreen-menu{display:block!important;padding:0 18px!important;overflow-y:auto!important}
+ .menu-layout{display:flex!important;flex-direction:column!important;justify-content:flex-start!important;align-items:stretch!important;gap:0!important;min-height:100svh!important;width:100%!important}
+ .menu-scene{height:clamp(205px,31svh,270px)!important;min-height:205px!important;width:100%!important;flex:0 0 auto!important;overflow:visible!important;margin:0 auto 22px!important}
+ .menu-scene svg{width:100%!important;height:100%!important;max-width:520px!important;transform:none!important;overflow:visible!important}
+ #overlay.fullscreen-menu #menuScreen{width:100%!important;max-width:500px!important;margin:0 auto!important;padding:4px 0 24px!important;text-align:center!important}
+ #overlay.fullscreen-menu .menu-title{font-size:clamp(39px,10vw,54px)!important}
+ #overlay.fullscreen-menu .menu-subtitle{max-width:440px;margin:9px auto 17px!important}
+ #overlay.fullscreen-menu .menu-actions{width:100%!important;gap:10px!important}
+ #overlay.fullscreen-menu .menu-actions button{min-height:56px!important;font-size:clamp(15px,4.2vw,18px)!important}
+ #overlay.fullscreen-menu .menu-wallet{width:100%!important;margin:17px auto 0!important;padding:12px 8px!important;gap:5px!important}
+ #overlay.fullscreen-menu .menu-wallet small{font-size:9px!important;letter-spacing:.08em!important}
+ #overlay.fullscreen-menu .menu-wallet b{font-size:clamp(15px,4.5vw,20px)!important}
+ .scene-caption{display:none!important}
+}
+
+/* Hangar / records backdrop cleanup: remove oversized legacy planet and give subscreens a balanced full-screen frame */
+#overlay.fullscreen-menu{background-color:#061126!important;background-image:radial-gradient(ellipse at 18% 18%,#174b7355 0,transparent 36%),radial-gradient(ellipse at 82% 78%,#39245d55 0,transparent 38%),radial-gradient(ellipse at 50% 110%,#087e9840 0,transparent 42%),linear-gradient(135deg,#030817 0%,#091a32 52%,#100d29 100%)!important;background-size:cover!important;animation:none!important}
+#overlay.fullscreen-menu::before{display:none!important;content:none!important}
+#overlay.fullscreen-menu>.menu-layout:has(#menuScreen[hidden]){display:none!important}
+#overlay.fullscreen-menu>.subscreen{width:min(1280px,calc(100vw - 64px));max-width:1280px;min-height:min(820px,calc(100svh - 48px));margin:auto;padding:clamp(22px,3vw,42px);border:1px solid #78b9e833;border-radius:28px;background:linear-gradient(145deg,#0d2340eF,#101b36ed 58%,#171936ed);box-shadow:0 24px 80px #0007,inset 0 1px #ffffff12;backdrop-filter:blur(8px)}
+#overlay.fullscreen-menu>.subscreen .subscreen-top{margin-bottom:28px}
+#overlay.fullscreen-menu>.subscreen .shop-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
+#overlay.fullscreen-menu>.subscreen .shop-item{padding:20px 16px}
+#overlay.fullscreen-menu>.subscreen .skin-preview{width:170px;height:100px}
+#overlay.fullscreen-menu>.subscreen .record-card{max-width:680px}
+@media(max-width:800px){#overlay.fullscreen-menu>.subscreen{width:calc(100vw - 28px);min-height:auto;padding:18px 14px;border-radius:20px}#overlay.fullscreen-menu>.subscreen .shop-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}#overlay.fullscreen-menu>.subscreen .shop-item{padding:14px 10px}#overlay.fullscreen-menu>.subscreen .skin-preview{width:125px;height:76px}}
+@media(max-width:520px){#overlay.fullscreen-menu>.subscreen{width:100%;padding:14px 10px;margin:12px auto;border-radius:18px}#overlay.fullscreen-menu>.subscreen .subscreen-top{margin-bottom:16px}#overlay.fullscreen-menu>.subscreen .shop-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}}
+
+/* Side scenery for hangar / hall of fame screens */
+#overlay.fullscreen-menu:has(>.subscreen:not([hidden])){background-image:radial-gradient(circle at 7% 48%,#36bde533 0 2px,transparent 4px),radial-gradient(circle at 11% 42%,#7e8dff22 0 42px,transparent 44px),radial-gradient(circle at 93% 58%,#b77bff2b 0 3px,transparent 5px),radial-gradient(circle at 89% 52%,#5a71c522 0 58px,transparent 60px),radial-gradient(ellipse at 5% 50%,#1d6b9855 0,transparent 22%),radial-gradient(ellipse at 96% 52%,#583c9b55 0,transparent 24%),radial-gradient(ellipse at 50% 110%,#087e9840 0,transparent 42%),linear-gradient(135deg,#030817 0%,#091a32 52%,#100d29 100%)!important}
+#overlay.fullscreen-menu:has(>.subscreen:not([hidden]))::before{display:block!important;content:"";position:absolute;z-index:0;pointer-events:none;width:clamp(150px,18vw,290px);aspect-ratio:1;left:2%;top:50%;transform:translateY(-50%);border-radius:50%;background:radial-gradient(circle at 35% 32%,#8ce8ff55 0,#3677b955 18%,#1c356e88 48%,#101b3a00 72%);box-shadow:0 0 70px #269cdb22;opacity:.8}
+#overlay.fullscreen-menu:has(>.subscreen:not([hidden]))::after{content:"";position:absolute;z-index:0;pointer-events:none;inset:0;background:radial-gradient(ellipse at 94% 46%,transparent 0 70px,#8d83ff35 71px 72px,transparent 74px),radial-gradient(ellipse at 94% 46%,transparent 0 98px,#70d9ff25 99px 100px,transparent 102px),radial-gradient(circle at 91% 36%,#b9efff 0 2px,transparent 4px),radial-gradient(circle at 97% 67%,#d9a8ff 0 2px,transparent 4px),radial-gradient(circle at 86% 72%,#8beeff 0 1.5px,transparent 3px),radial-gradient(circle at 8% 72%,#9deeff 0 2px,transparent 4px);opacity:.8}
+#overlay.fullscreen-menu>.subscreen{z-index:1}
+@media(max-width:800px){#overlay.fullscreen-menu:has(>.subscreen:not([hidden]))::before{width:120px;left:-32px;opacity:.45}#overlay.fullscreen-menu:has(>.subscreen:not([hidden]))::after{opacity:.42}}
+@media(max-width:520px){#overlay.fullscreen-menu:has(>.subscreen:not([hidden]))::before{width:90px;left:-45px;top:24%;opacity:.3}#overlay.fullscreen-menu:has(>.subscreen:not([hidden]))::after{opacity:.3}}
+/* Keep tall level-complete / game-over panels scrollable from their true top edge. */
+#overlay:not(.fullscreen-menu){place-items:start center;align-content:normal}
+#overlay:not(.fullscreen-menu)>.panel{margin-block:auto}
+/* Final visual correction: preserve the SVG ship's authored position and make hangar side worlds vivid */
+.scene-ship{transform-origin:initial!important;animation:scene-ship-light 3.8s ease-in-out infinite!important}
+.scene-ship-motion{transform-box:fill-box;transform-origin:center;animation:scene-ship-float 4.6s ease-in-out infinite}
+@keyframes scene-ship-float{0%,100%{translate:0 0}50%{translate:7px -11px}}
+@keyframes scene-ship-light{0%,100%{filter:drop-shadow(0 0 7px #54dcff)}50%{filter:drop-shadow(0 0 19px #54dcff) drop-shadow(0 0 30px #4e6dff88)}}
+#overlay.fullscreen-menu:has(>.subscreen:not([hidden]))::before{
+ display:block!important;content:""!important;position:absolute;z-index:0;pointer-events:none;
+ width:clamp(230px,23vw,370px);aspect-ratio:1;left:-3%;top:50%;transform:translateY(-50%);
+ border-radius:50%;
+ background:radial-gradient(circle at 34% 27%,#f0ffff 0 1.5%,#8ceaff 4%,#42a8f4 13%,#2866bd 31%,#1b397e 52%,#101d4a 68%,#0a1535 73%,transparent 75%);
+ box-shadow:0 0 34px #4acbff88,0 0 85px #2689ff66,0 0 150px #245dff33;
+ opacity:1
+}
+#overlay.fullscreen-menu:has(>.subscreen:not([hidden]))::after{
+ display:block!important;content:""!important;position:absolute;z-index:0;pointer-events:none;inset:0;
+ background:
+ radial-gradient(ellipse at 94% 48%,transparent 0 112px,#b6a4ff 113px 115px,#6c8cff99 117px 120px,transparent 123px),
+ radial-gradient(ellipse at 94% 48%,transparent 0 145px,#72dfff99 146px 148px,transparent 151px),
+ radial-gradient(ellipse at 94% 48%,transparent 0 178px,#8d70ff66 179px 181px,transparent 184px),
+ radial-gradient(circle at 94% 48%,#f4eaff 0 2%,#b58cff 7%,#684fd1 23%,#302d79 43%,#171d4a 61%,transparent 66%),
+ radial-gradient(ellipse at 5% 48%,#25cfff55 0,transparent 28%),
+ radial-gradient(ellipse at 96% 50%,#9b5cff55 0,transparent 30%),
+ radial-gradient(circle at 8% 18%,#fff 0 1.5px,transparent 3px),
+ radial-gradient(circle at 16% 78%,#9deeff 0 2px,transparent 4px),
+ radial-gradient(circle at 84% 17%,#fff 0 1.5px,transparent 3px),
+ radial-gradient(circle at 98% 80%,#d9b2ff 0 2px,transparent 4px),
+ radial-gradient(circle at 78% 70%,#8beeff 0 1.5px,transparent 3px);
+ opacity:.98
+}
+#overlay.fullscreen-menu>.subscreen{position:relative;z-index:1}
+@media(max-width:800px){
+ #overlay.fullscreen-menu:has(>.subscreen:not([hidden]))::before{width:190px;left:-82px;opacity:.92}
+ #overlay.fullscreen-menu:has(>.subscreen:not([hidden]))::after{opacity:.72}
+}
+@media(max-width:520px){
+ #overlay.fullscreen-menu:has(>.subscreen:not([hidden]))::before{width:145px;left:-85px;top:24%;opacity:.78}
+ #overlay.fullscreen-menu:has(>.subscreen:not([hidden]))::after{opacity:.56}
+}
+
+/* Keep gameplay and level-complete layouts anchored to the top of the viewport */
+body{align-items:start!important;justify-items:center!important}
+#stage{overflow:hidden!important}
+#overlay:not(.fullscreen-menu){overflow:hidden!important;overscroll-behavior:none!important}
+#overlay:not(.fullscreen-menu) .panel{width:min(100%,520px);max-height:100%;overflow-y:auto;overscroll-behavior:contain;padding:8px 10px 14px}
+
+/* Strong, unmistakable side planets on hangar and records screens */
+#overlay.fullscreen-menu:has(#shopScreen:not([hidden])),
+#overlay.fullscreen-menu:has(#recordsScreen:not([hidden])){isolation:isolate}
+#overlay.fullscreen-menu:has(#shopScreen:not([hidden]))::before,
+#overlay.fullscreen-menu:has(#recordsScreen:not([hidden]))::before{
+ display:block!important;content:""!important;position:absolute;z-index:0;pointer-events:none;
+ width:clamp(280px,29vw,470px);aspect-ratio:1;left:-7%;top:50%;right:auto;transform:translateY(-50%);
+ border-radius:50%;
+ background:radial-gradient(ellipse at 32% 25%,#f4ffff 0 1.5%,#b5f4ff 3%,#69d9ff 8%,#318fe0 18%,#2456a7 38%,#172e69 57%,#0b1740 70%,#050d27 75%,transparent 76%);
+ box-shadow:inset -28px -24px 65px #02091c,0 0 45px #48cfffaa,0 0 110px #2689ff77,0 0 190px #245dff55;
+ opacity:1!important;filter:none!important;animation:hangar-planet-glow 8s ease-in-out infinite!important
+}
+#overlay.fullscreen-menu:has(#shopScreen:not([hidden]))::after,
+#overlay.fullscreen-menu:has(#recordsScreen:not([hidden]))::after{
+ display:block!important;content:""!important;position:absolute;z-index:0;pointer-events:none;inset:0;
+ background:
+ radial-gradient(ellipse at 94% 50%,transparent 0 112px,#f2d9ff 113px 116px,#8d78ff 117px 120px,transparent 122px),
+ radial-gradient(ellipse at 94% 50%,transparent 0 148px,#8cecff 149px 152px,#567bff99 153px 155px,transparent 158px),
+ radial-gradient(ellipse at 94% 50%,transparent 0 184px,#bd8cff 185px 187px,#725aff88 188px 191px,transparent 194px),
+ radial-gradient(circle at 94% 50%,#ffffff 0 1.5%,#e0c5ff 4%,#b17aff 10%,#7651d9 24%,#49348e 43%,#25245f 60%,#111b43 72%,transparent 75%),
+ radial-gradient(ellipse at 96% 50%,#a65cff66 0,transparent 32%),
+ radial-gradient(ellipse at 4% 52%,#19cfff66 0,transparent 32%),
+ radial-gradient(circle at 7% 16%,#fff 0 2px,transparent 4px),
+ radial-gradient(circle at 16% 80%,#a8f4ff 0 2px,transparent 4px),
+ radial-gradient(circle at 82% 17%,#fff 0 2px,transparent 4px),
+ radial-gradient(circle at 98% 82%,#e5baff 0 2px,transparent 4px),
+ radial-gradient(circle at 76% 74%,#8beeff 0 2px,transparent 4px),
+ radial-gradient(circle at 63% 10%,#fff 0 1px,transparent 3px);
+ opacity:1!important
+}
+#overlay.fullscreen-menu:has(#shopScreen:not([hidden]))>.subscreen,
+#overlay.fullscreen-menu:has(#recordsScreen:not([hidden]))>.subscreen{position:relative;z-index:1}
+@keyframes hangar-planet-glow{0%,100%{filter:brightness(.96);box-shadow:inset -28px -24px 65px #02091c,0 0 45px #48cfff99,0 0 110px #2689ff66,0 0 190px #245dff44}50%{filter:brightness(1.13);box-shadow:inset -28px -24px 65px #02091c,0 0 60px #48cfffcc,0 0 135px #2689ff99,0 0 210px #245dff66}}
+@media(max-width:800px){
+ #overlay.fullscreen-menu:has(#shopScreen:not([hidden]))::before,#overlay.fullscreen-menu:has(#recordsScreen:not([hidden]))::before{width:205px;left:-105px;top:24%;opacity:.9!important}
+ #overlay.fullscreen-menu:has(#shopScreen:not([hidden]))::after,#overlay.fullscreen-menu:has(#recordsScreen:not([hidden]))::after{opacity:.82!important}
+}
+@media(max-width:520px){
+ #overlay.fullscreen-menu:has(#shopScreen:not([hidden]))::before,#overlay.fullscreen-menu:has(#recordsScreen:not([hidden]))::before{width:160px;left:-100px;top:20%}
+ #overlay.fullscreen-menu:has(#shopScreen:not([hidden]))::after,#overlay.fullscreen-menu:has(#recordsScreen:not([hidden]))::after{opacity:.65!important}
+}
+
+/* Hide the unused full-screen menu scene during gameplay and result overlays.
+   Its min-height was reserving most of the stage and pushing the result panel down. */
+#overlay:not(.fullscreen-menu)>.menu-layout{display:none!important}
+/* Definitive level-result layout: start at the top; never center an over-height panel */
+#overlay:not(.fullscreen-menu){
+ display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:flex-start!important;
+ padding:12px!important;overflow-y:auto!important;overflow-x:hidden!important;
+}
+#overlay:not(.fullscreen-menu)>.panel{
+ flex:0 0 auto!important;width:min(440px,100%)!important;max-width:440px!important;
+ max-height:none!important;overflow:visible!important;margin:0 auto!important;
+ padding:0 4px 12px!important;
+}
+#overlay:not(.fullscreen-menu)>.panel h2{font-size:clamp(25px,4vw,34px)!important;line-height:1.12!important}
+#overlay:not(.fullscreen-menu)>.panel>p{font-size:14px!important;line-height:1.35!important;margin:7px 0 10px!important}
+#overlay:not(.fullscreen-menu) #start,#overlay:not(.fullscreen-menu) #homeBtn{min-height:42px!important;padding:9px 14px!important;margin:6px auto!important}
+#overlay:not(.fullscreen-menu) #achievementPanel{margin:8px auto 0!important}
+#overlay:not(.fullscreen-menu) #achievementPanel h3{font-size:14px!important;margin:0 0 6px!important}
+#overlay:not(.fullscreen-menu) #achievementList{gap:5px!important}
+#overlay:not(.fullscreen-menu) .achievement{padding:6px 7px!important;font-size:10px!important}
+#overlay:not(.fullscreen-menu) .achievement b{font-size:11px!important}
+#overlay:not(.fullscreen-menu) .achievement small{font-size:9px!important;line-height:1.2!important}
+
+/* Hangar: one continuous midnight-blue nebula, two matching planets; no detached orbital rings */
+#overlay.fullscreen-menu:has(>.subscreen:not([hidden])){
+ background-color:#050d20!important;
+ background-image:
+ radial-gradient(ellipse at 18% 52%,#12658b55 0,transparent 34%),
+ radial-gradient(ellipse at 82% 50%,#51418a44 0,transparent 34%),
+ radial-gradient(ellipse at 50% 110%,#087e9840 0,transparent 42%),
+ linear-gradient(115deg,#030817 0%,#091a32 48%,#0b1530 100%)!important;
+}
+#overlay.fullscreen-menu:has(>.subscreen:not([hidden]))::before{
+ display:block!important;content:""!important;position:absolute;z-index:0;pointer-events:none;
+ width:clamp(230px,22vw,350px);aspect-ratio:1;left:-4%;top:50%;transform:translateY(-50%);
+ border-radius:50%;
+ background:radial-gradient(circle at 34% 27%,#d8fbff 0 1%,#80dfff 4%,#368ed0 17%,#20518f 38%,#142e5b 61%,#08162f 75%,#061126 78%);
+ box-shadow:inset -28px -24px 55px #020817,0 0 42px #36c7ff88,0 0 95px #258cff55;
+ opacity:1!important;filter:none!important;animation:none!important;
+}
+#overlay.fullscreen-menu:has(>.subscreen:not([hidden]))::after{
+ display:block!important;content:""!important;position:absolute;z-index:0;pointer-events:none;inset:0;
+ background:
+ radial-gradient(circle at 91% 49%,#e9e5ff 0 1%,#c2aaff 4%,#8568d4 16%,#51428f 37%,#292d65 59%,#121e43 73%,transparent 76%),
+ radial-gradient(ellipse at 91% 49%,#8d70ff33 0,transparent 32%),
+ radial-gradient(ellipse at 8% 15%,#fff 0 1px,transparent 3px),
+ radial-gradient(ellipse at 16% 78%,#9deeff 0 1.5px,transparent 3px),
+ radial-gradient(ellipse at 78% 16%,#fff 0 1px,transparent 3px),
+ radial-gradient(ellipse at 97% 82%,#e5caff 0 1.5px,transparent 3px),
+ radial-gradient(ellipse at 70% 72%,#8beeff 0 1px,transparent 3px),
+ radial-gradient(ellipse at 58% 10%,#fff 0 1px,transparent 3px);
+ opacity:1!important;
+}
+#overlay.fullscreen-menu:has(>.subscreen:not([hidden]))>.subscreen{z-index:1;position:relative}
+@media(max-width:800px){
+ #overlay.fullscreen-menu:has(>.subscreen:not([hidden]))::before{width:180px;left:-85px}
+ #overlay.fullscreen-menu:has(>.subscreen:not([hidden]))::after{opacity:.82!important}
+}
+@media(max-width:520px){
+ #overlay.fullscreen-menu:has(>.subscreen:not([hidden]))::before{width:140px;left:-90px;top:24%}
+ #overlay.fullscreen-menu:has(>.subscreen:not([hidden]))::after{opacity:.7!important}
+}
+
+/* Final hangar scene override: supersede legacy high-specificity shop-screen pseudo backgrounds */
+#overlay.fullscreen-menu:has(#shopScreen:not([hidden])){
+ background-color:#061329!important;
+ background-image:
+  radial-gradient(ellipse at 18% 48%,#126b9a55 0,transparent 38%),
+  radial-gradient(ellipse at 82% 55%,#354f9250 0,transparent 40%),
+  radial-gradient(ellipse at 50% 105%,#087e9850 0,transparent 45%),
+  linear-gradient(112deg,#030a1a 0%,#071a33 48%,#0a1730 100%)!important;
+ background-size:cover!important;animation:none!important;
+}
+#overlay.fullscreen-menu:has(#shopScreen:not([hidden]))::before{
+ display:block!important;content:""!important;position:absolute;z-index:0;pointer-events:none;
+ width:clamp(320px,34vw,540px)!important;aspect-ratio:1;left:-12%!important;right:auto!important;top:51%!important;
+ transform:translateY(-50%)!important;border-radius:50%;
+ background:radial-gradient(circle at 34% 27%,#d9fbff 0 1%,#91e7ff 4%,#4bb7ed 13%,#286eb7 31%,#1b477f 49%,#102b55 65%,#071a38 76%,transparent 78%)!important;
+ box-shadow:inset -32px -28px 65px #020817,0 0 48px #36c7ff88,0 0 115px #258cff55!important;
+ opacity:.98!important;filter:none!important;animation:none!important;
+}
+#overlay.fullscreen-menu:has(#shopScreen:not([hidden]))::after{
+ display:block!important;content:""!important;position:absolute;z-index:0;pointer-events:none;inset:0;
+ background:
+  radial-gradient(circle at 91% 51%,#c9eaff 0 1%,#83b9ee 4%,#456eaa 13%,#263f70 27%,#142b51 39%,transparent 43%),
+  radial-gradient(ellipse at 82% 53%,#536fc044 0,transparent 35%),
+  radial-gradient(circle at 8% 16%,#fff 0 1.5px,transparent 3px),
+  radial-gradient(circle at 16% 78%,#9deeff 0 1.5px,transparent 3px),
+  radial-gradient(circle at 78% 16%,#fff 0 1.5px,transparent 3px),
+  radial-gradient(circle at 97% 82%,#c7e4ff 0 1.5px,transparent 3px),
+  radial-gradient(circle at 70% 72%,#8beeff 0 1px,transparent 3px),
+  radial-gradient(circle at 58% 10%,#fff 0 1px,transparent 3px),
+  radial-gradient(circle at 42% 88%,#d7eaff 0 1px,transparent 3px);
+ background-size:auto!important;opacity:.9!important;
+}
+#overlay.fullscreen-menu:has(#shopScreen:not([hidden]))>.subscreen{position:relative;z-index:1}
+@media(max-width:800px){
+ #overlay.fullscreen-menu:has(#shopScreen:not([hidden]))::before{width:205px!important;left:-110px!important;top:26%!important}
+ #overlay.fullscreen-menu:has(#shopScreen:not([hidden]))::after{opacity:.82!important}
+}
+@media(max-width:520px){
+ #overlay.fullscreen-menu:has(#shopScreen:not([hidden]))::before{width:160px!important;left:-105px!important;top:22%!important}
+ #overlay.fullscreen-menu:has(#shopScreen:not([hidden]))::after{opacity:.68!important}
+}
+/* Minimal hangar: black space, quiet twinkling stars, no planets / nebula / moving rings */
+#overlay.fullscreen-menu:has(#shopScreen:not([hidden])),
+#overlay.fullscreen-menu:has(#recordsScreen:not([hidden])){
+ background:#02040a!important;
+ background-image:none!important;
+ background-size:auto!important;
+ animation:none!important;
+}
+#overlay.fullscreen-menu:has(#shopScreen:not([hidden]))::before,
+#overlay.fullscreen-menu:has(#recordsScreen:not([hidden]))::before{
+ display:none!important;content:none!important;animation:none!important;background:none!important;box-shadow:none!important;
+}
+#overlay.fullscreen-menu:has(#shopScreen:not([hidden]))::after,
+#overlay.fullscreen-menu:has(#recordsScreen:not([hidden]))::after{
+ display:block!important;content:""!important;position:absolute;inset:0;z-index:0;pointer-events:none;
+ background-color:transparent!important;
+ background-image:
+  radial-gradient(1.5px 1.5px at 12% 18%,#fff 98%,transparent),
+  radial-gradient(1.5px 1.5px at 31% 76%,#dcecff 98%,transparent),
+  radial-gradient(2px 2px at 68% 28%,#fff 98%,transparent),
+  radial-gradient(1.5px 1.5px at 88% 68%,#dcecff 98%,transparent),
+  radial-gradient(1px 1px at 54% 88%,#fff 98%,transparent),
+  radial-gradient(1px 1px at 8% 62%,#dcecff 98%,transparent),
+  radial-gradient(1px 1px at 43% 38%,#fff 98%,transparent),
+  radial-gradient(1.5px 1.5px at 76% 84%,#fff 98%,transparent)!important;
+ background-size:230px 190px,310px 260px,390px 320px,280px 230px,180px 170px,250px 210px,340px 290px,420px 350px!important;
+ opacity:.72!important;animation:quiet-star-twinkle 4.5s ease-in-out infinite!important;
+}
+#overlay.fullscreen-menu:has(#shopScreen:not([hidden]))>.subscreen,
+#overlay.fullscreen-menu:has(#recordsScreen:not([hidden]))>.subscreen{position:relative;z-index:1}
+@keyframes quiet-star-twinkle{0%,100%{opacity:.52}50%{opacity:.88}}
+
+
+/* Final state guard: hidden overlay must not intercept gameplay input. */
+#overlay[hidden]{display:none!important;visibility:hidden!important;pointer-events:none!important}
+/* Separate store screen: matching space backdrop, clear item groups and responsive purchase cards. */
+#overlay.fullscreen-menu:has(#storeScreen:not([hidden])){background:#02040a!important;background-image:none!important;animation:none!important}
+#overlay.fullscreen-menu:has(#storeScreen:not([hidden]))::before{display:none!important;content:none!important}
+#overlay.fullscreen-menu:has(#storeScreen:not([hidden]))::after{display:block!important;content:""!important;position:absolute;inset:0;z-index:0;pointer-events:none;background-image:radial-gradient(1.5px 1.5px at 12% 18%,#fff 98%,transparent),radial-gradient(1.5px 1.5px at 31% 76%,#dcecff 98%,transparent),radial-gradient(2px 2px at 68% 28%,#fff 98%,transparent),radial-gradient(1.5px 1.5px at 88% 68%,#dcecff 98%,transparent),radial-gradient(1px 1px at 54% 88%,#fff 98%,transparent);background-size:230px 190px,310px 260px,390px 320px,280px 230px,180px 170px;opacity:.72;animation:quiet-star-twinkle 4.5s ease-in-out infinite}
+#overlay.fullscreen-menu:has(#storeScreen:not([hidden]))>.subscreen{position:relative;z-index:1}
+.store-section-title{max-width:980px;margin:18px auto 10px;color:#7ee7d4;font-size:12px;font-weight:900;letter-spacing:.18em;text-align:left}
+.store-grid{width:100%;max-width:980px;margin:0 auto 20px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.store-item{min-width:0;padding:20px;border:1px solid #416181;border-radius:18px;background:linear-gradient(145deg,#102b49ee,#111d39ee);box-shadow:0 12px 30px #0005;text-align:left}
+.store-item.permanent{border-color:#3a8b8b;background:linear-gradient(145deg,#103b48ee,#142442ee)}
+.store-icon{font-size:30px;margin-bottom:8px;filter:drop-shadow(0 0 10px #6bdfff66)}
+.store-item h3{margin:0 0 8px;color:#f1f8ff;font-size:19px}
+.store-item p{min-height:48px;margin:0 0 12px;color:#b9cde2;font-size:13px;line-height:1.45}
+.store-owned{margin:8px 0 12px;color:#7ee7d4;font-size:13px;font-weight:800}
+.store-item button{width:100%;min-height:44px;border:1px solid #45c8d8;border-radius:11px;background:linear-gradient(110deg,#116c82,#167e8b);color:white;font-weight:800;cursor:pointer}
+.store-item button:disabled{opacity:.45;cursor:not-allowed;filter:grayscale(.45)}
+@media(max-width:600px){#overlay.fullscreen-menu:has(#storeScreen:not([hidden]))>.subscreen{padding:14px 10px}.store-grid{grid-template-columns:1fr;gap:10px}.store-item{padding:16px}.store-item p{min-height:0}.store-section-title{margin-top:12px}}
+/* Main menu hover feedback: brighter outlines and a clear, restrained neon halo. */
+#overlay.fullscreen-menu #menuScreen .menu-actions button{border:1px solid #587da8;transition:transform .16s ease,filter .16s ease,border-color .16s ease,box-shadow .16s ease}
+#overlay.fullscreen-menu #menuScreen .menu-actions button:hover{border-color:#b9f5ff;filter:brightness(1.22);box-shadow:0 0 0 2px #75eaff55,0 0 24px #48dfff88,0 0 42px #5685ff55,0 10px 28px #0008}
+#overlay.fullscreen-menu #menuScreen .menu-actions button:focus-visible{outline:3px solid #fff0a0;outline-offset:4px;box-shadow:0 0 0 2px #75eaff66,0 0 25px #48dfff88,0 10px 28px #0008}
+#overlay.fullscreen-menu #menuScreen .menu-actions .menu-primary:hover{border-color:#d8ffff;box-shadow:0 0 0 2px #8df5ff88,0 0 30px #29d9ffbb,0 0 48px #9563f288,0 10px 28px #0008}
+@media(prefers-reduced-motion:reduce){.scene-ship-motion{animation:none!important}}
+/* Result screen: the overlay itself is the only scroll container. */
+#stage>#overlay:not(.fullscreen-menu){position:absolute!important;inset:0!important;display:block!important;box-sizing:border-box;width:auto!important;height:auto!important;min-height:0!important;max-height:none!important;padding:12px 12px 18px!important;overflow-x:hidden!important;overflow-y:scroll!important;overscroll-behavior:contain!important;-webkit-overflow-scrolling:touch!important;touch-action:pan-y!important;scrollbar-gutter:stable;}
+#stage>#overlay:not(.fullscreen-menu)>.panel{display:block!important;position:relative!important;box-sizing:border-box;width:min(440px,100%)!important;max-width:440px!important;height:auto!important;min-height:0!important;max-height:none!important;overflow:visible!important;margin:0 auto!important;padding:0 4px 16px!important;}
+#stage>#overlay:not(.fullscreen-menu) #achievementList{max-height:none!important;overflow:visible!important;touch-action:auto!important;}
+/* On phones, level results must scroll in the viewport, not inside the clipped game stage. */
+@media(max-width:650px),(max-height:600px){
+ #stage>#overlay:not(.fullscreen-menu){position:fixed!important;inset:0!important;z-index:1000!important;width:100vw!important;height:100vh!important;height:100dvh!important;max-height:100vh!important;max-height:100dvh!important;overflow-x:hidden!important;overflow-y:auto!important;overscroll-behavior-y:contain!important;-webkit-overflow-scrolling:touch!important;touch-action:pan-y!important;}
+ #stage>#overlay:not(.fullscreen-menu)>.panel{width:min(440px,100%)!important;max-height:none!important;overflow:visible!important;}
+}
+@media(max-height:600px){
+ #stage>#overlay:not(.fullscreen-menu) #achievementList{grid-template-columns:1fr!important;gap:8px!important;}
+ #stage>#overlay:not(.fullscreen-menu) .achievement{padding:9px 10px!important;font-size:12px!important;}
+ #stage>#overlay:not(.fullscreen-menu) .achievement b{font-size:13px!important;}
+ #stage>#overlay:not(.fullscreen-menu) .achievement small{font-size:10px!important;}
+}
+/* Mobile gameplay: use the full phone width so the landscape playfield is as tall and readable as possible, without cropping or stretching it. */
+@media(max-width:650px){
+ body:not(.menu-active){padding:0!important}
+ body:not(.menu-active) main{width:100vw!important;max-width:none!important;margin:0!important}
+ body:not(.menu-active) #stage{width:100vw!important;border-left:0!important;border-right:0!important;border-radius:0!important}
+ body:not(.menu-active) canvas{width:100vw!important;height:auto!important;max-width:none!important}
+}
+
+/* Responsive desktop playfield: use the available monitor space without changing the game's logical 800×500 canvas. */
+@media (min-width: 651px){
+ body:not(.menu-active){padding:clamp(12px,1.4vw,24px)}
+ body:not(.menu-active) main{width:min(1500px,calc(100vw - 48px),calc((100svh - 250px)*1.6));max-width:none}
+ body:not(.menu-active) #stage{width:100%}
+}
+@media (min-width: 651px) and (max-height: 650px){
+ body:not(.menu-active) main{width:min(1500px,calc(100vw - 36px),calc((100svh - 190px)*1.6))}
+}
+
+/* HiDPI result: let desktop pause/result panels scale with the enlarged playfield. */
+@media (min-width:651px){
+ #stage>#overlay:not(.fullscreen-menu){padding:clamp(20px,2.2vw,34px)!important}
+ #stage>#overlay:not(.fullscreen-menu)>.panel{width:min(760px,calc(100% - 48px))!important;max-width:760px!important;padding:8px 12px 24px!important}
+ #stage>#overlay:not(.fullscreen-menu)>.panel h2{font-size:clamp(34px,3.2vw,48px)!important;line-height:1.12!important}
+ #stage>#overlay:not(.fullscreen-menu)>.panel>p{font-size:clamp(17px,1.35vw,21px)!important;line-height:1.5!important;margin:12px 0 18px!important}
+ #stage>#overlay:not(.fullscreen-menu) #start,#stage>#overlay:not(.fullscreen-menu) #homeBtn{width:min(100%,520px)!important;min-height:58px!important;padding:14px 24px!important;font-size:clamp(17px,1.35vw,21px)!important;margin:10px auto!important}
+ #stage>#overlay:not(.fullscreen-menu) #achievementPanel{max-width:720px!important;margin:18px auto 0!important}
+ #stage>#overlay:not(.fullscreen-menu) #achievementPanel h3{font-size:clamp(18px,1.5vw,22px)!important;margin:0 0 12px!important}
+ #stage>#overlay:not(.fullscreen-menu) #achievementList{gap:10px!important}
+ #stage>#overlay:not(.fullscreen-menu) .achievement{padding:12px 14px!important;font-size:clamp(13px,1vw,16px)!important;border-radius:12px!important}
+ #stage>#overlay:not(.fullscreen-menu) .achievement b{font-size:clamp(14px,1.05vw,17px)!important}
+ #stage>#overlay:not(.fullscreen-menu) .achievement small{font-size:clamp(11px,.85vw,14px)!important;line-height:1.35!important}
+ #stage>#overlay:not(.fullscreen-menu) #runStats{max-width:720px!important;gap:10px!important}
+ #stage>#overlay:not(.fullscreen-menu) .result-item{padding:12px 14px!important;font-size:clamp(14px,1vw,17px)!important}
+}
+@media (min-width:651px) and (max-width:1000px){
+ #stage>#overlay:not(.fullscreen-menu)>.panel{width:min(660px,90%)!important}
+ #stage>#overlay:not(.fullscreen-menu) #achievementList{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+}
+/* Center result copy and achievement counter on every level.
+   Keep the achievement tiles themselves left-aligned for readability. */
+#overlay:not(.fullscreen-menu) #gamePanel{
+ text-align:center!important;
+}
+#overlay:not(.fullscreen-menu) #gamePanel #message{
+ display:block!important;
+ width:100%!important;
+ max-width:430px!important;
+ margin:10px auto 14px!important;
+ text-align:center!important;
+}
+#overlay:not(.fullscreen-menu) #gamePanel #achievementPanel h3{
+ display:block!important;
+ width:100%!important;
+ text-align:center!important;
+}
+#overlay:not(.fullscreen-menu) #gamePanel #achievementPanel{
+ text-align:left!important;
+}
+/* Upgrade laboratory polish: richer item hierarchy without changing prices or effects. */
+#overlay.fullscreen-menu:has(#storeScreen:not([hidden])) .store-section-title{
+ display:flex;align-items:center;gap:14px;margin:26px auto 13px;color:#8ceee5;
+}
+#overlay.fullscreen-menu:has(#storeScreen:not([hidden])) .store-section-title::after{
+ content:"";height:1px;flex:1;background:linear-gradient(90deg,#56d8e888,transparent);
+}
+#overlay.fullscreen-menu:has(#storeScreen:not([hidden])) .store-item{
+ position:relative;isolation:isolate;overflow:hidden;padding:22px;
+ border:1px solid #477394;border-radius:20px;
+ background:radial-gradient(ellipse at 12% 0%,#3b83a633,transparent 52%),linear-gradient(145deg,#132f50f5,#101a35f5 72%);
+ box-shadow:0 16px 36px #0006,inset 0 1px #ffffff12;
+ transition:transform .2s ease,border-color .2s ease,box-shadow .2s ease;
+}
+#overlay.fullscreen-menu:has(#storeScreen:not([hidden])) .store-item::before{
+ content:"";position:absolute;z-index:-1;inset:0 0 auto;height:3px;
+ background:linear-gradient(90deg,transparent,#61e9f4,#9c8bff,transparent);opacity:.85;
+}
+#overlay.fullscreen-menu:has(#storeScreen:not([hidden])) .store-item:hover{
+ transform:translateY(-3px);border-color:#82eaff;
+ box-shadow:0 20px 42px #0008,0 0 24px #48dfff25,inset 0 1px #ffffff1c;
+}
+#overlay.fullscreen-menu:has(#storeScreen:not([hidden])) .store-item.permanent{
+ border-color:#438f91;
+ background:radial-gradient(ellipse at 12% 0%,#27c8b533,transparent 54%),linear-gradient(145deg,#123c49f5,#111b37f5 72%);
+}
+#overlay.fullscreen-menu:has(#storeScreen:not([hidden])) .store-item.permanent::before{
+ background:linear-gradient(90deg,transparent,#4ee3c7,#62baff,transparent);
+}
+#overlay.fullscreen-menu:has(#storeScreen:not([hidden])) .store-icon{
+ display:grid;place-items:center;width:58px;height:58px;margin:0 0 14px;
+ border:1px solid #6bdcf877;border-radius:17px;
+ background:radial-gradient(circle at 35% 25%,#78efff44,#263e6a99 70%);
+ box-shadow:0 0 22px #4bdcff25,inset 0 1px #ffffff22;
+ font-size:30px;filter:drop-shadow(0 0 8px #6bdfff66);
+}
+#overlay.fullscreen-menu:has(#storeScreen:not([hidden])) .store-item.permanent .store-icon{
+ border-color:#64e5c688;background:radial-gradient(circle at 35% 25%,#76ffe044,#214f5c99 70%);
+ box-shadow:0 0 22px #48f0cb25,inset 0 1px #ffffff22;
+}
+#overlay.fullscreen-menu:has(#storeScreen:not([hidden])) .store-item h3{font-size:20px;letter-spacing:.01em}
+#overlay.fullscreen-menu:has(#storeScreen:not([hidden])) .store-item p{color:#bfd2e9;font-size:13px;line-height:1.55}
+#overlay.fullscreen-menu:has(#storeScreen:not([hidden])) .store-owned{
+ display:inline-flex;align-items:center;min-height:30px;padding:5px 11px;
+ border:1px solid #5bd8c777;border-radius:999px;
+ background:linear-gradient(100deg,#123e4b99,#172e4d99);
+ color:#aaffeb;font-size:12px;letter-spacing:.025em;
+}
+#overlay.fullscreen-menu:has(#storeScreen:not([hidden])) .store-item button{
+ min-height:48px;border:1px solid #8ceeff99;border-radius:12px;
+ background:linear-gradient(105deg,#13aeb4,#287fcb 62%,#6c63d9);
+ color:#fff;font-size:14px;font-weight:900;letter-spacing:.02em;
+ box-shadow:0 7px 20px #0004,0 0 18px #3ad9ec22;
+ transition:filter .16s ease,transform .16s ease,box-shadow .16s ease;
+}
+#overlay.fullscreen-menu:has(#storeScreen:not([hidden])) .store-item.permanent button{
+ background:linear-gradient(105deg,#13b99c,#248cbb 62%,#526bd4);
+}
+#overlay.fullscreen-menu:has(#storeScreen:not([hidden])) .store-item button:not(:disabled):hover{
+ filter:brightness(1.16);transform:translateY(-1px);
+ box-shadow:0 9px 24px #0006,0 0 22px #49e8ed55;
+}
+#overlay.fullscreen-menu:has(#storeScreen:not([hidden])) .store-item button:focus-visible{
+ outline:3px solid #fff0a0;outline-offset:3px;
+}
+#overlay.fullscreen-menu:has(#storeScreen:not([hidden])) .store-item button:disabled{
+ border-color:#52647c;background:linear-gradient(100deg,#35475d,#29384e);
+ color:#aab8ca;opacity:.72;filter:none;box-shadow:none;
+}
+@media(max-width:600px){
+ #overlay.fullscreen-menu:has(#storeScreen:not([hidden])) .store-item{padding:17px}
+ #overlay.fullscreen-menu:has(#storeScreen:not([hidden])) .store-item h3{font-size:18px}
+ #overlay.fullscreen-menu:has(#storeScreen:not([hidden])) .store-icon{width:50px;height:50px;font-size:26px}
+}
+@media(prefers-reduced-motion:reduce){
+ #overlay.fullscreen-menu:has(#storeScreen:not([hidden])) .store-item,
+ #overlay.fullscreen-menu:has(#storeScreen:not([hidden])) .store-item button{transition:none!important}
+ #overlay.fullscreen-menu:has(#storeScreen:not([hidden])) .store-item:hover,
+ #overlay.fullscreen-menu:has(#storeScreen:not([hidden])) .store-item button:not(:disabled):hover{transform:none}
+}
+
+
+#overlay.fullscreen-menu:has(#storeScreen:not([hidden])) .store-item.permanent button[data-store-runs] + button[data-store-runs]{margin-top:8px}
+/* Hall of Fame: collectible achievement medals */
+#overlay.fullscreen-menu>.hall-screen{width:min(1120px,calc(100vw - 64px));max-width:1120px}
+.hall-hero{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:22px;margin:0 auto 24px;padding:22px 26px;border:1px solid #78c9ff55;border-radius:22px;background:radial-gradient(circle at 12% 50%,#2c74a755,transparent 34%),linear-gradient(115deg,#102b4b,#171c40 65%,#282044);box-shadow:0 16px 38px #0005,inset 0 1px #ffffff18;text-align:left}
+.hall-hero-orb{display:grid;place-items:center;width:78px;height:78px;border-radius:50%;font-size:38px;background:radial-gradient(circle at 35% 28%,#fff5bf,#dba94a 35%,#79532c 72%);box-shadow:0 0 0 7px #f4d47b18,0 0 32px #f7c85a66,inset 0 2px 8px #fff9}
+.hall-hero-copy{display:grid;gap:3px}.hall-eyebrow{color:#7ee7d4;font-size:10px;font-weight:900;letter-spacing:.16em}.hall-hero-copy strong{color:#ffe28a;font-size:clamp(34px,6vw,58px);line-height:1.05;font-variant-numeric:tabular-nums;text-shadow:0 0 22px #ffc65b55}.hall-hero-copy small{color:#a9bdd3;font-size:10px;font-weight:800;letter-spacing:.14em}.hall-total{display:grid;gap:5px;text-align:right}.hall-total b{color:#fff;font-size:clamp(21px,3vw,30px);font-variant-numeric:tabular-nums}.hall-total span{color:#a9bdd3;font-size:12px}
+.hall-collection{padding:22px;border:1px solid #4b669255;border-radius:22px;background:linear-gradient(145deg,#0c2039e8,#111b36e8);box-shadow:0 16px 40px #0004;text-align:left}.hall-section-heading{display:flex;align-items:end;justify-content:space-between;gap:14px;margin-bottom:12px}.hall-section-heading h3{margin:4px 0 0;color:#f0f6ff;font-size:clamp(20px,3vw,27px)}.hall-section-heading>span{color:#ffe28a;font-size:24px;font-weight:900;font-variant-numeric:tabular-nums}.hall-progress{height:9px;margin-bottom:20px;overflow:hidden;border-radius:99px;background:#071426;border:1px solid #294663}.hall-progress i{display:block;width:0;height:100%;border-radius:99px;background:linear-gradient(90deg,#16b8a6,#7ee7d4,#ffe27a);box-shadow:0 0 14px #55e8d588;transition:width .5s ease}
+.hall-achievement-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:13px}.hall-achievement{position:relative;display:grid;grid-template-columns:64px minmax(0,1fr);align-items:center;gap:12px;min-height:112px;padding:14px;border:1px solid #34516e;border-radius:16px;background:linear-gradient(145deg,#142c49,#0d1d34);overflow:hidden}.hall-achievement::after{content:"";position:absolute;inset:auto -25px -45px auto;width:110px;height:110px;border-radius:50%;background:radial-gradient(circle,#4b8fc322,transparent 70%);pointer-events:none}.hall-achievement.is-unlocked{border-color:#b99a43;background:linear-gradient(145deg,#3b321d,#1c2940);box-shadow:inset 0 1px #fff2,0 0 22px #e6bb4920}.hall-medal{display:grid;place-items:center;width:58px;height:58px;border-radius:50%;font-size:27px;color:#ffe9a4;background:radial-gradient(circle at 35% 25%,#ffe8a3,#c58a34 48%,#66431e 78%);border:3px solid #f5d477;box-shadow:0 0 0 4px #f5d47718,0 6px 15px #0006}.hall-achievement:not(.is-unlocked) .hall-medal{filter:grayscale(1);opacity:.38;background:radial-gradient(circle,#68798b,#27364a);border-color:#64758a;box-shadow:none}.hall-achievement-copy{position:relative;z-index:1;min-width:0}.hall-achievement-copy b{display:block;color:#eaf3ff;font-size:14px;line-height:1.25}.hall-achievement-copy p{margin:5px 0 7px;color:#a9bdd3;font-size:11px;line-height:1.35}.hall-achievement-copy small{color:#6f91b6;font-size:9px;font-weight:900;letter-spacing:.1em}.hall-achievement.is-unlocked .hall-achievement-copy small{color:#ffe28a}.hall-footnote{max-width:720px;margin:18px auto 0;color:#91a9c8;font-size:12px;line-height:1.5;text-align:center}
+@media(max-width:800px){#overlay.fullscreen-menu>.hall-screen{width:calc(100vw - 28px)}.hall-achievement-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.hall-hero{gap:14px;padding:18px}.hall-hero-orb{width:64px;height:64px;font-size:31px}}
+@media(max-width:520px){#overlay.fullscreen-menu>.hall-screen{width:100%;padding:14px 10px}.hall-hero{grid-template-columns:auto minmax(0,1fr);gap:12px;padding:14px;margin-bottom:14px}.hall-hero-orb{width:54px;height:54px;font-size:26px}.hall-total{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;padding-top:10px;border-top:1px solid #ffffff18;text-align:left}.hall-total b{font-size:22px}.hall-collection{padding:14px 10px}.hall-achievement-grid{grid-template-columns:1fr;gap:9px}.hall-achievement{min-height:88px;grid-template-columns:54px minmax(0,1fr);padding:11px}.hall-medal{width:48px;height:48px;font-size:23px}.hall-achievement-copy b{font-size:13px}}
+@media(prefers-reduced-motion:reduce){.hall-progress i{transition:none!important}}
+
+/* Five-world galaxy map */
+#overlay.fullscreen-menu>.galaxy-screen{width:min(1240px,calc(100vw - 64px));max-width:1240px}
+.galaxy-overview{display:grid;grid-template-columns:74px minmax(0,1fr) minmax(130px,220px);align-items:center;gap:18px;margin:0 auto 22px;padding:18px 22px;border:1px solid #6b8bd255;border-radius:20px;background:radial-gradient(circle at 8% 50%,#287fc655,transparent 34%),linear-gradient(110deg,#102b4b,#171c40 65%,#282044);box-shadow:0 14px 34px #0005,inset 0 1px #ffffff18;text-align:left}
+.galaxy-overview-orb{display:grid;place-items:center;width:68px;height:68px;border-radius:50%;font-size:32px;background:radial-gradient(circle at 35% 28%,#e4faff,#59b8ec 28%,#254b91 68%,#101b43);box-shadow:0 0 0 5px #69d9ff18,0 0 28px #53cfff66}
+.galaxy-overview>div:nth-child(2){display:grid;gap:4px}.galaxy-overview strong{color:#f1f7ff;font-size:clamp(20px,3vw,28px)}.galaxy-overview small{color:#a9bdd3;font-size:11px}.galaxy-progress{height:10px;overflow:hidden;border:1px solid #385878;border-radius:99px;background:#071426}.galaxy-progress i{display:block;width:0;height:100%;border-radius:inherit;background:linear-gradient(90deg,#16b8a6,#7ee7d4,#ffe27a);box-shadow:0 0 14px #55e8d588;transition:width .5s ease}
+.galaxy-world-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px;position:relative}
+.galaxy-world{font:inherit;color:inherit;cursor:pointer;width:100%;transition:transform .18s ease,border-color .18s ease,box-shadow .18s ease}
+.galaxy-world:disabled{cursor:not-allowed}
+.galaxy-world:not(:disabled):hover{transform:translateY(-3px);border-color:var(--world-accent);box-shadow:0 0 24px color-mix(in srgb,var(--world-accent) 28%,transparent)}
+.galaxy-world-detail{margin:18px 0 8px;padding:16px;border:1px solid #31516d;border-radius:18px;background:linear-gradient(145deg,#10233bde,#081629ed);box-shadow:0 14px 34px #0005}
+.galaxy-detail-heading{display:grid;grid-template-columns:auto 1fr;gap:14px;align-items:center;margin-bottom:14px}
+.galaxy-detail-heading h3{margin:0;color:#eaf7ff;font-size:clamp(16px,2.4vw,22px)}
+.galaxy-detail-heading p{margin:4px 0 0;color:#9eb5d4;font-size:12px}
+.galaxy-level-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.galaxy-level-card{display:grid;gap:7px;min-width:0;padding:13px;border:1px solid #35516e;border-radius:13px;background:#0b1c31;color:#eaf4ff;text-align:left}
+.galaxy-level-card strong{font-size:13px}.galaxy-level-card small{color:#9db6d2;font-size:11px;line-height:1.4}
+.galaxy-level-card button{width:100%;min-height:38px}
+.galaxy-level-card.is-complete{border-color:#b99a43}.galaxy-level-card.is-current{border-color:#65e8d5;box-shadow:inset 0 0 18px #25cbb51a}
+.galaxy-level-card.is-locked{opacity:.55}
+@media(max-width:680px){.galaxy-world-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.galaxy-level-grid{grid-template-columns:1fr}.galaxy-detail-heading{grid-template-columns:1fr}.galaxy-world-detail{padding:12px}}
+
+.galaxy-world{--world-accent:#7ee7d4;position:relative;display:grid;align-content:start;gap:9px;min-width:0;min-height:230px;padding:15px 12px;border:1px solid color-mix(in srgb,var(--world-accent) 42%,#294663);border-radius:17px;background:linear-gradient(160deg,color-mix(in srgb,var(--world-accent) 13%,#142b49),#0b1930 75%);box-shadow:0 12px 26px #0004;overflow:hidden;text-align:center}
+.galaxy-world::before{content:"";position:absolute;inset:0 0 auto;height:3px;background:linear-gradient(90deg,transparent,var(--world-accent),transparent);opacity:.85}
+.galaxy-world.is-complete{border-color:color-mix(in srgb,var(--world-accent) 72%,#fff);box-shadow:0 0 20px color-mix(in srgb,var(--world-accent) 18%,transparent),0 12px 26px #0004}
+.galaxy-world.is-current{border-color:var(--world-accent);box-shadow:0 0 0 1px var(--world-accent),0 0 28px color-mix(in srgb,var(--world-accent) 30%,transparent),0 12px 26px #0005;transform:translateY(-4px)}
+.galaxy-world.is-locked{filter:saturate(.48);opacity:.68}
+.galaxy-planet{display:grid;place-items:center;width:82px;height:82px;margin:5px auto 2px;border-radius:50%;font-size:29px;background:radial-gradient(circle at 32% 26%,#fff 0 2%,var(--world-accent) 10%,color-mix(in srgb,var(--world-accent) 42%,#15203e) 52%,#090f24 78%);box-shadow:0 0 0 5px color-mix(in srgb,var(--world-accent) 12%,transparent),0 0 26px color-mix(in srgb,var(--world-accent) 42%,transparent),inset -12px -10px 20px #02081799}
+.galaxy-world.is-locked .galaxy-planet{background:radial-gradient(circle at 32% 26%,#8291a3,#344358 46%,#101a2c 78%);box-shadow:0 0 0 5px #71839a12}
+.galaxy-world h3{margin:0;color:#f0f6ff;font-size:13px;line-height:1.3;min-height:34px}.galaxy-world p{margin:0;color:#9eb5d4;font-size:10px;line-height:1.4;min-height:29px}
+.galaxy-status{justify-self:center;align-self:end;padding:5px 9px;border:1px solid #56718c;border-radius:99px;color:#b9cde3;background:#0a1a30;font-size:9px;font-weight:900;letter-spacing:.1em}
+.galaxy-world.is-complete .galaxy-status{border-color:#b99a43;color:#ffe28a;background:#3b321d}.galaxy-world.is-current .galaxy-status{border-color:var(--world-accent);color:var(--world-accent);background:#10283b}
+.galaxy-footnote{max-width:760px;margin:18px auto 0;color:#91a9c8;font-size:12px;line-height:1.5;text-align:center}
+@media(max-width:950px){.galaxy-world-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.galaxy-world{min-height:210px}}
+@media(max-width:650px){#overlay.fullscreen-menu>.galaxy-screen{width:100%;padding:14px 10px}.galaxy-overview{grid-template-columns:56px minmax(0,1fr);gap:12px;padding:13px;margin-bottom:14px}.galaxy-overview-orb{width:52px;height:52px;font-size:24px}.galaxy-progress{grid-column:1/-1}.galaxy-world-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.galaxy-world{min-height:190px;padding:12px 8px}.galaxy-planet{width:68px;height:68px;font-size:24px}.galaxy-world h3{font-size:12px}.galaxy-world p{font-size:9px}}
+@media(max-width:360px){.galaxy-world-grid{grid-template-columns:1fr}.galaxy-world{min-height:150px;grid-template-columns:66px minmax(0,1fr);grid-template-rows:auto auto;align-items:center;text-align:left}.galaxy-planet{grid-row:1/4;width:58px;height:58px;margin:0}.galaxy-world h3,.galaxy-world p{min-height:0}.galaxy-status{justify-self:start}}
+@media(prefers-reduced-motion:reduce){.galaxy-progress i{transition:none!important}.galaxy-world.is-current{transform:none}}
+/* Final galaxy-only override: keep a clean starfield and remove all planet artwork. */
+#overlay.fullscreen-menu:has(#galaxyScreen:not([hidden])){
+ background-color:#020611!important;
+ background-image:radial-gradient(ellipse at 48% 46%,#102b4b55 0,transparent 58%),linear-gradient(145deg,#030816 0%,#07162b 48%,#050b19 100%)!important;
+ background-size:100% 100%!important;
+ animation:none!important;
+}
+#overlay.fullscreen-menu:has(#galaxyScreen:not([hidden]))::before{
+ display:none!important;content:none!important;background:none!important;box-shadow:none!important;
+}
+#overlay.fullscreen-menu:has(#galaxyScreen:not([hidden]))::after{
+ position:absolute;inset:0;z-index:0;pointer-events:none;display:block!important;content:""!important;
+ background-color:transparent!important;
+ background-image:radial-gradient(1.5px 1.5px at 12% 18%,#fff 98%,transparent),radial-gradient(1.5px 1.5px at 31% 76%,#dcecff 98%,transparent),radial-gradient(2px 2px at 68% 28%,#fff 98%,transparent),radial-gradient(1.5px 1.5px at 88% 68%,#dcecff 98%,transparent),radial-gradient(1px 1px at 54% 88%,#fff 98%,transparent),radial-gradient(1px 1px at 8% 62%,#dcecff 98%,transparent),radial-gradient(1px 1px at 43% 38%,#fff 98%,transparent),radial-gradient(1.5px 1.5px at 76% 84%,#fff 98%,transparent)!important;
+ background-size:230px 190px,310px 260px,390px 320px,280px 230px,180px 170px,250px 210px,340px 290px,420px 350px!important;
+ opacity:.82!important;animation:quiet-star-twinkle 4.5s ease-in-out infinite!important;
+}
+#overlay.fullscreen-menu:has(#galaxyScreen:not([hidden]))>#galaxyScreen{position:relative;z-index:1}
+
+/* Hangar + store visual pass: original midnight-blue starfield and HUD-matched cyan accents.
+   CSS-only presentation update; ship stats, prices, purchases and game rules are untouched. */
+#overlay.fullscreen-menu:has(#shopScreen:not([hidden])),
+#overlay.fullscreen-menu:has(#storeScreen:not([hidden])){
+ background-color:#071426!important;
+ background-image:
+  radial-gradient(ellipse at 22% 16%,#17436a66 0,transparent 42%),
+  radial-gradient(ellipse at 82% 78%,#123b5866 0,transparent 40%),
+  linear-gradient(155deg,#102a45 0%,#08182d 52%,#050e1d 100%)!important;
+ background-size:cover!important;
+ animation:none!important;
+}
+#overlay.fullscreen-menu:has(#shopScreen:not([hidden]))::before,
+#overlay.fullscreen-menu:has(#storeScreen:not([hidden]))::before{
+ display:none!important;content:none!important;background:none!important;box-shadow:none!important;
+}
+#overlay.fullscreen-menu:has(#shopScreen:not([hidden]))::after,
+#overlay.fullscreen-menu:has(#storeScreen:not([hidden]))::after{
+ display:block!important;content:""!important;position:absolute;inset:0;z-index:0;pointer-events:none;
+ background-color:transparent!important;
+ background-image:
+  radial-gradient(1.5px 1.5px at 8% 17%,#d9f5ff 98%,transparent),
+  radial-gradient(1px 1px at 19% 73%,#8cecff 98%,transparent),
+  radial-gradient(1.5px 1.5px at 34% 31%,#fff 98%,transparent),
+  radial-gradient(1px 1px at 53% 86%,#a8eaff 98%,transparent),
+  radial-gradient(1.5px 1.5px at 71% 21%,#fff 98%,transparent),
+  radial-gradient(1px 1px at 88% 64%,#8cecff 98%,transparent),
+  radial-gradient(1px 1px at 96% 12%,#fff 98%,transparent);
+ background-size:260px 210px,330px 270px,390px 320px,280px 230px,420px 350px,310px 250px,360px 290px!important;
+ opacity:.58!important;animation:quiet-star-twinkle 6s ease-in-out infinite!important;
+}
+#overlay.fullscreen-menu:has(#shopScreen:not([hidden]))>.subscreen,
+#overlay.fullscreen-menu:has(#storeScreen:not([hidden]))>.subscreen{
+ position:relative;z-index:1;
+ border:1px solid #34516e;
+ border-radius:22px;
+ background:linear-gradient(155deg,#10243aee 0%,#0b1c31f2 58%,#0a192cf2 100%);
+ box-shadow:0 22px 65px #0008,inset 0 1px #d5f3ff12;
+}
+#overlay.fullscreen-menu:has(#shopScreen:not([hidden])) .subscreen-top,
+#overlay.fullscreen-menu:has(#storeScreen:not([hidden])) .subscreen-top{
+ padding-bottom:18px;margin-bottom:22px;
+ border-bottom:1px solid #294663;
+}
+#overlay.fullscreen-menu:has(#shopScreen:not([hidden])) .subscreen-top h2,
+#overlay.fullscreen-menu:has(#storeScreen:not([hidden])) .subscreen-top h2{
+ color:#f4f8ff;letter-spacing:.1em;text-shadow:0 0 22px #65dfff22;
+}
+#overlay.fullscreen-menu:has(#shopScreen:not([hidden])) .subscreen-top p,
+#overlay.fullscreen-menu:has(#storeScreen:not([hidden])) .subscreen-top p{
+ color:#b0c5dc;line-height:1.5;
+}
+#overlay.fullscreen-menu:has(#shopScreen:not([hidden])) .shop-balance,
+#overlay.fullscreen-menu:has(#storeScreen:not([hidden])) .shop-balance{
+ border-color:#54718d;background:linear-gradient(110deg,#102b43,#172a42);
+ box-shadow:inset 0 1px #ffffff12,0 0 18px #3bc9e51a;
+}
+#overlay.fullscreen-menu:has(#shopScreen:not([hidden])) .shop-item{
+ border-color:#34516e;border-radius:17px;
+ background:linear-gradient(145deg,#142b45f5,#0d1d33f5);
+ box-shadow:0 12px 28px #0005,inset 0 1px #ffffff10;
+}
+#overlay.fullscreen-menu:has(#shopScreen:not([hidden])) .shop-item::before{
+ height:2px;opacity:.8;
+}
+#overlay.fullscreen-menu:has(#shopScreen:not([hidden])) .shop-item h3{
+ color:#f4f8ff;font-size:17px;
+}
+#overlay.fullscreen-menu:has(#shopScreen:not([hidden])) .shop-item p{
+ color:#b0c5dc;font-size:13px;line-height:1.45;
+}
+#overlay.fullscreen-menu:has(#shopScreen:not([hidden])) .shop-spec{
+ border-color:#34516e;background:#0a1a2e;color:#b9cde0;font-size:11px;
+}
+#overlay.fullscreen-menu:has(#shopScreen:not([hidden])) .shop-spec b{
+ color:#edf7ff;font-size:12px;
+}
+#overlay.fullscreen-menu:has(#shopScreen:not([hidden])) .shop-ability{
+ border-color:#398c9b;background:linear-gradient(100deg,#10394a,#142a46);color:#d1faff;
+}
+#overlay.fullscreen-menu:has(#shopScreen:not([hidden])) .shop-item button{
+ min-height:44px;border:1px solid #55d5d8;
+ background:linear-gradient(100deg,#137e83,#246eb2);color:#f4ffff;
+}
+#overlay.fullscreen-menu:has(#shopScreen:not([hidden])) .shop-item button:disabled{
+ border-color:#3a536d;background:#1a3048;color:#b2c4d7;opacity:.88;filter:none;
+}
+#overlay.fullscreen-menu:has(#shopScreen:not([hidden])) .shop-item.selected{
+ border-color:#65e8dc;
+ box-shadow:0 0 0 1px #65e8dc,0 0 24px #31c9c044,0 14px 32px #0007;
+}
+#overlay.fullscreen-menu:has(#shopScreen:not([hidden])) .shop-launch{
+ border-color:#8ef4ed;background:linear-gradient(100deg,#16a99e,#267fc4 62%,#4268bd);
+ box-shadow:0 0 24px #29c8ed30,0 10px 26px #0006;
+}
+#overlay.fullscreen-menu:has(#shopScreen:not([hidden])) .shop-note,
+#overlay.fullscreen-menu:has(#storeScreen:not([hidden])) .shop-note{
+ color:#9fb8d0;
+}
+#overlay.fullscreen-menu:has(#storeScreen:not([hidden])) .store-section-title{
+ display:flex;align-items:center;gap:14px;color:#7ee7d4;
+}
+#overlay.fullscreen-menu:has(#storeScreen:not([hidden])) .store-section-title::after{
+ content:"";height:1px;flex:1;background:linear-gradient(90deg,#3b8797aa,transparent);
+}
+#overlay.fullscreen-menu:has(#storeScreen:not([hidden])) .store-item{
+ position:relative;overflow:hidden;border-color:#34516e;border-radius:18px;
+ background:linear-gradient(145deg,#142b45f5,#0d1d33f5);
+ box-shadow:0 12px 28px #0005,inset 0 1px #ffffff10;
+ transition:transform .18s ease,border-color .18s ease,box-shadow .18s ease;
+}
+#overlay.fullscreen-menu:has(#storeScreen:not([hidden])) .store-item::before{
+ content:"";position:absolute;inset:0 0 auto;height:2px;
+ background:linear-gradient(90deg,transparent,#48cbd4,transparent);opacity:.75;
+}
+#overlay.fullscreen-menu:has(#storeScreen:not([hidden])) .store-item.permanent{
+ border-color:#398c8b;background:linear-gradient(145deg,#103b48f5,#10233af5);
+}
+#overlay.fullscreen-menu:has(#storeScreen:not([hidden])) .store-icon{
+ display:grid;place-items:center;width:58px;height:58px;margin:0 0 14px;
+ border:1px solid #4b9eb2;border-radius:16px;
+ background:radial-gradient(circle at 35% 25%,#2b728c,#12334c 72%);
+ box-shadow:0 0 22px #3bc9e533,inset 0 1px #ffffff22;
+ font-size:29px;
+}
+#overlay.fullscreen-menu:has(#storeScreen:not([hidden])) .store-item h3{
+ color:#f4f8ff;font-size:19px;
+}
+#overlay.fullscreen-menu:has(#storeScreen:not([hidden])) .store-item p{
+ color:#b8cce0;line-height:1.5;
+}
+#overlay.fullscreen-menu:has(#storeScreen:not([hidden])) .store-owned{
+ display:inline-flex;align-items:center;min-height:28px;padding:4px 11px;
+ border:1px solid #398c8b;border-radius:99px;background:#0b2936;
+ color:#8ef4df;
+}
+#overlay.fullscreen-menu:has(#storeScreen:not([hidden])) .store-item button{
+ border-color:#55d5d8;background:linear-gradient(100deg,#137e83,#246eb2);
+ color:#f4ffff;transition:filter .16s ease,transform .16s ease,box-shadow .16s ease;
+}
+#overlay.fullscreen-menu:has(#storeScreen:not([hidden])) .store-item button:disabled{
+ border-color:#3a536d;background:#1a3048;color:#b2c4d7;opacity:.86;filter:none;
+}
+#overlay.fullscreen-menu:has(#storeScreen:not([hidden])) .store-item button:not(:disabled):hover,
+#overlay.fullscreen-menu:has(#shopScreen:not([hidden])) .shop-item button:not(:disabled):hover{
+ filter:brightness(1.12);transform:translateY(-1px);box-shadow:0 0 18px #3bc9e544;
+}
+#overlay.fullscreen-menu:has(#storeScreen:not([hidden])) button:focus-visible,
+#overlay.fullscreen-menu:has(#shopScreen:not([hidden])) button:focus-visible{
+ outline:3px solid #ffe27a;outline-offset:3px;
+}
+@media(max-width:800px){
+ #overlay.fullscreen-menu:has(#shopScreen:not([hidden]))>.subscreen,
+ #overlay.fullscreen-menu:has(#storeScreen:not([hidden]))>.subscreen{border-radius:18px}
+ #overlay.fullscreen-menu:has(#shopScreen:not([hidden])) .subscreen-top,
+ #overlay.fullscreen-menu:has(#storeScreen:not([hidden])) .subscreen-top{margin-bottom:16px;padding-bottom:14px}
+}
+@media(max-width:520px){
+ #overlay.fullscreen-menu:has(#shopScreen:not([hidden]))>.subscreen,
+ #overlay.fullscreen-menu:has(#storeScreen:not([hidden]))>.subscreen{
+  padding:15px 11px;margin:10px auto;width:100%;border-radius:16px;
+ }
+ #overlay.fullscreen-menu:has(#shopScreen:not([hidden])) .shop-item{padding:13px 10px}
+ #overlay.fullscreen-menu:has(#shopScreen:not([hidden])) .shop-item h3{font-size:14px}
+ #overlay.fullscreen-menu:has(#shopScreen:not([hidden])) .shop-item p{font-size:11px}
+ #overlay.fullscreen-menu:has(#shopScreen:not([hidden])) .shop-spec{font-size:10px;padding:6px}
+ #overlay.fullscreen-menu:has(#shopScreen:not([hidden])) .shop-spec b{font-size:11px}
+ #overlay.fullscreen-menu:has(#storeScreen:not([hidden])) .store-item{padding:16px}
+}
+@media(prefers-reduced-motion:reduce){
+ #overlay.fullscreen-menu:has(#shopScreen:not([hidden]))::after,
+ #overlay.fullscreen-menu:has(#storeScreen:not([hidden]))::after{animation:none!important}
+ #overlay.fullscreen-menu:has(#storeScreen:not([hidden])) .store-item,
+ #overlay.fullscreen-menu:has(#storeScreen:not([hidden])) .store-item button{transition:none!important}
+}
+
+/* Narrow hangar layout: keep ship names and specification labels readable on phones. */
+@media(max-width:520px){
+ #overlay.fullscreen-menu:has(#shopScreen:not([hidden])) .shop-grid{
+  grid-template-columns:minmax(0,1fr);gap:12px;
+ }
+ #overlay.fullscreen-menu:has(#shopScreen:not([hidden])) .shop-item{
+  width:100%;max-width:420px;margin-inline:auto;padding:16px 14px;
+ }
+ #overlay.fullscreen-menu:has(#shopScreen:not([hidden])) .skin-preview{
+  width:150px;height:90px;
+ }
+ #overlay.fullscreen-menu:has(#shopScreen:not([hidden])) .shop-item p{
+  font-size:12px;min-height:0;
+ }
+ #overlay.fullscreen-menu:has(#shopScreen:not([hidden])) .shop-specs{gap:8px}
+}
+
+/* Consumable packs: stock badge on its own row; two full-width purchase buttons below. */
+#overlay.fullscreen-menu:has(#storeScreen:not([hidden])) .store-item:not(.permanent) .store-owned{
+ display:flex;width:max-content;max-width:100%;margin:10px 0 12px;
+}
+#overlay.fullscreen-menu:has(#storeScreen:not([hidden])) .store-item button[data-store-pack]{
+ display:flex;align-items:center;justify-content:center;width:100%;min-height:46px;
+ margin:0;padding:8px 10px;font-size:13px;letter-spacing:0;white-space:nowrap;
+}
+#overlay.fullscreen-menu:has(#storeScreen:not([hidden])) .store-item button[data-store-pack]+button[data-store-pack]{
+ margin:8px 0 0;
+}
+/* Temporary modules: match the consumable equipment layout with two full-width rows. */
+#overlay.fullscreen-menu:has(#storeScreen:not([hidden])) .store-item.permanent button[data-store-runs]{
+ display:flex;align-items:center;justify-content:center;width:100%;min-height:46px;
+ margin:0;padding:8px 10px;font-size:13px;letter-spacing:0;white-space:nowrap;
+}
+#overlay.fullscreen-menu:has(#storeScreen:not([hidden])) .store-item.permanent button[data-store-runs]+button[data-store-runs]{margin:8px 0 0}
+@media(max-width:600px){
+ #overlay.fullscreen-menu:has(#storeScreen:not([hidden])) .store-item.permanent button[data-store-runs]{font-size:12px;min-height:44px}
+}
+
+/* Premium real-money ship offer: teaser only until a payment provider is explicitly configured. */
+.premium-ship-offer{position:relative;display:grid;width:100%;max-width:980px;box-sizing:border-box;grid-template-columns:minmax(0,1.15fr) minmax(220px,.85fr);gap:18px;align-items:center;margin:4px auto 24px;padding:clamp(18px,3vw,30px);overflow:hidden;border:1px solid #65dcff88;border-radius:20px;background:radial-gradient(ellipse at 78% 48%,#155b8b66,transparent 55%),linear-gradient(120deg,#0d1d36f5,#10152df5 60%,#0b2638f5);box-shadow:0 0 30px #37cfff20,inset 0 1px #ffffff18}
+.premium-ship-kicker{display:inline-block;color:#8cefff;font-size:10px;font-weight:900;letter-spacing:.14em}
+.premium-ship-copy h2{margin:8px 0;color:#f2fbff;font-size:clamp(22px,3vw,32px);letter-spacing:.04em;text-align:center}
+.premium-ship-copy p{max-width:560px;margin:8px 0 14px;color:#c3d8ed;font-size:13px;line-height:1.6}
+.premium-ship-perks{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:7px;margin:0 0 14px}
+.premium-ship-perks span{padding:7px 10px;border:1px solid #65cde966;border-radius:999px;background:#0a2b42aa;color:#e4faff;font-size:11px;font-weight:800}
+.premium-ship-price{margin:0 0 10px;color:#ffe4a0;font-size:12px;font-weight:800}
+.premium-ship-buy{width:100%;max-width:390px;min-height:46px;border:1px solid #8cefff66;border-radius:12px;background:linear-gradient(100deg,#23627c,#334b83);color:#eafaff;font-size:13px;font-weight:900;opacity:.72;cursor:not-allowed}
+.premium-ship-copy small{display:block;margin-top:8px;color:#8fa8c3;font-size:10px}
+.premium-ship-visual{position:relative;display:flex;min-height:190px;align-items:center;justify-content:center;isolation:isolate}
+.premium-ship-visual svg{position:relative;z-index:1;width:min(100%,300px);height:auto;overflow:visible;filter:drop-shadow(0 0 13px #51dfff99);animation:premium-ship-hover 4.2s ease-in-out infinite}
+.premium-ship-visual canvas.skin-preview{position:relative;z-index:1;width:min(100%,340px);height:auto;margin:0 auto 12px;filter:drop-shadow(0 0 18px #51dfffbb);animation:hangar-hover 4s ease-in-out infinite,hangar-glow 3.2s ease-in-out infinite}
+.premium-ship-orbit{position:absolute;width:190px;height:80px;border:1px solid #5bdfff55;border-radius:50%;transform:rotate(-18deg);box-shadow:0 0 22px #36cfff25}
+.premium-ship-visual-caption{position:absolute;bottom:17px;color:#a8f0ff;font-size:13px;font-weight:1000;letter-spacing:.13em;text-shadow:0 0 7px #39dfff,0 0 18px #39dfff88;line-height:1.2}
+.premium-ship-engine{transform-origin:center;animation:premium-engine-pulse 1.8s ease-in-out infinite}
+@keyframes premium-ship-hover{0%,100%{transform:translateY(0) rotate(-2deg)}50%{transform:translateY(-9px) rotate(1deg)}}
+@keyframes premium-engine-pulse{0%,100%{opacity:.72}50%{opacity:1}}
+ .ship-ability-button{position:relative;z-index:1;right:auto;bottom:auto;min-width:92px;min-height:48px;padding:5px 8px;display:grid;place-items:center;gap:2px;border:1px solid #a78bfa;border-radius:16px;background:linear-gradient(145deg,#21164eef,#39206def);color:#f4eaff;box-shadow:0 0 22px #9b78ff55,0 8px 20px #0008;touch-action:manipulation}.ship-ability-button .ability-icon{font-size:23px;line-height:1;text-shadow:0 0 12px currentColor}.ship-ability-button b{font-size:10px;letter-spacing:.07em}.ship-ability-button small{font-size:10px;color:#c9b8ff}.ship-ability-button:disabled{opacity:.68;filter:saturate(.6)}.ship-ability-button[hidden]{display:none!important}.ship-ability-button.ability-ready{animation:ability-ready-pulse 1.5s ease-in-out infinite;border-color:#fff1a8;box-shadow:0 0 26px #ffe27a77,0 8px 20px #0008}.ship-ability-button.ability-guardian{border-color:#69e8ff;background:linear-gradient(145deg,#10334fef,#124f67ef)}@keyframes ability-ready-pulse{0%,100%{filter:brightness(1)}50%{filter:brightness(1.35)}}.shop-section-heading{grid-column:1/-1;margin:18px 0 2px;padding:9px 12px;border-left:3px solid #67eaff;background:#102b46aa;color:#bcefff;font-weight:900;letter-spacing:.12em}.ship-upgrades{display:grid;gap:7px;margin-top:12px;padding:11px;border:1px solid #7d8acb66;border-radius:12px;background:#0a1535aa}.ship-upgrades h4{margin:0;color:#d9d4ff;font-size:12px;letter-spacing:.08em}.ship-upgrades p{margin:0;color:#aabbd6;font-size:11px;line-height:1.4}.ship-upgrade-buttons{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}.ship-upgrade-buttons button{min-width:0;padding:7px 3px;font-size:10px;line-height:1.25}.ship-upgrade-buttons button:disabled{opacity:.55}.shop-item.crystal-ship{border-color:#4cdcf488;box-shadow:inset 0 0 24px #31c9ee12}
+@media(max-width:680px){.premium-ship-offer{grid-template-columns:1fr;gap:8px}.premium-ship-visual{min-height:150px;grid-row:1}.premium-ship-visual svg{width:230px}.premium-ship-visual-caption{bottom:-2px}.premium-ship-copy h2{font-size:23px}}
+@media(prefers-reduced-motion:reduce){.premium-ship-visual svg,.premium-ship-engine{animation:none!important}}
+/* Phone landscape: use the wide viewport instead of sizing the page from its short height. */
+@media (orientation:landscape) and (max-height:650px){
+ body{display:block!important;min-height:100svh!important;padding:8px 12px!important;overflow-x:hidden}
+ main{width:min(1500px,calc(100vw - 24px))!important;max-width:none!important;margin:0 auto!important}
+ body:not(.menu-active) main{width:min(1500px,calc(100vw - 24px))!important}
+ header{gap:8px!important;margin:4px 0 7px!important;align-items:center!important}
+ header h1{font-size:clamp(17px,2.4vw,25px)!important;white-space:nowrap}
+ .stats{gap:5px!important;justify-content:flex-end}
+ .stat{padding:5px 8px!important;font-size:clamp(10px,1.35vw,13px)!important}
+ .chronometer-panel{min-height:54px!important;margin:6px 0!important;padding:6px 11px!important;gap:8px!important}
+ .chronometer-orb{width:36px!important;height:36px!important;flex-basis:36px!important;font-size:19px!important}
+ .chronometer-copy strong{font-size:clamp(20px,3vw,27px)!important}
+ .chronometer-kicker,.chronometer-pace span{font-size:8px!important}
+ #stageProgressBar{height:6px!important;margin:0 0 6px!important}
+ body:not(.menu-active) #stage{width:100%!important;border-radius:12px!important}
+ body:not(.menu-active) canvas{display:block!important;width:100%!important;height:auto!important;max-width:none!important;touch-action:none!important}
+ .controls{gap:8px!important;margin:6px 0 2px!important;align-items:center!important}
+ .hint{font-size:11px!important;line-height:1.25}
+ .pad{gap:7px!important}
+ .pad button{min-width:42px!important;min-height:40px!important;padding:6px 10px!important}
+ .settings{gap:7px!important;margin-top:4px!important}
+ .settings button{min-height:34px!important;padding:6px 10px!important;font-size:12px!important}
+ #overlay.fullscreen-menu{padding:12px 18px!important}
+ #overlay.fullscreen-menu .menu-layout{width:min(1250px,100%)!important;min-height:0!important;display:grid!important;grid-template-columns:minmax(0,1.05fr) minmax(300px,.95fr)!important;align-items:center!important;gap:clamp(12px,3vw,36px)!important}
+ #overlay.fullscreen-menu .menu-scene{width:100%!important;height:min(72svh,440px)!important;min-height:0!important;margin:0!important}
+ #overlay.fullscreen-menu .menu-scene svg{width:100%!important;height:100%!important;max-width:100%!important;transform:none!important}
+ #overlay.fullscreen-menu #menuScreen{padding:8px!important;text-align:left!important}
+ #overlay.fullscreen-menu .menu-title{font-size:clamp(30px,5vw,58px)!important}
+ #overlay.fullscreen-menu .menu-subtitle{margin:8px 0 14px!important}
+ #overlay.fullscreen-menu .menu-actions{gap:7px!important}
+ #overlay.fullscreen-menu .menu-actions button{min-height:42px!important;padding:8px 12px!important;font-size:clamp(12px,1.5vw,16px)!important}
+ #overlay.fullscreen-menu .menu-wallet{margin-top:10px!important;padding:8px!important}
+ #overlay.fullscreen-menu>.subscreen{width:min(1100px,100%)!important;max-height:calc(100svh - 24px)!important;overflow-y:auto!important;margin:auto!important;padding:14px 18px!important}
+}
+
+/* Compact phone landscape: keep the complete arena and controls in the visible viewport. */
+@media (orientation:landscape) and (max-height:650px){
+ body:not(.menu-active){display:block!important;min-height:100svh!important;height:auto!important;padding:6px 10px!important;overflow-x:hidden!important;overflow-y:auto!important;touch-action:pan-y}
+ body:not(.menu-active) main{width:100%!important;max-width:none!important;margin:0 auto!important;min-height:calc(100svh - 12px);display:grid;grid-template-columns:minmax(0,1fr) clamp(150px,23vw,220px);grid-template-rows:auto auto auto 1fr auto;gap:4px 8px;align-items:start}
+ body:not(.menu-active) #stage{grid-column:1;grid-row:1/6;align-self:center;justify-self:center;width:min(100%,calc((100svh - 14px)*1.6))!important;max-width:100%;margin:0;border-radius:10px!important;min-height:0}
+ body:not(.menu-active) #game{width:100%!important;height:auto!important;max-width:100%!important;display:block}
+ body:not(.menu-active) #stage:has(#overlay:not([hidden])){min-height:0!important;align-self:stretch;width:100%!important}
+ body:not(.menu-active) #stage #overlay{overflow-y:auto!important;touch-action:pan-y!important;overscroll-behavior:contain;place-items:start center;padding:8px;max-height:calc(100svh - 14px)}
+ body:not(.menu-active) header{grid-column:2;grid-row:1;display:block;margin:0!important;min-width:0}
+ body:not(.menu-active) header h1{font-size:clamp(12px,2.4vh,18px)!important;margin:0 0 4px;white-space:normal;line-height:1.15}
+ body:not(.menu-active) .stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:3px!important;justify-content:stretch}
+ body:not(.menu-active) .stat{min-width:0;padding:3px 4px!important;font-size:clamp(9px,1.9vh,12px)!important;line-height:1.2;overflow-wrap:anywhere}
+ body:not(.menu-active) #stageProgressBar{grid-column:2;grid-row:2;height:5px!important;margin:0!important}
+ body:not(.menu-active) .controls{grid-column:2;grid-row:4;display:flex;flex-direction:column;justify-content:center;align-items:stretch!important;gap:4px!important;margin:0!important;min-height:0}
+ body:not(.menu-active) .hint{display:none}
+ body:not(.menu-active) .pad{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px!important}
+ body:not(.menu-active) .pad button{min-width:0!important;min-height:clamp(32px,9vh,46px)!important;padding:2px!important;font-size:18px;touch-action:manipulation}
+ body:not(.menu-active) .settings{grid-column:2;grid-row:5;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:3px!important;margin:0!important}
+ body:not(.menu-active) .settings button{min-width:0;min-height:30px!important;padding:3px!important;font-size:clamp(9px,1.8vh,12px)!important;white-space:normal}
+ body:not(.menu-active) .chronometer-panel:not([hidden]){grid-column:2;grid-row:3;min-height:0!important;margin:0!important;padding:3px!important;gap:3px!important;align-self:start}
+ body.menu-active{padding:0!important;height:100svh!important;overflow:hidden!important}
+ body.menu-active main{display:block!important;width:100%!important;height:100%!important;min-height:0!important}
+ body.menu-active #stage{height:100%!important;min-height:100%!important}
+ #overlay.fullscreen-menu{overflow-y:auto!important;touch-action:pan-y!important}
+}
+
+/* During combat, non-control areas across the game accept touch steering. */
+body:not(.menu-active):has(#overlay[hidden]) main{touch-action:none}
+body:not(.menu-active):has(#overlay[hidden]) main button{touch-action:manipulation}
+
+#fullscreenToggle{position:fixed;right:max(8px,env(safe-area-inset-right));bottom:max(8px,env(safe-area-inset-bottom));z-index:90;width:40px;height:40px;padding:8px;display:grid;place-items:center;border:1px solid #6acbd788;border-radius:12px;background:#102b46dd;color:#a8f7ff;box-shadow:0 3px 14px #0007;touch-action:manipulation}#fullscreenToggle svg{width:22px;height:22px}#fullscreenToggle[hidden]{display:none!important}@media(pointer:fine){#fullscreenToggle{right:14px;bottom:14px}}
+/* Compact mission-complete card on short landscape screens. */
+@media (orientation:landscape) and (max-height:650px){
+ #overlay.levelup-mode{padding:10px 14px;place-items:center;overflow-y:auto!important}
+ #overlay.levelup-mode #gamePanel{box-sizing:border-box;width:min(92vw,650px);max-width:650px;max-height:calc(100dvh - 20px);padding:12px 22px!important;border-radius:20px;overflow-y:auto}
+ #overlay.levelup-mode .levelup-art{width:clamp(44px,11vh,68px);margin:0 auto 4px}
+ #overlay.levelup-mode .levelup-star{font-size:clamp(30px,8vh,44px)}
+ #overlay.levelup-mode .levelup-kicker{font-size:10px;margin-bottom:4px}
+ #overlay.levelup-mode #headline{font-size:clamp(20px,4.5vh,29px);margin:0;line-height:1.12}
+ #overlay.levelup-mode #message{max-width:480px;margin:6px auto 8px;font-size:clamp(12px,2.7vh,15px);line-height:1.3}
+ #overlay.levelup-mode .levelup-reward{margin:0 auto 8px;padding:5px 13px;font-size:13px;gap:7px}
+ #overlay.levelup-mode .levelup-reward b{font-size:19px}
+ #overlay.levelup-mode #start{min-width:min(100%,260px);min-height:44px;padding:9px 18px;font-size:16px}
+ #overlay.levelup-mode #homeBtn{margin-top:5px;min-height:40px;padding:7px 16px}
+}
+
+/* Landscape phones: compact two-column mission result, independent of CSS viewport height. */
+@media (orientation:landscape) and (max-width:1600px){
+ #overlay.levelup-mode{padding:10px!important;display:grid;place-items:center;overflow-y:auto!important}
+ #overlay.levelup-mode #gamePanel{box-sizing:border-box!important;width:min(78vw,620px)!important;max-width:620px!important;max-height:calc(100dvh - 20px)!important;margin:auto!important;padding:12px 18px!important;display:grid!important;grid-template-columns: minmax(72px,24%) minmax(0,1fr);column-gap:14px;row-gap:5px;align-items:center;text-align:center;overflow-y:auto!important;border-radius:18px!important}
+ #overlay.levelup-mode .levelup-art{grid-column:1;grid-row:1 / span 4;width:clamp(48px,12vh,86px)!important;margin:auto!important}
+ #overlay.levelup-mode .levelup-star{font-size:clamp(32px,8vh,52px)!important}
+ #overlay.levelup-mode .levelup-kicker,#overlay.levelup-mode #headline,#overlay.levelup-mode #message,#overlay.levelup-mode .levelup-reward,#overlay.levelup-mode #start,#overlay.levelup-mode #homeBtn{grid-column:2;min-width:0!important;margin:0 auto!important;max-width:100%;box-sizing:border-box}
+ #overlay.levelup-mode .levelup-kicker{font-size:10px!important;line-height:1.15}
+ #overlay.levelup-mode #headline{font-size:clamp(18px,4.5vh,28px)!important;line-height:1.1}
+ #overlay.levelup-mode #message{font-size:clamp(12px,2.7vh,15px)!important;line-height:1.25}
+ #overlay.levelup-mode .levelup-reward{padding:4px 12px!important;font-size:13px!important}
+ #overlay.levelup-mode .levelup-reward b{font-size:18px!important}
+ #overlay.levelup-mode #start,#overlay.levelup-mode #homeBtn{width:min(100%,290px)!important;min-height:44px;padding:8px 12px!important;font-size:15px!important}
+}
+
+/* Compact result card anchored to the actual landscape viewport. */
+@media (orientation:landscape) and (pointer:coarse){
+ #stage:has(#overlay.levelup-mode:not([hidden])){overflow:visible!important}
+ #overlay.levelup-mode:not([hidden]){position:fixed!important;inset:0!important;z-index:60!important;display:grid!important;place-items:center!important;padding:max(8px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) max(8px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left))!important;overflow:auto!important}
+ #overlay.levelup-mode:not([hidden]) #gamePanel{width:min(72vw,540px)!important;max-width:540px!important;max-height:calc(100dvh - 16px)!important;margin:0!important;padding:8px 14px!important;display:grid!important;grid-template-columns:74px minmax(0,1fr)!important;grid-template-rows:auto auto auto auto auto auto!important;gap:4px 12px!important;align-content:center!important;align-items:center!important;overflow:auto!important;border-radius:16px!important}
+ #overlay.levelup-mode .levelup-art{grid-column:1!important;grid-row:1 / 5!important;width:62px!important;height:62px!important;margin:auto!important;animation:none!important}
+ #overlay.levelup-mode .levelup-star{font-size:38px!important}
+ #overlay.levelup-mode .levelup-kicker,#overlay.levelup-mode #headline,#overlay.levelup-mode #message,#overlay.levelup-mode .levelup-reward,#overlay.levelup-mode #start,#overlay.levelup-mode #homeBtn{grid-column:2!important;margin:0 auto!important;min-width:0!important;max-width:100%!important;box-sizing:border-box!important}
+ #overlay.levelup-mode .levelup-kicker{font-size:9px!important;line-height:1.1!important}
+ #overlay.levelup-mode #headline{font-size:clamp(16px,4vh,24px)!important;line-height:1.08!important}
+ #overlay.levelup-mode #message{font-size:clamp(11px,2.7vh,14px)!important;line-height:1.2!important}
+ #overlay.levelup-mode .levelup-reward{padding:3px 10px!important;font-size:12px!important;box-shadow:none!important}
+ #overlay.levelup-mode .levelup-reward b{font-size:16px!important}
+ #overlay.levelup-mode #start,#overlay.levelup-mode #homeBtn{width:min(100%,250px)!important;min-height:44px!important;padding:7px 12px!important;font-size:14px!important;box-shadow:none!important}
+}
+
+
+/* Landscape result screen: make achievement cards use the panel's full width. */
+@media (orientation:landscape) and (max-height:700px) {
+  #overlay:not(.fullscreen-menu):has(#achievementPanel.visible) {
+    display:flex!important;
+    align-items:center!important;
+    justify-content:center!important;
+    padding:10px max(14px,env(safe-area-inset-right)) 10px max(14px,env(safe-area-inset-left))!important;
+    overflow-y:auto!important;
+  }
+  #overlay:not(.fullscreen-menu):has(#achievementPanel.visible) > #gamePanel {
+    width:min(92vw,760px)!important;
+    max-width:760px!important;
+    max-height:calc(100dvh - 20px)!important;
+    margin:auto!important;
+    padding:12px 18px 16px!important;
+    display:flex!important;
+    flex-direction:column!important;
+    align-items:stretch!important;
+    gap:6px!important;
+    text-align:center!important;
+    overflow-y:auto!important;
+  }
+  #overlay:not(.fullscreen-menu):has(#achievementPanel.visible) #achievementPanel {
+    display:block!important;
+    width:100%!important;
+    max-width:none!important;
+    margin:8px 0 0!important;
+    text-align:left!important;
+  }
+  #overlay:not(.fullscreen-menu):has(#achievementPanel.visible) #achievementPanel h3 {
+    width:100%!important;
+    text-align:center!important;
+    margin:0 0 8px!important;
+  }
+  #overlay:not(.fullscreen-menu):has(#achievementPanel.visible) #achievementList {
+    display:grid!important;
+    width:100%!important;
+    max-width:none!important;
+    grid-template-columns:repeat(3,minmax(0,1fr))!important;
+    gap:8px!important;
+  }
+  #overlay:not(.fullscreen-menu):has(#achievementPanel.visible) .achievement {
+    min-width:0!important;
+    width:auto!important;
+    padding:9px 10px!important;
+    font-size:12px!important;
+    line-height:1.25!important;
+    overflow-wrap:anywhere!important;
+  }
+  #overlay:not(.fullscreen-menu):has(#achievementPanel.visible) .achievement b {
+    font-size:13px!important;
+    line-height:1.2!important;
+  }
+  #overlay:not(.fullscreen-menu):has(#achievementPanel.visible) .achievement small {
+    font-size:10px!important;
+    line-height:1.25!important;
+  }
+  #overlay:not(.fullscreen-menu):has(#achievementPanel.visible) #start,
+  #overlay:not(.fullscreen-menu):has(#achievementPanel.visible) #homeBtn {
+    width:min(100%,360px)!important;
+    align-self:center!important;
+    margin:4px auto!important;
+  }
+}
+@media (orientation:landscape) and (max-height:700px) and (max-width:700px) {
+  #overlay:not(.fullscreen-menu):has(#achievementPanel.visible) #achievementList {
+    grid-template-columns:repeat(2,minmax(0,1fr))!important;
+  }
+}
+
+
+/* Mobile landscape result: achievements must span the full result-card grid. */
+@media (orientation:landscape) and (pointer:coarse) {
+  #overlay:not(.fullscreen-menu):has(#achievementPanel.visible) #gamePanel #achievementPanel {
+    grid-column:1 / -1!important;
+    grid-row:auto!important;
+    width:100%!important;
+    max-width:none!important;
+    margin:8px 0 4px!important;
+  }
+  #overlay:not(.fullscreen-menu):has(#achievementPanel.visible) #gamePanel #achievementList {
+    display:grid!important;
+    grid-template-columns:repeat(3,minmax(0,1fr))!important;
+    width:100%!important;
+    max-width:none!important;
+    gap:8px!important;
+  }
+  #overlay:not(.fullscreen-menu):has(#achievementPanel.visible) #gamePanel .achievement {
+    min-width:0!important;
+    overflow-wrap:anywhere!important;
+  }
+}
+
+
+/* Graphics settings */
+.graphics-settings{max-width:760px}
+.graphics-section{margin:18px auto;padding:clamp(14px,3vw,22px);border:1px solid #47708f88;border-radius:20px;background:linear-gradient(135deg,#102744dd,#101b37ee);box-shadow:inset 0 1px #ffffff12,0 12px 30px #0003;text-align:left}
+.graphics-kicker{color:#7ee7d4;font-size:10px;font-weight:900;letter-spacing:.2em}
+.graphics-section h3{margin:6px 0 14px;color:#f1f7ff;font-size:clamp(19px,3vw,24px)}
+.graphics-options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.graphics-option{display:grid;grid-template-columns:36px 1fr;grid-template-rows:auto auto;align-items:center;column-gap:10px;min-height:76px;padding:12px;text-align:left;background:#132b49;border:1px solid #45617f;color:#edf6ff;border-radius:14px}
+.graphics-option>span{grid-row:1/3;display:grid;place-items:center;width:34px;height:34px;border-radius:11px;background:#1d4562;font-size:19px}
+.graphics-option b{font-size:14px}.graphics-option small{color:#a9bfd6;font-size:11px;line-height:1.35}
+.graphics-option[aria-pressed="true"]{border-color:#55e2d4;background:linear-gradient(120deg,#124b56,#173451);box-shadow:0 0 0 1px #55e2d455,0 0 20px #37d9d322}
+.graphics-summary{margin:12px 0 0;color:#a9e9e4;font-size:13px}
+.graphics-toggles{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.graphics-toggles h3{flex:1 0 100%;margin-bottom:2px}
+.graphics-toggles button{flex:1;min-width:130px}
+.graphics-note{max-width:620px;margin:12px auto;color:#9eb4cf;font-size:12px;line-height:1.5}
+body[data-graphics-tier="low"] #overlay.fullscreen-menu,
+body[data-graphics-tier="low"] #overlay.fullscreen-menu::before,
+body[data-graphics-tier="low"] #overlay.fullscreen-menu::after{animation:none!important}
+@media(max-width:520px){.graphics-settings{padding:10px 4px}.graphics-settings .subscreen-top{grid-template-columns:auto 1fr;gap:9px}.graphics-settings .subscreen-top h2{font-size:25px}.graphics-settings .subscreen-top p{font-size:12px;line-height:1.35}.graphics-options{gap:8px}.graphics-option{grid-template-columns:28px 1fr;min-height:78px;padding:9px 8px;column-gap:7px}.graphics-option>span{width:27px;height:27px;font-size:16px}.graphics-option b{font-size:12px}.graphics-option small{font-size:10px}.graphics-section{margin:12px auto;padding:13px}.graphics-toggles button{min-height:42px}}
+@media(prefers-reduced-motion:reduce){.graphics-option{transition:none!important}}
+
+/* Graphics settings keep the game's starfield, without the menu planet/nebula wash. */
+#overlay.fullscreen-menu:has(#settingsScreen:not([hidden])){
+ background:radial-gradient(ellipse at 50% 50%,#102746 0%,#07152b 48%,#020712 100%)!important;
+ background-size:100% 100%!important;
+ animation:none!important;
+}
+#overlay.fullscreen-menu:has(#settingsScreen:not([hidden]))::before{display:none!important;content:none!important}
+#overlay.fullscreen-menu:has(#settingsScreen:not([hidden]))::after{
+ display:block!important;opacity:1!important;animation:star-drift 90s linear infinite!important;
+ background-image:
+  radial-gradient(2px 2px at 12% 18%,#ffffff 98%,transparent),
+  radial-gradient(2px 2px at 31% 76%,#7cecff 98%,transparent),
+  radial-gradient(3px 3px at 68% 28%,#d4a0ff 98%,transparent),
+  radial-gradient(2px 2px at 88% 68%,#ffffff 98%,transparent),
+  radial-gradient(1.5px 1.5px at 54% 88%,#ffffff 98%,transparent),
+  radial-gradient(2px 2px at 8% 62%,#8beeff 98%,transparent),
+  radial-gradient(1px 1px at 44% 12%,#ffffff 98%,transparent),
+  radial-gradient(1.5px 1.5px at 76% 84%,#b9dfff 98%,transparent)!important;
+ background-size:230px 190px,310px 260px,390px 320px,280px 230px,180px 170px,250px 210px,340px 270px,290px 230px!important;
+}
+
+/* Phone landscape main menu: compact scene + independently scrollable menu column. */
+@media (orientation:landscape) and (pointer:coarse) and (max-height:900px){
+ #overlay.fullscreen-menu{
+  position:fixed!important;inset:0!important;width:100vw!important;height:100dvh!important;min-height:0!important;
+  box-sizing:border-box!important;padding:max(6px,env(safe-area-inset-top)) max(10px,env(safe-area-inset-right)) max(6px,env(safe-area-inset-bottom)) max(10px,env(safe-area-inset-left))!important;
+  display:grid!important;place-items:stretch center!important;overflow-x:hidden!important;overflow-y:auto!important;
+ }
+ #overlay.fullscreen-menu>.menu-layout{
+  width:100%!important;max-width:980px!important;min-height:0!important;height:auto!important;min-width:0!important;
+  margin:auto!important;display:grid!important;grid-template-columns:minmax(0,.72fr) minmax(0,1.28fr)!important;
+  align-items:center!important;gap:clamp(8px,1.8vw,18px)!important;
+ }
+ #overlay.fullscreen-menu .menu-scene{
+  width:100%!important;height:min(66dvh,350px)!important;min-height:0!important;min-width:0!important;
+  margin:0!important;overflow:hidden!important;contain:layout paint!important;
+ }
+ #overlay.fullscreen-menu .menu-scene svg{
+  display:block!important;width:88%!important;height:88%!important;max-width:100%!important;max-height:100%!important;
+  transform:none!important;transform-origin:center!important;overflow:hidden!important;
+ }
+ #overlay.fullscreen-menu #menuScreen{
+  box-sizing:border-box!important;width:100%!important;min-width:0!important;max-width:none!important;
+  max-height:calc(100dvh - 16px)!important;overflow-y:auto!important;overscroll-behavior:contain!important;
+  padding:6px 4px!important;text-align:left!important;align-self:center!important;
+ }
+ #overlay.fullscreen-menu .menu-eyebrow{font-size:clamp(8px,1vw,11px)!important;letter-spacing:.18em!important}
+ #overlay.fullscreen-menu .menu-title{font-size:clamp(23px,3.3vw,40px)!important;line-height:1.02!important;overflow-wrap:normal!important}
+ #overlay.fullscreen-menu .menu-subtitle{font-size:clamp(10px,1.25vw,13px)!important;line-height:1.25!important;margin:5px 0 8px!important}
+ #overlay.fullscreen-menu .menu-actions{width:100%!important;gap:5px!important}
+ #overlay.fullscreen-menu .menu-actions button{width:100%!important;min-height:clamp(32px,7.2dvh,42px)!important;padding:5px 8px!important;font-size:clamp(10px,1.15vw,13px)!important;border-radius:10px!important}
+ #overlay.fullscreen-menu .menu-wallet{width:100%!important;gap:4px!important;margin:6px 0 0!important;padding:5px!important;border-radius:10px!important}
+ #overlay.fullscreen-menu .menu-wallet small{font-size:7px!important;letter-spacing:.06em!important}
+ #overlay.fullscreen-menu .menu-wallet b{font-size:clamp(11px,1.35vw,14px)!important}
+ #overlay.fullscreen-menu .menu-footnote{font-size:8px!important;margin:5px 0 0!important}
+ #overlay.fullscreen-menu .scene-caption{display:none!important}
+}
+@media (orientation:landscape) and (pointer:coarse) and (max-height:900px) and (max-width:620px){
+ #overlay.fullscreen-menu>.menu-layout{grid-template-columns:minmax(0,.58fr) minmax(0,1.42fr)!important;gap:5px!important}
+ #overlay.fullscreen-menu .menu-scene{height:min(58dvh,260px)!important}
+ #overlay.fullscreen-menu .menu-scene svg{width:100%!important;height:82%!important}
+ #overlay.fullscreen-menu #menuScreen{padding:4px 2px!important}
+ #overlay.fullscreen-menu .menu-title{font-size:clamp(20px,4.2vw,29px)!important}
+}
+
+/* Ship market background — match the hangar backdrop from Screenshot 74. */
+body:has(#overlay.fullscreen-menu #shipMarketScreen:not([hidden])){
+ background:radial-gradient(ellipse at 50% 115%,#146c8b55 0,transparent 42%),
+ radial-gradient(ellipse at 5% 48%,#6031a955 0,transparent 40%),
+ radial-gradient(ellipse at 92% 78%,#135b8b66 0,transparent 36%),
+ linear-gradient(145deg,#030816 0%,#091b38 42%,#111334 72%,#050b1b 100%)!important;
+}
+#overlay.fullscreen-menu:has(#shipMarketScreen:not([hidden])){
+ background:radial-gradient(ellipse at 50% 115%,#146c8b55 0,transparent 42%),
+ radial-gradient(ellipse at 5% 48%,#6031a955 0,transparent 40%),
+ radial-gradient(ellipse at 92% 78%,#135b8b66 0,transparent 36%),
+ linear-gradient(145deg,#030816 0%,#091b38 42%,#111334 72%,#050b1b 100%)!important;
+ background-size:160% 160%!important;
+ animation:nebula-pan 28s ease-in-out infinite!important;
+}
+#overlay.fullscreen-menu:has(#shipMarketScreen:not([hidden]))::before{
+ display:none!important;content:none!important;background:none!important;box-shadow:none!important;
+}
+#overlay.fullscreen-menu:has(#shipMarketScreen:not([hidden]))::after{
+ display:block!important;content:""!important;position:absolute;inset:0;z-index:0;pointer-events:none;
+ background-image:
+ radial-gradient(2px 2px at 12% 18%,#fff 98%,transparent),
+ radial-gradient(2px 2px at 31% 76%,#7cecff 98%,transparent),
+ radial-gradient(3px 3px at 68% 28%,#d4a0ff 98%,transparent),
+ radial-gradient(2px 2px at 88% 68%,#fff 98%,transparent),
+ radial-gradient(1px 1px at 54% 88%,#fff 98%,transparent),
+ radial-gradient(1px 1px at 8% 62%,#8beeff 98%,transparent);
+ background-size:230px 190px,310px 260px,390px 320px,280px 230px,180px 170px,250px 210px;
+ animation:star-drift 65s linear infinite!important;opacity:.9!important;
+}
+#overlay.fullscreen-menu:has(#shipMarketScreen:not([hidden]))>.menu-layout{display:none!important}
+#overlay.fullscreen-menu:has(#shipMarketScreen:not([hidden]))>#shipMarketScreen{
+ position:relative;z-index:1;border:1px solid #34516e;border-radius:22px;
+ background:linear-gradient(155deg,#10243aee 0%,#0b1c31f2 58%,#0a192cf2 100%);
+ box-shadow:0 22px 65px #0008,inset 0 1px #d5f3ff12;
+}
+#overlay.fullscreen-menu:has(#shipMarketScreen:not([hidden])) .skin-preview{
+ display:block!important;visibility:visible!important;opacity:1!important;
+ width:170px!important;height:100px!important;max-width:100%;margin-inline:auto;
+}
+
+
+/* Desktop-only showcase sizing: keep the current compact phone layout. */
+/* Keep the Titan preview canvas at its native 5:3 ratio on every screen. */
+#overlay #shipMarketScreen .premium-ship-visual canvas.skin-preview{
+ display:block!important;width:min(100%,360px)!important;max-width:360px!important;
+ height:auto!important;aspect-ratio:5/3;object-fit:contain;flex:0 1 360px;
+ margin:0 auto 12px;
+}
+@media (min-width:900px){
+ #overlay #shipMarketScreen .premium-ship-visual{min-height:230px}
+}
+/* Align ship purchase buttons to the bottom of each card, even when ability text wraps differently. */
+#overlay.fullscreen-menu .shop-item{display:flex;flex-direction:column}
+#overlay.fullscreen-menu .shop-item>button[data-skin]{margin-top:auto}
+
+\n/* Keep the Titan preview canvas at its native 5:3 ratio on every screen. */
+#overlay #shipMarketScreen .premium-ship-visual canvas.skin-preview{
+ display:block!important;width:min(100%,360px)!important;max-width:360px!important;
+ height:auto!important;aspect-ratio:5/3;object-fit:contain;flex:0 1 360px;
+ margin:0 auto 12px;
+}
+@media (min-width:900px){
+ #overlay #shipMarketScreen .premium-ship-visual{min-height:230px}
+}
+/* Align ship purchase buttons to the bottom of each card, even when ability text wraps differently. */
+#overlay.fullscreen-menu .shop-item{display:flex;flex-direction:column}
+#overlay.fullscreen-menu .shop-item>button[data-skin]{margin-top:auto}
+\n
+
+/* Mobile ship market: remove artificial text heights and the flex spacer before purchase buttons. */
+@media (max-width:680px){
+ #overlay.fullscreen-menu:has(#shipMarketScreen:not([hidden])) .shop-item p{
+  min-height:0!important;margin:5px 0 6px;line-height:1.35;
+ }
+ #overlay.fullscreen-menu:has(#shipMarketScreen:not([hidden])) .shop-item .shop-specs{
+  margin:6px 0 8px;gap:6px;
+ }
+ #overlay.fullscreen-menu:has(#shipMarketScreen:not([hidden])) .shop-item>button[data-skin]{
+  margin-top:8px!important;
+ }
+}
+
+/* Desktop Titan showcase: override the more specific market preview rule and lift only the canvas. */
+@media (min-width:900px){
+ #overlay.fullscreen-menu:has(#shipMarketScreen:not([hidden])) .premium-ship-visual canvas.skin-preview{
+  position:relative!important;top:-18px!important;
+ }
+}
+
+/* Mobile ship market: stack cards on narrow screens so grid-row stretching cannot create blank flex gaps. */
+@media (max-width:680px){
+ #overlay.fullscreen-menu:has(#shipMarketScreen:not([hidden])) .shop-grid{
+  grid-template-columns:minmax(0,1fr)!important;
+  align-items:start;
+  gap:12px;
+ }
+ #overlay.fullscreen-menu:has(#shipMarketScreen:not([hidden])) .shop-item{
+  width:100%;
+  max-width:420px;
+  margin-inline:auto;
+  align-self:start;
+ }
+ #overlay.fullscreen-menu:has(#shipMarketScreen:not([hidden])) .shop-item p{
+  min-height:0!important;
+  margin:5px 0 6px!important;
+  line-height:1.35;
+ }
+ #overlay.fullscreen-menu:has(#shipMarketScreen:not([hidden])) .shop-item .shop-specs{
+  margin:6px 0 8px!important;
+  gap:6px;
+ }
+ #overlay.fullscreen-menu:has(#shipMarketScreen:not([hidden])) .shop-item>button[data-skin]{
+  margin-top:8px!important;
+ }
+}
+
