@@ -41,20 +41,20 @@ const DB = {
   }
 };
 
-const env = { DB, YANDEX_CLIENT_ID: "local-test-client", YANDEX_CLIENT_SECRET: "local-test-secret" };
+const api = "https://sandbox-api.test.invalid";
+const origin = "https://santacinema.github.io";
+const env = { DB, APP_RETURN_URL: origin + "/star-catcher/", YANDEX_REDIRECT_URI: api + "/auth/yandex/callback", YANDEX_CLIENT_ID: "local-test-client", YANDEX_CLIENT_SECRET: "local-test-secret" };
 const originalFetch = globalThis.fetch;
 globalThis.fetch = async (url, init = {}) => {
   const u = String(url);
   if (u.includes("oauth.yandex.ru/token")) {
-    assert.equal(new URLSearchParams(init.body).get("redirect_uri"), "https://star-catcher-api.santacinema.workers.dev/auth/yandex/callback");
+    assert.equal(new URLSearchParams(init.body).get("redirect_uri"), api + "/auth/yandex/callback");
     return Response.json({ access_token: "mock-access-token" });
   }
   if (u.includes("login.yandex.ru/info")) return Response.json({ id: "sqlite-user-42", default_email: "sqlite@example.invalid" });
   throw new Error("Unexpected network request: " + u);
 };
 
-const api = "https://star-catcher-api.santacinema.workers.dev";
-const origin = "https://santacinema.github.io";
 const request = (path, options = {}) => new Request(api + path, {
   ...options, headers: { Origin: origin, ...(options.headers || {}) }
 });
