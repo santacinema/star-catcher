@@ -7,7 +7,7 @@ export function createMemoryAuth({fetchImpl = globalThis.fetch, now = Date.now} 
   async function exchangeFromLocation(win = globalThis.window) {
     const url = new URL(win.location.href);
     const fragment = new URLSearchParams(url.hash.slice(1));
-    const ticket = fragment.get("login_ticket");
+    const ticket = fragment.get("auth_ticket");
     if (!ticket) return false;
     url.hash = ""; // remove credential before the first network request
     win.history.replaceState(win.history.state, "", url.pathname + url.search);

@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {createMemoryAuth} from "../../prototype/memory-auth.mjs";
 const ticket="a".repeat(64), token="b".repeat(64);
-function browser() { const state={href:"https://santacinema.github.io/star-catcher/#login_ticket="+ticket,clean:null}; return {location:{get href(){return state.href}},history:{state:null,replaceState(_s,_t,u){state.clean=u;state.href="https://santacinema.github.io"+u}},state}; }
+function browser() { const state={href:"https://santacinema.github.io/star-catcher/#auth_ticket="+ticket,clean:null}; return {location:{get href(){return state.href}},history:{state:null,replaceState(_s,_t,u){state.clean=u;state.href="https://santacinema.github.io"+u}},state}; }
 test("fragment removed before request, no persistence, expiry blocks access", async()=>{
  let time=1000000, calls=0; const win=browser();
  const auth=createMemoryAuth({now:()=>time,fetchImpl:async(_url,opts)=>{
