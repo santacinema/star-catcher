@@ -32,10 +32,18 @@ test("isolated Worker: two devices, account isolation, D1 save conflicts and ent
     ...options,headers:{Origin:"https://santacinema.github.io",Authorization:"Bearer "+token,...options.headers}
   }),env);
   assert.equal((await worker.fetch(new Request("https://test.invalid/health"),{DB:db})).status,404);
+  assert.equal((await worker.fetch(new Request("https://test.invalid/health"),env)).status,503);
+  assert.equal((await request(pc)("/api/save")).status,503);
+  const marker=readFileSync(new URL("../../sandbox/identity.sql",import.meta.url),"utf8").replace(/^--.*$/gm,"").split(";").map(x=>x.trim()).filter(Boolean);
+  await db.batch(marker.map(sql=>db.prepare(sql)));
+  assert.equal((await worker.fetch(new Request("https://test.invalid/health"),{SANDBOX_DB:db})).status,404);
   const health=await worker.fetch(new Request("https://test.invalid/health"),env);
   assert.equal(health.status,200);
   assert.deepEqual(await health.json(),{status:"ok",sandbox:true,schemaReady:true,catalogReady:true});
   assert.equal((await worker.fetch(new Request("https://test.invalid/api/save"),{DB:db})).status,404);
+  assert.equal((await worker.fetch(new Request("https://test.invalid/api/save",{headers:{Origin:"https://evil.invalid"}}),env)).status,403);
+  assert.equal((await request("")("/sandbox/entitlements")).status,401);
+  assert.equal((await request(pc)("/api/auth/exchange",{method:"POST"})).status,404);
   assert.equal((await request(pc)("/auth/yandex/start")).status,404);
   const a=createSafeSync({request:request(pc)}),b=createSafeSync({request:request(phone)}),c=createSafeSync({request:request(other)});
   const save={schemaVersion:1,progress:{galaxy:{completed:4,selectedWorldId:"first-flight"}},settings:{graphicsQuality:"high"},statistics:{bestScore:250}};
