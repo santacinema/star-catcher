@@ -72,10 +72,19 @@ try {
   assert.equal(response.status, 200);
   assert.deepEqual(await response.json(), { ok: true, save: null, version: 0, updatedAt: null });
 
+  response = await put(tokenA, 7, safeSave(8, 999));
+  assert.equal(response.status, 409, "nonzero version cannot create a missing save");
+  assert.equal((await response.json()).version, 0);
+  response = await call("/api/save", tokenA);
+  assert.equal((await response.json()).save, null);
+
   response = await put(tokenA, 0, safeSave(4, 125));
   assert.equal(response.status, 200);
   const created = await response.json();
   assert.equal(created.version, 1);
+
+  response = await put(tokenA, 0, safeSave(8, 999));
+  assert.equal(response.status, 409, "base version zero cannot overwrite an existing save");
 
   response = await call("/api/save", tokenA);
   assert.equal(response.status, 200);
@@ -147,3 +156,4 @@ try {
 } finally {
   sqlite.close();
 }
+
