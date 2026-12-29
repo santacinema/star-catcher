@@ -50,3 +50,18 @@ The audited game code does not use `sessionStorage`, IndexedDB, or cookies. The 
 - No production headers, Worker, default branch, or deployed site were changed.
 - Before enforcing CSP: extract inline JS/CSS into same-origin assets, verify all runtime resource origins (including any future audio/image/network features), add a report-only policy at the hosting layer if supported, test menu/game/shop/audio and mobile flows, then tighten directives based on reports.
 - Keep existing local game saves intact while designing any cloud-save synchronization. Do not clear or rename the listed keys as part of authentication work.
+
+
+## Follow-up: inline asset extraction completed
+
+On 2026-12-29, the game entry point was refactored on this feature branch:
+
+- Moved the complete inline stylesheet into `styles.css`.
+- Moved the complete inline game script into `game.js`.
+- Updated `index.html` to load the stylesheet and scripts from same-origin relative paths.
+- Preserved script order: `world-catalog.js`, `progression.js`, then `game.js`.
+- Follow-up source inspection confirms zero inline `<style>` blocks, zero inline `<script>` blocks, zero static `style=` attributes, and zero inline `on...` event-handler attributes in `index.html`.
+- The same 11 ordinary game-progress `localStorage` keys remain present in `game.js`; they were not migrated, renamed, or cleared.
+- No CSP has been enabled yet. Next step is to verify JavaScript syntax and browser gameplay on desktop/mobile, then introduce a hosting-level CSP in report-only mode and inspect violations before enforcement.
+
+The refactor was committed only to `feature/universal-accounts-foundation`. This was a source-level verification; a live browser regression test has not yet been performed.
