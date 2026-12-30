@@ -2,8 +2,9 @@
 (function(){
  const panel=document.querySelector('#localCloudPanel'),field=panel.querySelector('input'),status=panel.querySelector('[role=status]');
  const buttons=Object.fromEntries(['login','load','upload','restore','logout'].map(id=>[id,panel.querySelector('[data-cloud='+id+']')]));
- let session,sync,snapshot=null,busy=false;
- const update=()=>{const active=Boolean(session?.account());buttons.login.disabled=busy||active;field.disabled=busy||active;buttons.load.disabled=busy||!active;buttons.upload.disabled=busy||!active||!snapshot;buttons.restore.disabled=busy||!active||!snapshot?.save;buttons.logout.disabled=busy||!active;};
+ const yandex=panel.querySelector('[data-cloud=yandex]'),providerStatus=panel.querySelector('[data-cloud-provider]');
+ let providerReady=false,session,sync,snapshot=null,busy=false;
+ const update=()=>{const active=Boolean(session?.account());buttons.login.disabled=busy||active;field.disabled=busy||active;buttons.load.disabled=busy||!active;buttons.upload.disabled=busy||!active||!snapshot;buttons.restore.disabled=busy||!active||!snapshot?.save;buttons.logout.disabled=busy||!active;if(yandex)yandex.disabled=busy||active||!providerReady;};
  const message=value=>{status.textContent=value;};
  const describe=s=>s.save?`Версия ${s.version} · пройдено этапов: ${s.save.progress.galaxy.completed} · рекорд: ${s.save.statistics.bestScore} · графика: ${s.save.settings.graphicsQuality}`:'Облачного сохранения пока нет (версия 0).';
  const run=fn=>async()=>{if(busy)return;busy=true;update();try{await fn();}catch{snapshot=null;message(session?.account()?'Операция не завершена. Загрузите актуальную версию ещё раз.':'Тестовый вход не выполнен или сессия завершилась.');}finally{busy=false;update();}};
@@ -18,5 +19,16 @@
   const current=await sync.load();if(current.version!==snapshot.version){snapshot=current;message('Облако изменилось. '+describe(snapshot)+' · повторите подтверждение.');return;}
   previewStorage.setItem('pending-restore',JSON.stringify(current.save));session.clear();location.reload();});
  buttons.logout.onclick=run(async()=>{snapshot=null;await session.logout();message('Вы вышли из тестового аккаунта.');});
+ if(yandex){
+  yandex.onclick=run(async()=>{await session.startYandex();});
+  const returning=location.hash.includes('auth_ticket=')||location.hash.includes('login_error=');
+  if(returning){
+   panel.open=true;
+   // The client scrubs the fragment synchronously before any network call.
+   run(async()=>{try{if(await session.exchangeFromLocation())message('Вход через Яндекс выполнен. Нажмите «Проверить облако».');}
+   catch{message('Не удалось войти. Повторите вход через Яндекс.');}})();
+  }
+  session.providers().then(ready=>{providerReady=ready;providerStatus.textContent=ready?'Вход через Яндекс доступен.':'Вход через Яндекс пока не активирован.';update();}).catch(()=>{providerStatus.textContent='Не удалось проверить доступность входа.';});
+ }
  update();
 })();
