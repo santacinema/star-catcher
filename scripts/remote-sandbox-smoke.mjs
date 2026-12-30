@@ -3,7 +3,7 @@ import {randomBytes,createHash,randomUUID} from 'node:crypto';
 import {createInterface} from 'node:readline/promises';
 import assert from 'node:assert/strict';
 const base='https://star-catcher-sandbox-api.santacinema.workers.dev';
-const origin='https://santacinema.github.io';
+const origin=process.argv.includes('--preview')?'https://star-catcher-preview.santacinema.workers.dev':'https://santacinema.github.io';
 const runId='remote-smoke-'+randomBytes(8).toString('hex');
 const users=[runId+'-a',runId+'-b'];
 const tokens=[0,1,2].map(()=>randomBytes(32).toString('hex'));
