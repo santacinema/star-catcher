@@ -1,12 +1,15 @@
 // HTTPS preview only. Tokens are never persisted; no production URL or OAuth fallback.
-export function createRemotePreviewSession({origin=globalThis.location?.origin,fetchImpl=globalThis.fetch}={}) {
+export function createRemotePreviewSession({origin=globalThis.location?.origin,fetchImpl=globalThis.fetch,now=Date.now}={}) {
  if(origin!=='https://star-catcher-preview.santacinema.workers.dev')throw new Error('Isolated HTTPS preview required');
  const api='https://star-catcher-sandbox-api.santacinema.workers.dev';
  const routes=new Set(['/api/me','/api/save','/api/logout']);
- let token=null,account=null,generation=0;
- function clear(){token=null;account=null;generation++;}
+ const verifierKey='star-catcher-preview-oauth-verifier-v1';
+ let token=null,account=null,generation=0,expires=0;
+ function clear(){token=null;account=null;expires=0;generation++;}
+ function active(){if(token&&expires&&now()>=expires)clear();return Boolean(token);}
+ const hex=bytes=>Array.from(bytes,b=>b.toString(16).padStart(2,'0')).join('');
  async function request(path,options={}){
-  if(!routes.has(path)||!token)throw new Error('Test session required');
+  if(!routes.has(path)||!active())throw new Error('Test session required');
   const current=generation,headers=new Headers(options.headers);
   headers.set('Authorization','Bearer '+token);
   const response=await fetchImpl(api+path,{...options,headers,cache:'no-store',credentials:'omit',redirect:'error'});
@@ -23,6 +26,42 @@ export function createRemotePreviewSession({origin=globalThis.location?.origin,f
    account=data.user.id;return account;
   }catch(e){if(current===generation)clear();throw e;}
  }
- async function logout(){try{if(token)await request('/api/logout',{method:'POST'});}finally{clear();}}
- return Object.freeze({login,logout,request,clear,account:()=>account});
+ async function providers(){
+  const r=await fetchImpl(api+'/api/auth/providers',{cache:'no-store',credentials:'omit',redirect:'error'});
+  return r.ok && (await r.json()).yandex===true;
+ }
+ async function startYandex(win=globalThis.window){
+  clear();
+  const bytes=new Uint8Array(32);crypto.getRandomValues(bytes);
+  const verifier=hex(bytes),challenge=hex(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(verifier))));
+  // This is a one-time transaction proof, NOT an access token. It is necessary
+  // across the top-level provider redirect and removed before ticket exchange.
+  win.sessionStorage.setItem(verifierKey,verifier);
+  win.location.assign(api+'/auth/yandex/start?challenge='+challenge);
+ }
+ async function exchangeFromLocation(win=globalThis.window){
+  const u=new URL(win.location.href);
+  if(u.origin!==origin||u.pathname!=='/')throw Error('Invalid callback');
+  const params=new URLSearchParams(u.hash.slice(1));
+  if(!params.has('auth_ticket')&&!params.has('login_error'))return false;
+  win.history.replaceState(win.history.state,'','/');
+  const verifier=win.sessionStorage.getItem(verifierKey);
+  win.sessionStorage.removeItem(verifierKey);
+  clear();const current=generation;
+  if(params.has('login_error')||params.getAll('auth_ticket').length!==1||!/^([a-f0-9]{64})$/.test(params.get('auth_ticket')??'')||!/^([a-f0-9]{64})$/.test(verifier??''))throw Error('Invalid or cancelled login');
+  try{
+   const r=await fetchImpl(api+'/api/auth/exchange',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({ticket:params.get('auth_ticket'),verifier}),cache:'no-store',credentials:'omit',redirect:'error'});
+   if(!r.ok)throw Error('Ticket exchange failed');
+   const data=await r.json();
+   if(generation!==current||data.ok!==true||data.tokenType!=='Bearer'||!/^[a-f0-9]{64}$/.test(data.accessToken??'')||!Number.isSafeInteger(data.expiresAt)||data.expiresAt*1000<=now())throw Error('Invalid session');
+   token=data.accessToken;expires=data.expiresAt*1000;
+   const profile=await request('/api/me',{method:'GET'});
+   if(!profile.ok)throw Error('Profile unavailable');
+   const me=await profile.json();
+   if(generation!==current||me.ok!==true||!/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/.test(me.user?.id??''))throw Error('Invalid account');
+   account=me.user.id;return true;
+  }catch(e){if(current===generation)clear();throw e;}
+ }
+ async function logout(){const current=generation;try{if(active())await request('/api/logout',{method:'POST'});}finally{if(current===generation)clear();}}
+ return Object.freeze({login,logout,request,clear,account:()=>active()?account:null,providers,startYandex,exchangeFromLocation});
 }
