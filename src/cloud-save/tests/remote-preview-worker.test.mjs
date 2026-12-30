@@ -24,7 +24,8 @@ test('static HTTPS preview serves isolated game with hashed scripts and narrow C
  assert.match(html,/ОНЛАЙН-ТЕСТ/);
  const scripts=[...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m=>m[1]);assert.equal(scripts.length,7);
  for(const script of scripts){new vm.Script(script);assert.ok(csp.includes("'sha256-"+createHash('sha256').update(script).digest('base64')+"'"));}
- for(const url of [origin+'/api/save',origin+'/?code=unsafe','https://santacinema.github.io/'])assert.equal(w.fetch(new Request(url)).status,404);
+ for(const url of [origin+'/api/save',origin+'/?code=unsafe',origin+'/?utm_source=chatgpt.com&code=unsafe','https://santacinema.github.io/'])assert.equal(w.fetch(new Request(url)).status,404);
+ const tracked=w.fetch(new Request(origin+'/?utm_source=chatgpt.com'));assert.equal(tracked.status,302);assert.equal(tracked.headers.get('Location'),origin+'/');
  assert.equal(w.fetch(new Request(origin+'/',{method:'POST'})).status,404);
  assert.equal(await w.fetch(new Request(origin+'/',{method:'HEAD'})).text(),'');
 });
