@@ -2,8 +2,11 @@ const APP_ORIGIN = "https://santacinema.github.io";
 function configuredAppReturnUrl(env) {
   try {
     const target = new URL(env.APP_RETURN_URL);
-    if (target.protocol !== "https:" || target.origin !== APP_ORIGIN ||
-        target.pathname !== "/star-catcher/" || target.search || target.hash) return null;
+    const preview = env.ISOLATED_YANDEX_PREVIEW === "true";
+    const origin = preview ? "https://star-catcher-preview.santacinema.workers.dev" : APP_ORIGIN;
+    const path = preview ? "/" : "/star-catcher/";
+    if (target.protocol !== "https:" || target.origin !== origin ||
+        target.pathname !== path || target.search || target.hash || target.username || target.password) return null;
     return target.toString();
   } catch { return null; }
 }
@@ -40,7 +43,7 @@ function json(data, status = 200, origin = APP_ORIGIN) {
 function redirect(url, headers = {}) {
   return new Response(null, {
     status: 302,
-    headers: { Location: url, "Cache-Control": "no-store", ...headers }
+    headers: { Location: url, "Cache-Control": "no-store", "Referrer-Policy": "no-referrer", ...headers }
   });
 }
 
@@ -82,7 +85,8 @@ function appRedirectWithError(env, code, clearStateCookie) {
   const returnUrl = configuredAppReturnUrl(env);
   if (!returnUrl) return json({ error: "sandbox_redirect_not_configured" }, 503);
   const target = new URL(returnUrl);
-  target.searchParams.set("login_error", code);
+  if (env.ISOLATED_YANDEX_PREVIEW === "true") target.hash = "login_error=" + encodeURIComponent(code);
+  else target.searchParams.set("login_error", code);
   return redirect(target.toString(), { "Set-Cookie": clearStateCookie });
 }
 
@@ -160,11 +164,18 @@ async function yandexStart(request, env) {
     return json({ error: "Yandex login is not configured" }, 503);
   }
 
+  const preview=env.ISOLATED_YANDEX_PREVIEW==="true";
+  const challengeValues=new URL(request.url).searchParams.getAll("challenge");
+  const challenge=challengeValues[0];
+  if(preview&&(challengeValues.length!==1||!validStateFormat(challenge)))return json({error:"Invalid login challenge"},400);
   const state = randomToken(32);
   const stateHash = await sha256(state);
   const now = Math.floor(Date.now() / 1000);
 
-  await env.DB.prepare(
+  if(preview)await env.DB.prepare(
+    "INSERT INTO oauth_states (state_hash, provider, nonce_hash, expires_at) VALUES (?, 'yandex', ?, ?)"
+  ).bind(stateHash,challenge,now+OAUTH_STATE_TTL_SECONDS).run();
+  else await env.DB.prepare(
     "INSERT INTO oauth_states (state_hash, provider, expires_at) VALUES (?, 'yandex', ?)"
   ).bind(stateHash, now + OAUTH_STATE_TTL_SECONDS).run();
 
@@ -186,10 +197,12 @@ async function consumeYandexState(request, env, state) {
 
   const stateHash = await sha256(state);
   const now = Math.floor(Date.now() / 1000);
-  const row = await env.DB.prepare(
+  const preview=env.ISOLATED_YANDEX_PREVIEW==="true";
+  const row = await env.DB.prepare(preview?
+    "DELETE FROM oauth_states WHERE state_hash = ? AND provider = 'yandex' AND expires_at > ? RETURNING state_hash, nonce_hash":
     "DELETE FROM oauth_states WHERE state_hash = ? AND provider = 'yandex' AND expires_at > ? RETURNING state_hash"
   ).bind(stateHash, now).first();
-  return Boolean(row?.state_hash);
+  return preview?(row?.state_hash&&validStateFormat(row.nonce_hash)?row.nonce_hash:false):Boolean(row?.state_hash);
 }
 
 async function yandexCallback(request, env) {
@@ -259,12 +272,12 @@ async function yandexCallback(request, env) {
     return appRedirectWithError(env, "invalid_profile", clearStateCookie);
   }
 
-  const email = profile.default_email ||
-    (Array.isArray(profile.emails) ? profile.emails[0] : null);
+  const email = env.ISOLATED_YANDEX_PREVIEW === "true" ? null : (profile.default_email ||
+    (Array.isArray(profile.emails) ? profile.emails[0] : null));
   const userId = await createOrFindUser(env, "yandex", String(profile.id), email);
 
   const ticket = randomToken(32);
-  const ticketHash = await sha256(ticket);
+  const ticketHash = await sha256(env.ISOLATED_YANDEX_PREVIEW==="true"?ticket+":"+validState:ticket);
   const now = Math.floor(Date.now() / 1000);
   await env.DB.prepare(
     "INSERT INTO login_tickets (ticket_hash, user_id, expires_at) VALUES (?, ?, ?)"
@@ -338,7 +351,9 @@ async function exchangeLoginTicket(request, env) {
     return json({ error: "Invalid ticket" }, 400);
   }
 
-  const ticketHash = await sha256(body.ticket);
+  const preview=env.ISOLATED_YANDEX_PREVIEW==="true";
+  if(preview&&(!validStateFormat(body.verifier)||Object.keys(body).some(k=>k!=="ticket"&&k!=="verifier")))return json({error:"Invalid login verifier"},400);
+  const ticketHash = await sha256(preview?body.ticket+":"+await sha256(body.verifier):body.ticket);
   const now = Math.floor(Date.now() / 1000);
   const ticketRow = await env.DB.prepare(
     "DELETE FROM login_tickets WHERE ticket_hash = ? AND expires_at > ? RETURNING user_id"
