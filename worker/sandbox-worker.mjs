@@ -1,5 +1,6 @@
 // Test entry point only; intentionally no deployment configuration.
 // It never reads env.DB and refuses to operate without an explicit test binding.
+import {testProgressApi} from "./sandbox/test-progress-api.mjs";
 import authWorker from "./worker-auth-no-domain-candidate.js";
 import {createSandboxOrderApi} from "./payments/sandbox-order-api.mjs";
 const ORIGIN = "https://santacinema.github.io";
@@ -48,8 +49,10 @@ export default {
       return withCors(await authWorker.fetch(new Request(request,{headers:internalHeaders}),authEnv));
     }
     const orderRoute=path==="/sandbox/orders" || /^\/sandbox\/orders\/[A-Za-z0-9._:-]{1,128}$/.test(path);
+    const progressRoute=path==="/sandbox/test-progress";
+    if(progressRoute && (env.SANDBOX_TEST_PROGRESS_ENABLED!=="true" || allowedOrigin!==PREVIEW_ORIGIN || url.origin!==SANDBOX_API_ORIGIN))return json({error:"not_found"},404);
     const entitlementRoute=path==="/sandbox/entitlements";
-    if (!SAFE_ROUTES.has(path) && !orderRoute && !entitlementRoute) return json({error:"not_found"},404);
+    if (!SAFE_ROUTES.has(path) && !orderRoute && !entitlementRoute && !progressRoute) return json({error:"not_found"},404);
     if(request.method==="OPTIONS") return new Response(null,{status:204,headers});
     // Ordinary save/session routes never receive OAuth provider credentials.
     if(SAFE_ROUTES.has(path)) {
@@ -70,6 +73,9 @@ export default {
       const result=await response.json();
       return result.ok===true ? result.user?.id ?? null : null;
     };
+    if(progressRoute) {
+      try{return await testProgressApi(request,db,await authenticate(request),json);}catch{return json({error:"sandbox_test_progress_unavailable"},503);}
+    }
     if(entitlementRoute) {
       if(request.method!=="GET") return json({error:"method_not_allowed"},405);
       try {

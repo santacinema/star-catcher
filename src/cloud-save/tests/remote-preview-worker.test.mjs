@@ -29,3 +29,15 @@ test('static HTTPS preview serves isolated game with hashed scripts and narrow C
  assert.equal(w.fetch(new Request(origin+'/',{method:'POST'})).status,404);
  assert.equal(await w.fetch(new Request(origin+'/',{method:'HEAD'})).text(),'');
 });
+
+test('full snapshot restore writes only namespaced test data and preserves original saves',async t=>{
+ const dir=mkdtempSync(join(tmpdir(),'star-catcher-progress-'));t.after(()=>rmSync(dir,{recursive:true,force:true}));
+ const file=join(dir,'worker.mjs');execFileSync(process.execPath,[fileURLToPath(new URL('../../../scripts/build-remote-preview-worker.mjs',import.meta.url)),file]);
+ const w=(await import(pathToFileURL(file).href)).default;const html=await w.fetch(new Request('https://star-catcher-preview.santacinema.workers.dev/')).text();
+ const first=[...html.matchAll(/<script>([\s\S]*?)<\/script>/g)][0][1];
+ const {readTestProgress}=await import('../test-progress.mjs');const snapshot=readTestProgress({getItem:k=>({'star-catcher-credits-v1':'22','star-catcher-crystals-v1':'2','star-catcher-best':'39','star-catcher-shop-v1':'{"owned":["mint","shadowGhost"],"selected":"shadowGhost"}'})[k]??null});
+ const prefix='https-cloud-preview-v1:';
+ function run(save){const values=new Map([['star-catcher-credits-v1','900'],[prefix+'star-catcher-credits-v1','17'],[prefix+'star-catcher-crystals-migrated-v1','1'],[prefix+'pending-test-progress',JSON.stringify(save)]]);const window={};vm.runInNewContext(first,{window,localStorage:{getItem:k=>values.get(k)??null,setItem:(k,v)=>values.set(k,String(v)),removeItem:k=>values.delete(k)}});return {values,window};}
+ const {values,window}=run(snapshot);assert.equal(values.get('star-catcher-credits-v1'),'900');assert.equal(values.get(prefix+'star-catcher-credits-v1'),'22');assert.equal(values.get(prefix+'star-catcher-crystals-v1'),'2');assert.equal(values.get(prefix+'star-catcher-best'),'39');assert.equal(values.get(prefix+'star-catcher-crystals-migrated-v1'),'1');assert.equal(values.has(prefix+'pending-test-progress'),false);assert.match(window.previewRestoreResult,/Полный тестовый прогресс восстановлен/);assert.equal(JSON.parse(values.get(prefix+'restore-backup'))['star-catcher-credits-v1'],'17');
+ const forged=structuredClone(snapshot);forged.ships.ownedSkins.push('astralTitan');assert.equal(run(forged).values.get(prefix+'star-catcher-credits-v1'),'17');
+});

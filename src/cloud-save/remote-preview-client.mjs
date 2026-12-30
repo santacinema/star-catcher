@@ -2,7 +2,7 @@
 export function createRemotePreviewSession({origin=globalThis.location?.origin,fetchImpl=globalThis.fetch,now=Date.now}={}) {
  if(origin!=='https://star-catcher-preview.santacinema.workers.dev')throw new Error('Isolated HTTPS preview required');
  const api='https://star-catcher-sandbox-api.santacinema.workers.dev';
- const routes=new Set(['/api/me','/api/save','/api/logout']);
+ const routes=new Set(['/api/me','/api/save','/api/logout','/sandbox/test-progress']);
  const verifierKey='star-catcher-preview-oauth-verifier-v1';
  let token=null,account=null,generation=0,expires=0;
  function clear(){token=null;account=null;expires=0;generation++;}

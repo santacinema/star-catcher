@@ -33,20 +33,22 @@ document.querySelector('#portableWallet').addEventListener('click',()=>{
 });
 `);
 const sync=read('src/cloud-save/safe-sync.mjs').replace(/\bexport /g,'');
+const testProgress=remoteCloud?`const {readTestProgress,planTestProgressRestore,TEST_PROGRESS_KEYS,createTestProgressSync}=(()=>{\n${read('src/cloud-save/save-schema.mjs').replace(/\bexport /g,'')}\n${read('src/cloud-save/test-progress.mjs').replace("import {serializeLocalStorage,deserializeCloudSave,LOCAL_SAVE_KEYS} from './save-schema.mjs';",'').replace(/\bexport /g,'')}\nreturn {readTestProgress,planTestProgressRestore,TEST_PROGRESS_KEYS,createTestProgressSync};\n})();`:'';
 const storage=`const previewStorage=Object.freeze({getItem:key=>localStorage.getItem(${JSON.stringify(prefix)}+key),setItem:(key,value)=>localStorage.setItem(${JSON.stringify(prefix)}+key,value),removeItem:key=>localStorage.removeItem(${JSON.stringify(prefix)}+key)});`;
-const boot=`${storage}\n${sync}\n`+String.raw`
+const boot=`${storage}\n${sync}\n${testProgress}\n`+String.raw`
 (function(){
  try {
-  const pending=previewStorage.getItem('pending-restore');
+  const full=typeof planTestProgressRestore==='function'&&previewStorage.getItem('pending-test-progress');
+  const pending=full||previewStorage.getItem('pending-restore');
   if(!pending)return;
-  const plan=planSafeRestore(JSON.parse(pending));
-  const backup=Object.fromEntries(SYNC_KEYS.map(k=>[k,previewStorage.getItem(k)]));
+  const plan=full?planTestProgressRestore(JSON.parse(pending)):planSafeRestore(JSON.parse(pending));
+  const backup=Object.fromEntries((full?TEST_PROGRESS_KEYS:SYNC_KEYS).map(k=>[k,previewStorage.getItem(k)]));
   previewStorage.setItem('restore-backup',JSON.stringify(backup));
   try { for(const [k,v] of Object.entries(plan))previewStorage.setItem(k,v); }
   catch(e){for(const [k,v] of Object.entries(backup)){if(v===null)previewStorage.removeItem(k);else previewStorage.setItem(k,v);}throw e;}
-  previewStorage.removeItem('pending-restore');
-  window.previewRestoreResult='Прогресс восстановлен. Валюта и корабли не изменены.';
- }catch(e){try{previewStorage.removeItem('pending-restore')}catch{};window.previewRestoreResult='Восстановление не завершено. Проверьте сохранение.';}
+  previewStorage.removeItem(full?'pending-test-progress':'pending-restore');
+  window.previewRestoreResult=full?'Полный тестовый прогресс восстановлен. Платные права не изменены.':'Прогресс восстановлен. Валюта и корабли не изменены.';
+ }catch(e){try{previewStorage.removeItem('pending-restore');if(typeof planTestProgressRestore==='function')previewStorage.removeItem('pending-test-progress')}catch{};window.previewRestoreResult='Восстановление не завершено. Проверьте сохранение.';}
 })();`;
 const control=String.raw`
 (function(){
@@ -58,7 +60,7 @@ const control=String.raw`
 })();`;
 const panel=`<details id="portableSave" style="margin:8px 0;padding:8px;border:1px solid #53d9ff55;border-radius:10px;text-align:left;font-size:13px;background:#102338"><summary style="cursor:pointer;color:#9be9ff">ТЕСТ · все корабли открыты</summary><p>Автономно, без входа и платежей. Все 9 кораблей доступны в ангаре. Прогресс не связан с основной игрой.</p><button type="button" class="secondary" id="portableWallet">Пополнить тестовый баланс · 1000 ⭐ / 2000 💎</button><p id="portableWalletStatus" aria-live="polite"></p><p>Ручной перенос карты, рекорда и графики:</p><textarea aria-label="Код переноса прогресса" rows="3" style="width:100%;box-sizing:border-box;font:inherit;color:#fff;background:#071423;border:1px solid #527f98"></textarea><div style="display:flex;flex-wrap:wrap;gap:6px"><button type="button" class="secondary" id="portableExport">Получить код</button><button type="button" class="secondary" id="portableImport">Восстановить код</button></div><p role="status" aria-live="polite"></p></details>`;
 const script=s=>'<script>'+s.replace(/<\/script/gi,'<\\/script')+'</script>';
-const cloudPanel=(localCloud||remoteCloud)?`<details id="localCloudPanel" style="margin:8px 0;padding:8px;border:1px solid #53d9ff55;border-radius:10px;text-align:left;background:#102338"><summary>${remoteCloud?"ОНЛАЙН-ТЕСТ":"ЛОКАЛЬНЫЙ ТЕСТ"} · облачные сохранения</summary>${remoteCloud?'<button type="button" class="secondary" data-cloud="yandex" disabled>Войти через Яндекс ID</button><p data-cloud-provider aria-live="polite">Проверяем доступность входа…</p><p>Вход проводится на сайте Яндекса. Здесь сохранится только идентификатор профиля. Тестовые коды — отдельно.</p>':'<p>Только тестовый код из консоли сервера. Не вводите пароль Яндекса или другие реальные данные.</p>'}<input type="password" autocomplete="off" spellcheck="false" maxlength="64" aria-label="Тестовый код входа" style="width:100%;color:#fff;background:#071423"><div style="display:flex;gap:6px;flex-wrap:wrap"><button type="button" class="secondary" data-cloud="login">Войти</button><button type="button" class="secondary" data-cloud="load" disabled>Проверить облако</button><button type="button" class="secondary" data-cloud="upload" disabled>Сохранить</button><button type="button" class="secondary" data-cloud="restore" disabled>Восстановить</button><button type="button" class="secondary" data-cloud="logout" disabled>Выйти</button></div><p role="status" aria-live="polite"></p></details>`:'';
+const cloudPanel=(localCloud||remoteCloud)?`<details id="localCloudPanel" style="margin:8px 0;padding:8px;border:1px solid #53d9ff55;border-radius:10px;text-align:left;background:#102338"><summary>${remoteCloud?"ОНЛАЙН-ТЕСТ":"ЛОКАЛЬНЫЙ ТЕСТ"} · облачные сохранения</summary>${remoteCloud?'<button type="button" class="secondary" data-cloud="yandex" disabled>Войти через Яндекс ID</button><p data-cloud-provider aria-live="polite">Проверяем доступность входа…</p><p>Вход на сайте Яндекса. Здесь сохраняется идентификатор профиля, не почта.</p><label><input type="checkbox" data-cloud-full> Полный тестовый прогресс (отдельная версия)</label><p>Только тестовые валюта и корабли, без прав на платные покупки. Снимки не переносятся в основную игру.</p>':'<p>Только тестовый код из консоли сервера. Не вводите пароль Яндекса или другие реальные данные.</p>'}<input type="password" autocomplete="off" spellcheck="false" maxlength="64" aria-label="Тестовый код входа" style="width:100%;color:#fff;background:#071423"><div style="display:flex;gap:6px;flex-wrap:wrap"><button type="button" class="secondary" data-cloud="login">Войти</button><button type="button" class="secondary" data-cloud="load" disabled>Проверить облако</button><button type="button" class="secondary" data-cloud="upload" disabled>Сохранить</button><button type="button" class="secondary" data-cloud="restore" disabled>Восстановить</button><button type="button" class="secondary" data-cloud="logout" disabled>Выйти</button></div><p role="status" aria-live="polite"></p></details>`:'';
 const cloudScript=(localCloud||remoteCloud)?script(read(remoteCloud?'src/cloud-save/remote-preview-client.mjs':'src/cloud-save/local-cloud-client.mjs').replace(/\bexport /g,''))+'\n'+script(remoteCloud?read('scripts/local-cloud-panel.js').replace('createLocalCloudSession','createRemotePreviewSession').replace('локальном тест-сервере','отдельном HTTPS тест-сервере'):read('scripts/local-cloud-panel.js')):'';
 let html=read('index.html').replace('<title>Ловец звёзд</title>',remoteCloud?'<title>Ловец звёзд — онлайн-тест</title>':'<title>Ловец звёзд — автономный тест</title>')
  .replace('<link rel="icon" href="favicon.svg" type="image/svg+xml">','<link rel="icon" href="data:image/svg+xml;base64,'+Buffer.from(read('favicon.svg')).toString('base64')+'">')
