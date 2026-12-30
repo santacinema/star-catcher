@@ -1,12 +1,16 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {readFileSync} from "node:fs";
+import {readFileSync,mkdtempSync,rmSync} from "node:fs";
+import {execFileSync} from "node:child_process";
+import {tmpdir} from "node:os";
+import {join} from "node:path";
+import {fileURLToPath,pathToFileURL} from "node:url";
 import {createHash} from "node:crypto";
 import {Miniflare} from "miniflare";
-import worker from "../../sandbox/entry.mjs";
+import sourceWorker from "../../sandbox/entry.mjs";
 import {fulfillSandboxPayment} from "../../payments/payment-repository.mjs";
 import {createSafeSync} from "../../../src/cloud-save/safe-sync.mjs";
-test("isolated Worker: two devices, account isolation, D1 save conflicts and entitlement",async t=>{
+async function scenario(t,worker){
   const mf=new Miniflare({host:"127.0.0.1",port:0,telemetry:{enabled:false},enableDevRegistry:false,
     workers:[{config:{name:"star-catcher-integration",compatibilityDate:"2025-12-01",
       manifest:{mainModule:"test.mjs",modules:{"test.mjs":{type:"esm",contents:'export default { fetch(){return new Response("test-only")} };'}}},
@@ -72,4 +76,16 @@ test("isolated Worker: two devices, account isolation, D1 save conflicts and ent
   await request(phone)("/api/logout",{method:"POST"});
   assert.equal((await request(phone)("/sandbox/entitlements")).status,401);
   assert.deepEqual(await list(pc),["astralTitan"]);
+}
+test("isolated Worker source: account isolation, D1 save conflicts and entitlement",t=>scenario(t,sourceWorker));
+test("dashboard bundle: same native D1 security and persistence checks",async t=>{
+  const dir=mkdtempSync(join(tmpdir(),"star-catcher-bundle-"));
+  t.after(()=>rmSync(dir,{recursive:true,force:true}));
+  const bundle=join(dir,"sandbox-worker.mjs");
+  const builder=fileURLToPath(new URL("../../../scripts/build-worker-dashboard.mjs",import.meta.url));
+  execFileSync(process.execPath,[builder,bundle]);
+  const first=readFileSync(bundle);
+  execFileSync(process.execPath,[builder,bundle]);
+  assert.deepEqual(readFileSync(bundle),first,"bundle generation must be deterministic");
+  await scenario(t,(await import(pathToFileURL(bundle).href)).default);
 });
