@@ -10,7 +10,7 @@ import {Miniflare} from "miniflare";
 import sourceWorker from "../../sandbox/entry.mjs";
 import {fulfillSandboxPayment} from "../../payments/payment-repository.mjs";
 import {createSafeSync} from "../../../src/cloud-save/safe-sync.mjs";
-async function scenario(t,worker){
+async function scenario(t,worker,preview=false){
   const mf=new Miniflare({host:"127.0.0.1",port:0,telemetry:{enabled:false},enableDevRegistry:false,
     workers:[{config:{name:"star-catcher-integration",compatibilityDate:"2025-12-01",
       manifest:{mainModule:"test.mjs",modules:{"test.mjs":{type:"esm",contents:'export default { fetch(){return new Response("test-only")} };'}}},
@@ -31,9 +31,10 @@ async function scenario(t,worker){
     await db.prepare("INSERT INTO sessions(id,user_id,token_hash,expires_at) VALUES (?,?,?,?)")
       .bind("session-"+index,user,createHash("sha256").update(token).digest("hex"),Math.floor(Date.now()/1000)+900).run();
   }
-  const env={SANDBOX_ENABLED:"true",SANDBOX_DB:db};
+  const origin=preview?"https://star-catcher-preview.santacinema.workers.dev":"https://santacinema.github.io";
+  const env={SANDBOX_ENABLED:"true",SANDBOX_DB:db,...(preview?{SANDBOX_PREVIEW_ENABLED:"true"}:{})};
   const request=(token)=>(path,options={})=>worker.fetch(new Request("https://test.invalid"+path,{
-    ...options,headers:{Origin:"https://santacinema.github.io",Authorization:"Bearer "+token,...options.headers}
+    ...options,headers:{Origin:origin,Authorization:"Bearer "+token,...options.headers}
   }),env);
   assert.equal((await worker.fetch(new Request("https://test.invalid/health"),{DB:db})).status,404);
   assert.equal((await worker.fetch(new Request("https://test.invalid/health"),env)).status,503);
@@ -47,6 +48,14 @@ async function scenario(t,worker){
   assert.equal((await worker.fetch(new Request("https://test.invalid/api/save"),{DB:db})).status,404);
   assert.equal((await worker.fetch(new Request("https://test.invalid/api/save",{headers:{Origin:"https://evil.invalid"}}),env)).status,403);
   assert.equal((await request("")("/sandbox/entitlements")).status,401);
+  const oldOrigin=preview?"https://santacinema.github.io":"https://star-catcher-preview.santacinema.workers.dev";
+  assert.equal((await request(pc)("/api/save",{headers:{Origin:oldOrigin}})).status,403);
+  const preflight=await request(pc)("/api/save",{method:"OPTIONS"});
+  assert.equal(preflight.status,204);
+  assert.equal(preflight.headers.get("Access-Control-Allow-Origin"),origin);
+  const profile=await request(pc)("/api/me");
+  assert.equal(profile.status,200);
+  assert.equal(profile.headers.get("Access-Control-Allow-Origin"),origin);
   assert.equal((await request(pc)("/api/auth/exchange",{method:"POST"})).status,404);
   assert.equal((await request(pc)("/auth/yandex/start")).status,404);
   const a=createSafeSync({request:request(pc)}),b=createSafeSync({request:request(phone)}),c=createSafeSync({request:request(other)});
@@ -87,5 +96,5 @@ test("dashboard bundle: same native D1 security and persistence checks",async t=
   const first=readFileSync(bundle);
   execFileSync(process.execPath,[builder,bundle]);
   assert.deepEqual(readFileSync(bundle),first,"bundle generation must be deterministic");
-  await scenario(t,(await import(pathToFileURL(bundle).href)).default);
+  await scenario(t,(await import(pathToFileURL(bundle).href)).default,true);
 });
