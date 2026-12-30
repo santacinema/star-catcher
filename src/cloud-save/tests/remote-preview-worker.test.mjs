@@ -1,0 +1,30 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {mkdtempSync,rmSync} from 'node:fs';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
+import {fileURLToPath,pathToFileURL} from 'node:url';
+import {execFileSync} from 'node:child_process';
+import {createHash} from 'node:crypto';
+import vm from 'node:vm';
+test('static HTTPS preview serves isolated game with hashed scripts and narrow CSP',async t=>{
+ const dir=mkdtempSync(join(tmpdir(),'star-catcher-preview-'));
+ t.after(()=>rmSync(dir,{recursive:true,force:true}));
+ const file=join(dir,'worker.mjs');
+ execFileSync(process.execPath,[fileURLToPath(new URL('../../../scripts/build-remote-preview-worker.mjs',import.meta.url)),file]);
+ const w=(await import(pathToFileURL(file).href)).default;
+ const origin='https://star-catcher-preview.santacinema.workers.dev';
+ const response=w.fetch(new Request(origin+'/'));assert.equal(response.status,200);
+ const html=await response.text(),csp=response.headers.get('Content-Security-Policy');
+ assert.equal(response.headers.get('Cache-Control'),'no-store');
+ assert.match(csp,/connect-src https:\/\/star-catcher-sandbox-api\.santacinema\.workers\.dev/);
+ assert.doesNotMatch(csp,/script-src[^;]*unsafe-inline/);
+ assert.match(html,/https-cloud-preview-v1:/);
+ assert.doesNotMatch(html,/loopback-cloud-preview-v1:/);
+ assert.match(html,/ОНЛАЙН-ТЕСТ/);
+ const scripts=[...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m=>m[1]);assert.equal(scripts.length,7);
+ for(const script of scripts){new vm.Script(script);assert.ok(csp.includes("'sha256-"+createHash('sha256').update(script).digest('base64')+"'"));}
+ for(const url of [origin+'/api/save',origin+'/?code=unsafe','https://santacinema.github.io/'])assert.equal(w.fetch(new Request(url)).status,404);
+ assert.equal(w.fetch(new Request(origin+'/',{method:'POST'})).status,404);
+ assert.equal(await w.fetch(new Request(origin+'/',{method:'HEAD'})).text(),'');
+});
