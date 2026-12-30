@@ -19,7 +19,9 @@ const html=${JSON.stringify(html)};
 const headers=${JSON.stringify(headers)};
 export default {fetch(request){
  const url=new URL(request.url);
- if(url.origin!=='https://star-catcher-preview.santacinema.workers.dev'||url.pathname!=='/'||url.search||!['GET','HEAD'].includes(request.method))return new Response(null,{status:404,headers:{'Cache-Control':'no-store'}});
+ if(url.origin!=='https://star-catcher-preview.santacinema.workers.dev'||url.pathname!=='/'||!['GET','HEAD'].includes(request.method))return new Response(null,{status:404,headers:{'Cache-Control':'no-store'}});
+ if(url.search==='?utm_source=chatgpt.com')return new Response(null,{status:302,headers:{'Location':url.origin+'/','Cache-Control':'no-store','Referrer-Policy':'no-referrer'}});
+ if(url.search)return new Response(null,{status:404,headers:{'Cache-Control':'no-store'}});
  return new Response(request.method==='HEAD'?null:html,{headers});
 }};
 `;
