@@ -51,3 +51,27 @@ unchanged. To disable Google, redeploy sandbox API version
 `fed4f85c-6d38-4b0e-a78a-0fb5db496258` only. The additive schema can remain.
 If frontend rollback is required, redeploy baseline preview version above.
 Never target production.
+
+## Real Google round trip — home PC, Yandex Browser
+
+The owner personally approved Google's account verification on the phone.
+The test game returned to its original preview origin, displayed “Вы вошли.”
+and “Облачного сохранения пока нет (версия 0).” The manual “Проверить облако”
+button was invoked once and returned the same empty version 0. Autosave remained
+paused; no Save/Restore button, payment route, or progress write was invoked.
+This verifies actual Google authorization, code/ID-token verification,
+browser-bound ticket exchange, authenticated session, and cloud read in the
+published isolated preview (not only mock responses).
+
+Read-only D1 aggregate verification (no identifiers, email, token, or save
+contents retrieved): sandbox marker correct, Google identity count 1,
+Google/Yandex shared-user count 0, Google non-null-email count 0, Google full
+progress rows 0, Google safe-save rows 0, Google active sessions 1, Google
+active paid entitlements 0. D1 reported rows_written=0.
+
+Not yet verified: a real Google repeat authorization/independent session with
+an actual saved snapshot and transfer on Poco X6 Pro. Do not copy the owner's
+existing local progress; use a separate disposable/synthetic test profile for
+write tests or obtain an explicit choice of which progress to transfer.
+Minor UI follow-up: the existing session-expiry message still names only
+Yandex ID; make it provider-neutral in a future focused preview update.
