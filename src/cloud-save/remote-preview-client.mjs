@@ -63,5 +63,5 @@ export function createRemotePreviewSession({origin=globalThis.location?.origin,f
   }catch(e){if(current===generation)clear();throw e;}
  }
  async function logout(){const current=generation;try{if(active())await request('/api/logout',{method:'POST'});}finally{if(current===generation)clear();}}
- return Object.freeze({login,logout,request,clear,account:()=>active()?account:null,providers,startYandex,exchangeFromLocation});
+ return Object.freeze({login,logout,request,clear,account:()=>active()?account:null,expiresAt:()=>active()&&expires?expires:null,providers,startYandex,exchangeFromLocation});
 }

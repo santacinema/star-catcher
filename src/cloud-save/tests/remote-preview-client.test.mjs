@@ -23,13 +23,14 @@ test('OAuth removes ticket and transaction proof before exchange and keeps acces
  const ticket='a'.repeat(64),verifier='b'.repeat(64),token='c'.repeat(64),id='12345678-1234-1234-1234-123456789abc';
  const data=new Map([['star-catcher-preview-oauth-verifier-v1',verifier]]);
  const win={location:{href:origin+'/#auth_ticket='+ticket},history:{state:null,replaceState(_a,_b,path){win.location.href=origin+path}},sessionStorage:{getItem:k=>data.get(k),removeItem:k=>data.delete(k),setItem:(k,v)=>data.set(k,v)}};
- let calls=0;
- const s=createRemotePreviewSession({origin,now:()=>1000,fetchImpl:async(url,opts)=>{
+ let calls=0,now=1000;
+ const s=createRemotePreviewSession({origin,now:()=>now,fetchImpl:async(url,opts)=>{
   calls++;assert.equal(win.location.href,origin+'/');assert.equal(data.size,0);
   if(url.endsWith('/api/auth/exchange')){assert.deepEqual(JSON.parse(opts.body),{ticket,verifier});return Response.json({ok:true,tokenType:'Bearer',accessToken:token,expiresAt:100});}
   assert.equal(opts.headers.get('Authorization'),'Bearer '+token);return Response.json({ok:true,user:{id}});
  }});
  assert.equal(await s.exchangeFromLocation(win),true);assert.equal(s.account(),id);assert.equal(s.token,undefined);assert.equal(calls,2);
+ assert.equal(s.expiresAt(),100000);now=100000;assert.equal(s.expiresAt(),null);assert.equal(s.account(),null);
 });
 test('unbound fragment is rejected before any network call',async()=>{
  const win={location:{href:origin+'/#auth_ticket='+'a'.repeat(64)},history:{replaceState(){win.location.href=origin+'/'}},sessionStorage:{getItem:()=>null,removeItem(){}}};
