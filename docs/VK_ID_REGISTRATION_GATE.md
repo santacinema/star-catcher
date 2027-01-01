@@ -88,9 +88,13 @@ with visible name «Ловец звёзд тест». The subsequent VK Business
 displayed both the self-employed status and «Профиль подтверждён».
 No personal identifiers, tax numbers, documents or credentials are recorded.
 
-The registration reached the next step after the owner entered the proposed
-test-only host and callback above. The exact persisted settings, app ID,
-test-user restrictions, supported identity methods, official app-specific
+After registration and profile confirmation, a read-only comparison in the
+actual test application's settings in Yandex Browser confirmed both persisted
+values exactly: the base domain and trusted redirect URL match the proposals
+above. The application ID and key sections are visible; no keys or identifier
+values were collected or recorded. This confirms acceptance of the different
+preview/API hosts by the registration UI, not acceptance by a live OAuth
+flow. Test-user restrictions, supported identity methods, official app-specific
 direct integration contract and any required client authentication still
 need independent confirmation in the app settings. No live VK OAuth call,
 secret configuration, code change or deployment was performed. The
