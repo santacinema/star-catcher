@@ -39,5 +39,8 @@ test('full snapshot restore writes only namespaced test data and preserves origi
  const prefix='https-cloud-preview-v1:';
  function run(save){const values=new Map([['star-catcher-credits-v1','900'],[prefix+'star-catcher-credits-v1','17'],[prefix+'star-catcher-crystals-migrated-v1','1'],[prefix+'pending-test-progress',JSON.stringify(save)]]);const window={};vm.runInNewContext(first,{window,localStorage:{getItem:k=>values.get(k)??null,setItem:(k,v)=>values.set(k,String(v)),removeItem:k=>values.delete(k)}});return {values,window};}
  const {values,window}=run(snapshot);assert.equal(values.get('star-catcher-credits-v1'),'900');assert.equal(values.get(prefix+'star-catcher-credits-v1'),'22');assert.equal(values.get(prefix+'star-catcher-crystals-v1'),'2');assert.equal(values.get(prefix+'star-catcher-best'),'39');assert.equal(values.get(prefix+'star-catcher-crystals-migrated-v1'),'1');assert.equal(values.has(prefix+'pending-test-progress'),false);assert.match(window.previewRestoreResult,/Полный тестовый прогресс восстановлен/);assert.equal(JSON.parse(values.get(prefix+'restore-backup'))['star-catcher-credits-v1'],'17');
+ const owner='remote-smoke-aaaaaaaaaaaaaaaa-b';
+ const restored=run({save:snapshot,owner});assert.equal(restored.values.get(prefix+'cloud-progress-owner'),owner);assert.equal(restored.values.get(prefix+'star-catcher-credits-v1'),'22');
+ const rejected=run({save:snapshot,owner:'not-a-valid-account'});assert.equal(rejected.values.get(prefix+'cloud-progress-owner'),undefined);assert.equal(rejected.values.get(prefix+'star-catcher-credits-v1'),'17');
  const forged=structuredClone(snapshot);forged.ships.ownedSkins.push('astralTitan');assert.equal(run(forged).values.get(prefix+'star-catcher-credits-v1'),'17');
 });

@@ -13,7 +13,7 @@ test('preview upload button flushes private game state before both PUT modes',as
  const scripts=[...readFileSync(file,'utf8').matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m=>m[1]);
  const fields={},values=new Map(),calls=[];
  const panel={querySelector:k=>fields[k]??={}};
- const ctx=vm.createContext({crypto,location:{hash:''},document:{querySelector:()=>panel},window:{confirm:()=>true,setInterval:()=>{},addEventListener:()=>{}},localStorage:{getItem:k=>values.get(k)??null,setItem:(k,v)=>values.set(k,v)},createRemotePreviewSession:()=>({account:()=>true,providers:async()=>true,request:async(path,o)=>{
+ const ctx=vm.createContext({crypto,location:{hash:''},document:{querySelector:()=>panel},window:{confirm:()=>true,setInterval:()=>{},addEventListener:()=>{}},localStorage:{getItem:k=>values.get(k)??null,setItem:(k,v)=>values.set(k,v)},createRemotePreviewSession:()=>({account:()=>'remote-smoke-aaaaaaaaaaaaaaaa-a',providers:async()=>true,request:async(path,o)=>{
  if(o.method==='GET')return Response.json({ok:true,version:0,save:null});
  const body=JSON.parse(o.body);calls.push({path,body});return Response.json({ok:true,version:1,clientSaveId:body.clientSaveId});
  }})});
@@ -30,11 +30,11 @@ test('preview upload button flushes private game state before both PUT modes',as
  }
 });
 test('autosave requires agreement, pauses on conflict/expiry and cannot overwrite a higher record',async()=>{
- const fields={},panel={querySelector:k=>fields[k]??={}};
+ const fields={},panel={querySelector:k=>fields[k]??={}};const owners=new Map();
  let active=false,local=679,version=2,cloud=679,writes=0,tick,storage;
  const save=n=>({progress:{galaxy:{completed:7}},statistics:{bestScore:n},settings:{graphicsQuality:'auto'},currency:{credits:276,crystals:38},achievements:{unlocked:[]}});
  const sync={load:async()=>({version,save:save(cloud)}),upload:async(s,v)=>{writes++;if(v!==version)return {conflict:true};cloud=s.statistics.bestScore;return {version:++version}}};
- const ctx=vm.createContext({document:{querySelector:()=>panel},location:{hash:''},previewStorage:{},window:{confirm:()=>true,flushPreviewProgress(){},setInterval:fn=>tick=fn,addEventListener:(key,fn)=>storage=fn},createLocalCloudSession:()=>({account:()=>active,providers:async()=>true,login:async()=>active=true}),createSafeSync:()=>sync,createTestProgressSync:()=>sync,readTestProgress:()=>save(local)});
+ const ctx=vm.createContext({document:{querySelector:()=>panel},location:{hash:''},previewStorage:{getItem:k=>owners.get(k)??null,setItem:(k,v)=>owners.set(k,v)},window:{confirm:()=>true,flushPreviewProgress(){},setInterval:fn=>tick=fn,addEventListener:(key,fn)=>{if(key==='storage')storage=fn}},createLocalCloudSession:()=>({account:()=>active?'remote-smoke-aaaaaaaaaaaaaaaa-a':null,providers:async()=>true,login:async()=>active=true}),createSafeSync:()=>sync,createTestProgressSync:()=>sync,readTestProgress:()=>save(local)});
  vm.runInContext(readFileSync(new URL('../../../scripts/local-cloud-panel.js',import.meta.url),'utf8'),ctx);
  const auto=fields['[data-cloud-auto]'],click=name=>fields['[data-cloud='+name+']'].onclick();
  fields['[data-cloud-full]'].onchange();assert.match(fields['[role=status]'].textContent,/войдите/);
@@ -58,4 +58,22 @@ test('Yandex return checks cloud once without enabling writes, expiry stays visi
  assert.match(fields['[role=status]'].textContent,/версия 0/);
  active=false;await tick();assert.match(fields['[data-cloud-clock]'].textContent,/Сеанс завершён/);
  assert.equal(fields['[data-cloud=upload]'].disabled,true);
+});
+test('switching account requires a deliberate transfer even when cloud and local match',async()=>{
+ const fields={},panel={querySelector:k=>fields[k]??={}};
+ const accountA='remote-smoke-aaaaaaaaaaaaaaaa-a',accountB='remote-smoke-aaaaaaaaaaaaaaaa-b';
+ let account=accountB,writes=0,allowTransfer=false,prompts=[];
+ const owners=new Map([['cloud-progress-owner',accountA]]);
+ const save={progress:{galaxy:{completed:7}},statistics:{bestScore:679},settings:{graphicsQuality:'auto'},currency:{credits:276,crystals:38},achievements:{unlocked:[]}};
+ const storage={getItem:k=>owners.get(k)??null,setItem:(k,v)=>owners.set(k,v)};
+ const sync={load:async()=>({version:2,save}),upload:async()=>{writes++;return {version:3}}};
+ const ctx=vm.createContext({document:{querySelector:()=>panel},location:{hash:''},previewStorage:storage,window:{confirm:text=>{prompts.push(text);return allowTransfer},flushPreviewProgress(){},setInterval(){},addEventListener(){}},createLocalCloudSession:()=>({account:()=>account,providers:async()=>true}),createSafeSync:()=>sync,createTestProgressSync:()=>sync,readTestProgress:()=>save});
+ vm.runInContext(readFileSync(new URL('../../../scripts/local-cloud-panel.js',import.meta.url),'utf8'),ctx);
+ await fields['[data-cloud=load]'].onclick();
+ const auto=fields['[data-cloud-auto]'];
+ assert.equal(auto.disabled,true);assert.match(fields['[data-cloud-hint]'].textContent,/другого аккаунта/);
+ auto.checked=true;auto.onchange();assert.equal(auto.checked,false);
+ await fields['[data-cloud=upload]'].onclick();assert.equal(writes,0);assert.equal(owners.get('cloud-progress-owner'),accountA);assert.match(prompts[0],/другим игровым аккаунтом/);
+ allowTransfer=true;await fields['[data-cloud=upload]'].onclick();assert.equal(writes,1);assert.equal(owners.get('cloud-progress-owner'),accountB);assert.equal(auto.checked,false);assert.equal(auto.disabled,false);
+ account=accountA;await fields['[data-cloud=load]'].onclick();assert.equal(auto.disabled,true);
 });

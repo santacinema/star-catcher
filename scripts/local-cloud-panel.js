@@ -16,12 +16,19 @@
  let aligned=false,wasActive=false,changedElsewhere=false;
  const pause=()=>{aligned=false;if(auto)auto.checked=false;};
  const full=()=>Boolean(fullControl?.checked);
+ // A local opaque account ID is advisory only, never a credential or a server authorization source.
+ const OWNER_KEY='cloud-progress-owner';
+ const owner=()=>{try{return previewStorage.getItem?.(OWNER_KEY)??null;}catch{return null;}};
+ const foreign=()=>{const id=session?.account(),previous=owner();return Boolean(id&&previous&&previous!==id);};
+ const rememberOwner=()=>{const id=session?.account();if(typeof id!=='string')return false;
+  try{previewStorage.setItem(OWNER_KEY,id);return owner()===id;}catch{return false;}};
+
  const update=()=>{const active=Boolean(session?.account());buttons.login.disabled=busy||active;field.disabled=busy||active;buttons.load.disabled=busy||!active;buttons.upload.disabled=busy||!active||!snapshot;buttons.restore.disabled=busy||!active||!snapshot?.save;buttons.logout.disabled=busy||!active;if(yandex)yandex.disabled=busy||active||!providerReady;if(fullControl)fullControl.disabled=busy;
  if(auto){
   auto.disabled=busy||!active||!full()||!aligned;
   if(!active){pause();snapshot=null;}
   if(providerReady)providerStatus.textContent=active?'Вы вошли.':'Для доступа к сохранениям нажмите «Войти через Яндекс ID».';
-  hint.textContent=!active?'Сейчас прогресс хранится на этом устройстве.':!full()?'Выбран перенос карты, рекорда и графики.':!snapshot?'Нажмите «Проверить облако».':!aligned?'Автосохранение приостановлено. Сравните данные перед ручным сохранением или восстановлением.':auto.checked?'Автосохранение включено. Дождитесь записи перед закрытием игры.':'Можно включить автосохранение для этого сеанса.';
+  hint.textContent=!active?'Сейчас прогресс хранится на этом устройстве.':!full()?'Выбран перенос карты, рекорда и графики.':foreign()?'На устройстве сохранён прогресс другого аккаунта. Выберите восстановление или отдельно подтвердите перенос.':!snapshot?'Нажмите «Проверить облако».':!aligned?'Автосохранение приостановлено. Сравните данные перед ручным сохранением или восстановлением.':auto.checked?'Автосохранение включено. Дождитесь записи перед закрытием игры.':'Можно включить автосохранение для этого сеанса.';
   if(active)expired=false;
   else if(wasActive)expired=true;
   wasActive=active;
@@ -36,25 +43,27 @@
  if(window.previewRestoreResult)message(window.previewRestoreResult);
  buttons.login.onclick=run(async()=>{const code=field.value.trim();field.value='';snapshot=null;const account=await session.login(code);message('Вход: '+account+'. Нажмите «Проверить облако».');});
  async function checkCloud(prefix=''){pause();snapshot=await sync.load();
-  if(full()&&snapshot.save){aligned=JSON.stringify(readTestProgress(previewStorage))===JSON.stringify(snapshot.save);}
+  if(full()&&snapshot.save&&!foreign()){aligned=JSON.stringify(readTestProgress(previewStorage))===JSON.stringify(snapshot.save);}
   message(prefix+describe(snapshot));}
  buttons.load.onclick=run(()=>checkCloud());
  buttons.upload.onclick=run(async()=>{if(!snapshot)return;window.flushPreviewProgress();const local=full()?readTestProgress(previewStorage):readSafeLocal(previewStorage);if(snapshot.save&&(local.progress.galaxy.completed<snapshot.save.progress.galaxy.completed||local.statistics.bestScore<snapshot.save.statistics.bestScore)){
    message('В облаке больше пройденных этапов или выше рекорд. Запись остановлена. '+describe(snapshot));pause();return;
   }
+  if(full()&&foreign()&&!window.confirm('Локальный прогресс связан с другим игровым аккаунтом. Вы уверены, что хотите перенести его в текущий аккаунт?'))return;
   const comparison='Устройство · '+describe({version:'локальная',save:local})+'\nОблако · '+describe(snapshot)+'\nПроверьте, что выбрали свой аккаунт. Локальный прогресс общий для этого браузера.\n';
   if(!window.confirm(comparison+(full()?'Записать полный локальный тестовый прогресс (без платных прав)?':'Записать локальные карту, рекорд и графику в тестовое облако?')+' Текущая версия: '+snapshot.version))return;
   const result=await sync.upload(local,snapshot.version);if(result.conflict){pause();snapshot=null;message('Конфликт версий: другой клиент уже сохранил прогресс. Проверьте облако ещё раз.');return;}
-  aligned=full();snapshot={version:result.version,save:local};message('Сохранено в тестовом облаке. '+describe(snapshot));});
+  if(changedElsewhere)return;aligned=full()&&rememberOwner();snapshot={version:result.version,save:local};message('Сохранено в тестовом облаке. '+describe(snapshot));});
  buttons.restore.onclick=run(async()=>{if(!snapshot?.save||!window.confirm('Восстановить '+describe(snapshot)+(full()?'? Тестовая валюта, достижения и улучшения будут заменены. Платные права не изменятся.':'? Локальная валюта и корабли останутся без изменений.')+' После перезагрузки потребуется повторный вход.'))return;
   // Recheck because a different device may have updated or revoked the session.
   const current=await sync.load();if(changedElsewhere)return;if(current.version!==snapshot.version){pause();snapshot=current;message('Облако изменилось. '+describe(snapshot)+' · повторите подтверждение.');return;}
   window.flushPreviewProgress();
-  previewStorage.setItem(full()?'pending-test-progress':'pending-restore',JSON.stringify(current.save));session.clear();location.reload();});
+  previewStorage.setItem(full()?'pending-test-progress':'pending-restore',JSON.stringify(full()?{save:current.save,owner:session.account()}:current.save));session.clear();location.reload();});
  if(fullControl){
-  auto.onchange=()=>{if(!aligned||!full()||!session.account())pause();update();};
+  auto.onchange=()=>{if(!aligned||!full()||!session.account()||foreign()||(auto.checked&&!rememberOwner()))pause();update();};
   const tick=run(async()=>{
    if(!auto.checked||!aligned||!full()||!snapshot?.save||!session.account())return;
+   if(foreign()){pause();message('Автосохранение остановлено: другой аккаунт.');return;}
    window.flushPreviewProgress();
    const local=readTestProgress(previewStorage);
    if(JSON.stringify(local)===JSON.stringify(snapshot.save))return;
@@ -65,11 +74,13 @@
    if(result.conflict){pause();snapshot=null;message('Прогресс изменился на другом устройстве. Проверьте облако.');return;}
    snapshot={version:result.version,save:local};message('Сохранено автоматически в '+new Date().toLocaleTimeString('ru-RU')+'. '+describe(snapshot));
   });
-  window.setInterval(()=>{
-   if(busy)return;
-   if(wasActive&&!session.account()){pause();snapshot=null;message('Сеанс завершён. Прогресс остался на устройстве. Войдите через Яндекс ID и снова включите автосохранение после сверки.');update();return;}
-   if(auto.checked)return tick();
-  },15000);
+  const checkExpiry=()=>{
+   if(!busy&&wasActive&&!session.account()){pause();snapshot=null;message('Сеанс завершён. Прогресс остался на устройстве. Войдите через Яндекс ID и снова включите автосохранение после сверки.');update();return true;}
+   return false;
+  };
+  window.setInterval(()=>{if(!busy&&!checkExpiry()&&auto.checked)return tick();},15000);
+  window.addEventListener('focus',checkExpiry);
+  document.addEventListener?.('visibilitychange',()=>{if(!document.hidden)checkExpiry();});
   window.addEventListener('storage',e=>{
    if(!e.key||e.key.startsWith('https-cloud-preview-v1:')){changedElsewhere=true;pause();snapshot=null;message('Данные изменились в другой вкладке. Проверьте облако.');update();}
   });

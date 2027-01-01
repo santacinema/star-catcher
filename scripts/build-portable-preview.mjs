@@ -42,11 +42,15 @@ const boot=`${storage}\n${sync}\n${testProgress}\n`+String.raw`
   const full=typeof planTestProgressRestore==='function'&&previewStorage.getItem('pending-test-progress');
   const pending=full||previewStorage.getItem('pending-restore');
   if(!pending)return;
-  const plan=full?planTestProgressRestore(JSON.parse(pending)):planSafeRestore(JSON.parse(pending));
+  const input=JSON.parse(pending);
+  const wrapped=Boolean(full&&input&&Object.hasOwn(input,'owner'));
+  if(wrapped&&(Object.keys(input).length!==2||typeof input.owner!=='string'||! /^(?:[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}|remote-(?:smoke|preview)-[a-f0-9]{16}-[ab])$/.test(input.owner)))throw Error('Invalid restore owner');
+  const plan=full?planTestProgressRestore(wrapped?input.save:input):planSafeRestore(input);
+  const oldOwner=full?previewStorage.getItem('cloud-progress-owner'):null;
   const backup=Object.fromEntries((full?TEST_PROGRESS_KEYS:SYNC_KEYS).map(k=>[k,previewStorage.getItem(k)]));
   previewStorage.setItem('restore-backup',JSON.stringify(backup));
-  try { for(const [k,v] of Object.entries(plan))previewStorage.setItem(k,v); }
-  catch(e){for(const [k,v] of Object.entries(backup)){if(v===null)previewStorage.removeItem(k);else previewStorage.setItem(k,v);}throw e;}
+  try { for(const [k,v] of Object.entries(plan))previewStorage.setItem(k,v);if(wrapped)previewStorage.setItem('cloud-progress-owner',input.owner); }
+  catch(e){for(const [k,v] of Object.entries(backup)){if(v===null)previewStorage.removeItem(k);else previewStorage.setItem(k,v);}if(wrapped){if(oldOwner===null)previewStorage.removeItem('cloud-progress-owner');else previewStorage.setItem('cloud-progress-owner',oldOwner);}throw e;}
   previewStorage.removeItem(full?'pending-test-progress':'pending-restore');
   window.previewRestoreResult=full?'Полный тестовый прогресс восстановлен. Платные права не изменены.':'Прогресс восстановлен. Валюта и корабли не изменены.';
  }catch(e){try{previewStorage.removeItem('pending-restore');if(typeof planTestProgressRestore==='function')previewStorage.removeItem('pending-test-progress')}catch{};window.previewRestoreResult='Восстановление не завершено. Проверьте сохранение.';}
