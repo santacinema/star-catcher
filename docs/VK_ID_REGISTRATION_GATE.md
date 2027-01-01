@@ -169,3 +169,57 @@ worker/tests/vk-rest-contract-candidate.test.mjs passed, with no network
 to VK, using the existing dependency from the exact previous branch head.
 Previously confirmed regressions were not rerun without relevant changes.
 A real public-flow proof or stable egress remains the activation gate.
+ 
+## Conditional no-cost egress design — 2027-01-02
+
+A possible separate confidential-exchange relay uses a small Oracle Cloud
+Always Free VM with a reserved public IPv4 plus Cloudflare Workers VPC
+Services (beta) over a private Cloudflare Tunnel. The request to VK would
+egress from the VM, not the shared Worker gateway. This is distinct from
+Cloudflare dedicated egress IP and does not inherently require a custom
+public domain or a public relay endpoint.
+
+First-party evidence:
+- OCI Always Free compute and its capacity/idle-reclamation constraints:
+  https://docs.oracle.com/en-us/iaas/Content/FreeTier/freetier_topic-Always_Free_Resources.htm
+- OCI reserved public IPv4 persists beyond the VM lifecycle:
+  https://docs.oracle.com/en-us/iaas/Content/Network/Tasks/managingpublicIPs.htm
+- Historical OCI reservation release says no charge for the feature; confirm
+  current pricing/Always Free eligibility for this account before allocation:
+  https://blogs.oracle.com/cloud-infrastructure/release-announcement-reserved-public-ips-are-now-available-on-oracle-cloud-infrastructure
+- OCI signup requires eligible, accurate owner details and may require a card
+  verification hold; no paid upgrade; availability varies by region/account:
+  https://www.oracle.com/cloud/free/faq/
+- Worker VPC Services beta supports a specifically bound private origin
+  via Cloudflare Tunnel on Free and Paid plans (directory permissions needed):
+  https://developers.cloudflare.com/workers-vpc/configuration/vpc-services/
+  https://developers.cloudflare.com/workers-vpc/configuration/tunnel/
+
+Proposed topology: isolated preview Worker retains browser-bound OAuth
+transaction, local game account mapping and D1. A private VPC Service binds
+only to the relay service/port. The relay authenticates requests from the
+sandbox Worker, enforces short-lived one-use signed requests, fixed app ID,
+redirect URI, fixed provider hosts/paths and bounded bodies/timeouts. It
+holds the separate test service token securely, performs VK confidential
+exchange and user_info verification, discards provider/refresh tokens and
+returns only a verified subject. No generic proxy, arbitrary URL fetching,
+public ingress, home-PC network exposure, shared CIDR or actual player
+progress. Do not equate VPC connectivity with authentication.
+
+Before implementation/deployment: owner confirms an eligible Oracle account
+and agrees to any required card verification; verify current $0 resource
+eligibility, reserved-IP availability and account-specific limits without
+upgrading. Verify actual reserved VM IPv4 and egress match, restricted TLS
+connectivity to VK, private service access and rejection of unauthenticated
+or replayed requests on an isolated test relay. Only then consider entering
+that exact IP in test-only VK confidential settings and secure secret
+configuration. Idle reclamation and beta changes must fail closed; this
+is a candidate for testing, not guaranteed reliable production hosting.
+
+No Oracle account, resource, IP, tunnel, VPC binding, credential, OAuth flag,
+billing setting, subscription or deployment has been created or changed.
+The 22 fixture tests from efa746b remain the last relevant test run; no
+duplicate test run for this documentation-only decision. Await required
+owner participation only at account eligibility/verification; if not
+available, keep VK disabled and ask VK support about a documented
+public-flow app-bound identity proof rather than relax authentication.
