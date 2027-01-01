@@ -26,6 +26,8 @@ const userA=runId+'-a',userB=runId+'-b';
 const codes=Array.from({length:4},()=>randomBytes(32).toString('hex'));
 const hash=s=>createHash('sha256').update(s).digest('hex');
 const guardOnly=process.argv.includes('--account-guard');
+const transferOnly=process.argv.includes('--transfer-only');
+if(guardOnly&&transferOnly)throw Error('Choose exactly one focused mode');
 const shortSeconds=100;
 const marker="sandbox_identity WHERE marker='star-catcher-sandbox-v1'";
 async function call(path,code,method='GET'){
@@ -34,7 +36,7 @@ async function call(path,code,method='GET'){
 }
 const health=await call('/health');assert.equal(health.status,200);assert.equal(health.data.sandbox,true);
 assert.equal((await call('/sandbox/test-progress')).status,401);
-console.log('SEED_SQL',`INSERT INTO users(id) SELECT '${userA}' FROM ${marker} UNION ALL SELECT '${userB}' FROM ${marker}; INSERT INTO sessions(id,user_id,token_hash,expires_at) ${codes.map((c,i)=>`SELECT '${runId}-${i}','${i<2?userA:userB}','${hash(c)}',unixepoch()+${i===2&&!guardOnly?shortSeconds:600} FROM ${marker}`).join(' UNION ALL ')};`);
+console.log('SEED_SQL',`INSERT INTO users(id) SELECT '${userA}' FROM ${marker} UNION ALL SELECT '${userB}' FROM ${marker}; INSERT INTO sessions(id,user_id,token_hash,expires_at) ${codes.map((c,i)=>`SELECT '${runId}-${i}','${i<2?userA:userB}','${hash(c)}',unixepoch()+${i===2&&!guardOnly&&!transferOnly?shortSeconds:600} FROM ${marker}`).join(' UNION ALL ')};`);
 const rl=createInterface({input:process.stdin,output:process.stdout});const timer=setTimeout(()=>rl.close(),240000).unref();
 const answer=await rl.question('Seed only sandbox D1, then type go: ');rl.close();clearTimeout(timer);if(answer.trim()!=='go')throw Error('Cancelled');
 let a,b;
@@ -85,9 +87,34 @@ async function checkAccountGuard(){
  assert.deepEqual(a.errors,[]);
  console.log('GUARD_RESTORE_PASS owner rebound after explicit restore');
 }
+async function checkTransferOnly(){
+ [a,b]=await Promise.all([browser(origin,'transfer-a'),browser(origin,'transfer-b')]);
+ await Promise.all([login(a,codes[0],userA),login(b,codes[1],userA)]);
+ await Promise.all([load(a,/версия 0/),load(b,/версия 0/)]);
+ assert.equal(await autoOn(a),false);assert.equal(await autoOn(b),false);
+ // The explicit preview-only test wallet changes only the disposable browser's storage.
+ await a.run("document.querySelector('#portableSave').open=true;document.querySelector('#portableWallet').click();true");
+ await manual(a,1);const saved=await cloud(codes[1],1);
+ assert.equal(saved.currency.credits,1000);assert.equal(saved.currency.crystals,2000);
+ assert.deepEqual(saved,await snapshot(a));assert.equal(saved.ships.ownedSkins.includes('astralTitan'),false);
+ await load(b,/Версия 1 ·.*звёзды: 1000.*кристаллы: 2000/);assert.equal(await autoOn(b),false);
+ await click(b,'restore');
+ await until(()=>b.run("document.querySelector('#localCloudPanel [role=status]')?.textContent.includes('восстановлен')"));
+ await login(b,codes[1],userA);await load(b,/Версия 1 ·/);assert.deepEqual(await snapshot(b),saved);
+ assert.equal(await autoOn(b),false);console.log('TRANSFER_ONLY_RESTORE_PASS version=1 credits=1000 crystals=2000');
+ await click(b,'logout');await waitStatus(b,/Вы вышли/);
+ await login(b,codes[2],userB);await load(b,/версия 0/);assert.equal(await autoOn(b),false);
+ assert.equal(await b.run("document.querySelector('[data-cloud-auto]').disabled"),true);
+ assert.equal(await cloud(codes[3],0),null);assert.deepEqual(await cloud(codes[0],1),saved);
+ for(const c of [a,b]){
+  assert.equal(await c.run(`Object.values(localStorage).concat(Object.values(sessionStorage)).some(v=>${JSON.stringify(codes)}.some(code=>v.includes(code)))`),false);
+  assert.deepEqual(c.errors,[]);
+ }
+ console.log('PASS_LIVE_YANDEX_SYNTHETIC_TRANSFER_ONLY; OTHER_ACCOUNT_EMPTY; NO_AUTOSAVE_OR_TOKEN_PERSISTENCE');
+}
 try{
  for(let i=0;i<4;i++){const r=await call('/api/me',codes[i]);assert.equal(r.status,200);assert.equal(r.data.user.id,i<2?userA:userB);}
- if(guardOnly){await checkAccountGuard();console.log('PASS_ALL_LIVE_YANDEX_ACCOUNT_GUARD');}else{
+ if(transferOnly){await checkTransferOnly();}else if(guardOnly){await checkAccountGuard();console.log('PASS_ALL_LIVE_YANDEX_ACCOUNT_GUARD');}else{
  [a,b]=await Promise.all([browser(origin,'autosave-a'),browser(origin,'autosave-b')]);
  await Promise.all([login(a,codes[0],userA),login(b,codes[1],userA)]);
  await load(a,/версия 0/);assert.equal(await autoOn(a),false);

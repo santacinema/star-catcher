@@ -5,13 +5,14 @@ import {createHash} from 'node:crypto';
 import {Miniflare} from 'miniflare';
 import baseWorker from '../../sandbox/entry.mjs';
 import {createGoogleSandboxEntry} from '../../google-oidc-candidate/google-login.mjs';
+import {createTestProgressSync,readTestProgress,planTestProgressRestore,TEST_PROGRESS_KEYS} from '../../../src/cloud-save/test-progress.mjs';
 const api='https://star-catcher-sandbox-api.santacinema.workers.dev',origin='https://star-catcher-preview.santacinema.workers.dev';
 const hash=v=>createHash('sha256').update(v).digest('hex'),pkce=v=>createHash('sha256').update(v).digest('base64url');
 test('Google sandbox login, real native D1, existing sessions and save API',async t=>{
  const mf=new Miniflare({host:'127.0.0.1',port:0,telemetry:{enabled:false},enableDevRegistry:false,
   workers:[{config:{name:'oauth-google-local',compatibilityDate:'2025-12-01',manifest:{mainModule:'test.mjs',modules:{'test.mjs':{type:'esm',contents:'export default {fetch(){return new Response("test-only")}}'} }},env:{DB:{type:'d1',id:'oauth-google-local'}}}}]});t.after(()=>mf.dispose());
  const db=await mf.getD1Database('DB');
- for(const path of ['../../sandbox/bootstrap-auth.sql','../../migrations/0002_auth_rate_limits.sql','../../migrations/0003_player_saves.sql','../../sandbox/identity.sql','../../google-oidc-candidate/google-schema.sql']){
+ for(const path of ['../../sandbox/bootstrap-auth.sql','../../migrations/0002_auth_rate_limits.sql','../../migrations/0003_player_saves.sql','../../migrations/0005_sandbox_test_progress.sql','../../sandbox/identity.sql','../../google-oidc-candidate/google-schema.sql']){
   const statements=readFileSync(new URL(path,import.meta.url),'utf8').replace(/^--.*$/gm,'').split(';').map(s=>s.trim()).filter(Boolean);await db.batch(statements.map(s=>db.prepare(s)));
  }
  let tick=Math.floor(Date.now()/1000),calls=0,ip=0;
@@ -22,7 +23,7 @@ test('Google sandbox login, real native D1, existing sessions and save API',asyn
    exchangeAndVerify:async({code,codeVerifier,nonce})=>{calls++;const v=codes.get(code);assert.ok(v);codes.delete(code);
     assert.equal(v.challenge,pkce(codeVerifier));assert.equal(v.nonce,nonce);if(v.reject)throw Error('provider denied');return v.subject;}};
  }});
- const env={SANDBOX_ENABLED:'true',SANDBOX_PREVIEW_ENABLED:'true',SANDBOX_GOOGLE_ENABLED:'true',SANDBOX_DB:db,
+ const env={SANDBOX_ENABLED:'true',SANDBOX_PREVIEW_ENABLED:'true',SANDBOX_GOOGLE_ENABLED:'true',SANDBOX_TEST_PROGRESS_ENABLED:'true',SANDBOX_DB:db,
   SANDBOX_GOOGLE_CLIENT_ID:'test-client',SANDBOX_GOOGLE_CLIENT_SECRET:'test-secret'};
  const get=(path,options={},settings=env)=>worker.fetch(new Request(api+path,options),settings);
  const provider=settings=>get('/api/auth/providers',{headers:{Origin:origin}},settings);
@@ -78,5 +79,45 @@ test('Google sandbox login, real native D1, existing sessions and save API',asyn
   const valid=await begin({subject:'unredeemed'}),ticket=fragment(await finish(valid),'google_ticket');tick+=91;assert.equal((await exchange(ticket,valid.verifier)).status,401);assert.equal(await count('users'),2);
   let r;for(let i=0;i<11;i++)r=await get('/auth/google/start?challenge='+hash('a'.repeat(64)),{headers:{'CF-Connecting-IP':'rate-test'}});
   assert.equal(r.status,429);assert.ok(Number(r.headers.get('Retry-After'))>0);
+ });
+ await t.test('independent Google sessions transfer full synthetic progress without cross-account or paid data',async()=>{
+  const login=async(subject,verifier)=>{
+   const tx=await begin({subject,verifier}),ticket=fragment(await finish(tx),'google_ticket');
+   const result=await exchange(ticket,verifier);assert.equal(result.status,200);return (await result.json()).accessToken;
+  };
+  const sync=token=>createTestProgressSync({request:(path,opts)=>get(path,{...opts,headers:{...opts.headers,Origin:origin,Authorization:'Bearer '+token}})});
+  const user=async token=>(await(await get('/api/me',{headers:{Origin:origin,Authorization:'Bearer '+token}})).json()).user.id;
+  const source={
+   'star-catcher-galaxy-v1':'{"completed":3,"selectedWorldId":"amethyst-depth"}',
+   'star-catcher-best':'987','star-catcher-credits-v1':'321','star-catcher-crystals-v1':'17',
+   'star-catcher-achievements-v1':'{"unlocked":["first","clean"],"crystals":17,"gold":1}',
+   'star-catcher-shop-v1':'{"owned":["mint","shadowGhost","astralTitan"],"selected":"astralTitan"}',
+   'star-catcher-ship-upgrades-v1':'{"shadowGhost":2,"starGuardian":1}',
+   'star-catcher-store-v1':'{"engine":2,"collector":1,"shield":4}',
+   'star-catcher-store-runs-v1':'{"engine":8,"collector":4,"scanner":0}','star-catcher-graphics-v1':'low',
+   'star-catcher-crystals-migrated-v1':'1'
+  };
+  const snapshot=readTestProgress({getItem:k=>source[k]??null});
+  const a=await login('synthetic-transfer-a','c'.repeat(64)),aSync=sync(a);
+  assert.equal((await aSync.load()).version,0);
+  assert.equal((await aSync.upload(snapshot,0)).version,1);
+  // Independently complete another Google authorization, not just reuse A's bearer.
+  const b=await login('synthetic-transfer-a','d'.repeat(64)),bSync=sync(b);
+  assert.notEqual(a,b);assert.equal(await user(a),await user(b));
+  const loaded=await bSync.load();assert.equal(loaded.version,1);assert.deepEqual(loaded.save,snapshot);
+  const restored=planTestProgressRestore(loaded.save);
+  assert.deepEqual(Object.keys(restored).sort(),[...TEST_PROGRESS_KEYS].sort());
+  assert.deepEqual(readTestProgress({getItem:k=>restored[k]??null}),snapshot);
+  assert.equal(loaded.save.ships.ownedSkins.includes('astralTitan'),false);
+  assert.equal(restored['star-catcher-crystals-migrated-v1'],undefined);
+  const newer=structuredClone(snapshot);newer.statistics.bestScore=1000;
+  assert.equal((await bSync.upload(newer,1)).version,2);
+  assert.deepEqual(await aSync.upload(snapshot,1),{conflict:true,version:2});
+  assert.deepEqual((await aSync.load()).save,newer);
+  const c=await login('synthetic-transfer-b','e'.repeat(64));
+  assert.notEqual(await user(a),await user(c));assert.equal((await sync(c).load()).version,0);
+  assert.equal(await count('sandbox_test_progress'),1);
+  assert.equal((await get('/api/logout',{method:'POST',headers:{Origin:origin,Authorization:'Bearer '+a}})).status,200);
+  await assert.rejects(aSync.load(),/read failed/);assert.deepEqual((await bSync.load()).save,newer);
  });
 });

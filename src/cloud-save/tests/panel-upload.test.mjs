@@ -46,17 +46,19 @@ test('autosave requires agreement, pauses on conflict/expiry and cannot overwrit
  local=700;await click('load');auto.checked=true;storage({key:'https-cloud-preview-v1:star-catcher-best'});assert.equal(auto.checked,false);
  await click('load');auto.checked=true;active=false;await tick();assert.equal(auto.checked,false);assert.match(fields['[role=status]'].textContent,/Сеанс завершён/);
 });
-test('Yandex return checks cloud once without enabling writes, expiry stays visible',async()=>{
+for(const provider of ['yandex','google']) test(`${provider} return checks cloud once without enabling writes, expiry stays provider-neutral`,async()=>{
  const fields={},panel={querySelector:k=>fields[k]??={}};
  let active=false,reads=0,tick;
  const session={account:()=>active,expiresAt:()=>active?Date.now()+900000:null,providers:async()=>true,exchangeFromLocation:async()=>active=true};
- const ctx=vm.createContext({document:{querySelector:()=>panel},location:{hash:'#auth_ticket=example'},window:{setInterval:fn=>tick=fn,addEventListener(){}},createLocalCloudSession:()=>session,createSafeSync:()=>({}),createTestProgressSync:()=>({load:async()=>{reads++;return {version:0,save:null}}})});
+ const ctx=vm.createContext({document:{querySelector:()=>panel},location:{hash:provider==='google'?'#google_ticket=example':'#auth_ticket=example'},window:{setInterval:fn=>tick=fn,addEventListener(){}},createLocalCloudSession:()=>session,createSafeSync:()=>({}),createTestProgressSync:()=>({load:async()=>{reads++;return {version:0,save:null}}})});
  vm.runInContext(readFileSync(new URL('../../../scripts/local-cloud-panel.js',import.meta.url),'utf8'),ctx);
  await new Promise(resolve=>setImmediate(resolve));
  assert.equal(reads,1);assert.equal(fields['[data-cloud-auto]'].checked,false);
  assert.match(fields['[data-cloud-clock]'].textContent,/вход до/);
  assert.match(fields['[role=status]'].textContent,/версия 0/);
  active=false;await tick();assert.match(fields['[data-cloud-clock]'].textContent,/Сеанс завершён/);
+ assert.match(fields['[role=status]'].textContent,/Войдите снова выбранным способом/);
+ assert.doesNotMatch(fields['[role=status]'].textContent,/Яндекс ID/);
  assert.equal(fields['[data-cloud=upload]'].disabled,true);
 });
 test('switching account requires a deliberate transfer even when cloud and local match',async()=>{
@@ -97,5 +99,6 @@ test('Google button remains hidden until isolated API reports ready; starts only
   await new Promise(resolve=>setImmediate(resolve));
   const button=fields['[data-cloud=google]'];assert.equal(button.hidden,!ready);assert.equal(button.disabled,!ready);
   await button.onclick();assert.equal(starts,ready?1:0);
+  active=true;await button.onclick();assert.equal(starts,ready?1:0);
  }
 });

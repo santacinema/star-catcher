@@ -77,7 +77,7 @@
    snapshot={version:result.version,save:local};message('Сохранено автоматически в '+new Date().toLocaleTimeString('ru-RU')+'. '+describe(snapshot));
   });
   const checkExpiry=()=>{
-   if(!busy&&wasActive&&!session.account()){pause();snapshot=null;message('Сеанс завершён. Прогресс остался на устройстве. Войдите через Яндекс ID и снова включите автосохранение после сверки.');update();return true;}
+   if(!busy&&wasActive&&!session.account()){pause();snapshot=null;message('Сеанс завершён. Прогресс остался на устройстве. Войдите снова выбранным способом и включите автосохранение после сверки.');update();return true;}
    return false;
   };
   window.setInterval(()=>{if(!busy&&!checkExpiry()&&auto.checked)return tick();},15000);
