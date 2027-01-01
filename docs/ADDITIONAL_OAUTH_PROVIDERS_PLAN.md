@@ -1,6 +1,6 @@
 # VK ID and Google — isolated integration plan
 
-Status: isolated mock-only candidate implemented; see [verification and activation blockers](ADDITIONAL_OAUTH_MOCK_CHECKPOINT.md). Neither provider is enabled or published. No application registrations or provider credentials have been created or changed.
+Status (2027-01-01): Google is enabled only in the isolated HTTPS sandbox; actual sign-in and empty-cloud read verified in [Google live checkpoint](GOOGLE_LIVE_PREVIEW_CHECKPOINT.md). VK ID remains mock-only and disabled. See [VK ID registration gate](VK_ID_REGISTRATION_GATE.md) and the historical [mock checkpoint](ADDITIONAL_OAUTH_MOCK_CHECKPOINT.md). The production game and main are unchanged.
 
 ## Shared architecture
 
@@ -26,4 +26,4 @@ Official web documentation to recheck: https://id.vk.ru/about/business/go/docs/r
 
 ## Activation gate
 
-Required before real sign-in: the user's verified separate test registrations, exact registered redirect settings, and securely configured Worker variables/secrets where required. No keys are needed to review or implement mocked route tests. No verified Google or VK test configuration is available for this work; do not infer them from Yandex or probe unrelated accounts. Until actual registrations are verified leave both login controls inactive/absent. Production main, production D1 and payment routes remain unchanged.
+Required before real VK sign-in: a verified separate VK test registration, exact redirect settings, the app-specific integration instructions, and securely configured Worker variables/secrets where required. Google already passed its separate test activation gate; do not reuse Google or Yandex configuration for VK. Until the VK registration is verified, keep VK routes and controls absent/disabled. No keys are needed for mocked tests. Production main, production D1 and payment routes remain unchanged.

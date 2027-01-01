@@ -1,0 +1,81 @@
+# VK ID registration gate — 2027-01-01
+
+Baseline: `1fbd7df76b3a8e42515831398049be662e36e168`, isolated branch
+`feature/universal-accounts-foundation`, draft PR #48. Google and Yandex are
+active in the sandbox; VK and account linking are not active. The historic mock
+adapter remains unimported by the currently deployed Worker.
+
+## Evidence available today
+
+Official VK web SDK repository: https://github.com/VKCOM/vkid-web-sdk (SDK
+reference version 2.6.1 at https://vkcom.github.io/vkid-web-sdk/docs/index.html).
+It documents OAuth 2.1, APP_ID from a registered application, code exchange with
+device ID and PKCE verifier, and an authorized user-info lookup. VK, Mail and
+Odnoklassniki options are described by the SDK, but require confirmation in the
+actual registered app. The SDK's `AuthResponse` includes a code, state, device
+ID, code lifetime, and a response kind of `code_v2`. `TokenResult` documents a
+numeric user ID, state, access token, token type and lifetime; `UserInfoResult`
+is a partial user record. These are SDK contracts, not proof of the direct
+server-side flow, wire format, or enabled scopes for our unregistered app.
+
+- Auth reference: https://vkcom.github.io/vkid-web-sdk/docs/classes/auth.Auth.html
+- Callback type: https://vkcom.github.io/vkid-web-sdk/docs/interfaces/auth.AuthResponse.html
+- Token type: https://vkcom.github.io/vkid-web-sdk/docs/interfaces/auth.TokenResult.html
+- User-info type: https://vkcom.github.io/vkid-web-sdk/docs/interfaces/auth.UserInfoResult.html
+- SDK tests: https://github.com/VKCOM/vkid-web-sdk/blob/master/__tests__/auth/auth.tests.ts
+- Official create-app guide (linked by the SDK README):
+  https://id.vk.ru/about/business/go/docs/ru/vkid/latest/vk-id/connection/create-application
+- Direct web integration guide (not accessible during this check):
+  https://id.vk.ru/about/business/go/docs/ru/vkid/latest/vk-id/connection/start-integration/auth-without-sdk/auth-without-sdk-web
+
+Do not infer missing direct-flow requirements from the SDK tests, substitute an
+unofficial endpoint, or grant optional email/phone permissions just to obtain
+an account identity. No external VK network call, SDK package, secret, OAuth
+configuration, or browser script was added by this checkpoint.
+
+## Owner's registration step
+
+Open the VK ID create-app guide in the owner's browser and inspect the existing
+application list first. Reuse an existing **test-only** app if it matches these
+requirements; otherwise register a separate Web application. Proposed name:
+`Ловец звёзд — тест`. Do not modify the existing production app. Use these exact
+values only where the app's documented matching rules permit them:
+
+| Setting | Proposal / evidence required |
+|---|---|
+| Platform | Web |
+| Site URL | `https://star-catcher-preview.santacinema.workers.dev/` |
+| Website origin / host | `https://star-catcher-preview.santacinema.workers.dev` / `star-catcher-preview.santacinema.workers.dev` |
+| Proposed exact redirect URI | `https://star-catcher-sandbox-api.santacinema.workers.dev/auth/vk/callback` |
+| APP_ID | Numeric ID shown by the actual registered test application |
+| Identity methods | VK ID first; Mail/OK only if supported and enabled |
+| Allowed test users | Confirm the test app's real test mode, restrictions and ownership |
+
+The preview and callback have different hosts. Confirm the portal allows this
+combination. If it requires a different domain configuration or a same-origin
+callback, stop and capture the constraint; do not register an unrelated or
+wildcard URL, use the public GitHub Pages origin, or change the working Worker.
+
+Before implementation, record the app-specific official instructions: flow
+(SDK vs direct), callback response mode and all required parameters, approved
+redirect, authorization/token/user-info endpoints and methods, PKCE S256,
+device/state semantics, client authentication (including whether a secret is
+required), permitted minimal scopes, immutable verified profile ID mapping and
+error/expiry behaviors. Keep all app secrets out of screenshots, chat, source,
+logs and frontend; if one is actually required, configure it separately as an
+encrypted sandbox Worker binding. App ID alone does not grant authorization.
+
+## Verified fail-closed gate, no rollout
+
+`node --test worker/tests/vk-rollout-gate.test.mjs`: 1 focused test passed.
+The current Google wrapper with real sandbox routing and marker-only D1 double
+still returns only Yandex+Google discovery, rejects VK start/callback/exchange
+and linking even if guessed VK/mock flags are supplied, rejects foreign origins,
+and never reads or writes account data in those rejected requests.
+Live sandbox read-only probe: providers `{"yandex":true,"google":true}`;
+VK start and exchange preflight both HTTP 404. No active versions changed.
+
+Next step requires the owner's VK application settings/official integration
+instructions. Existing mock tests already cover identity matching, PKCE/state,
+replay, isolated users and explicit linking; do not repeat them without an
+implementation change. No account is automatically merged by email.
