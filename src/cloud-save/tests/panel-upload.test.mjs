@@ -88,3 +88,14 @@ test('choosing another Yandex account must confirm, flush, stop and revoke the c
  await fields['[data-cloud=yandex-choose]'].onclick();assert.deepEqual(calls,[]);
  allow=true;await fields['[data-cloud=yandex-choose]'].onclick();assert.deepEqual(calls,['flush','logout','choose']);assert.equal(fields['[data-cloud-auto]'].checked,false);
 });
+test('Google button remains hidden until isolated API reports ready; starts only when signed out',async()=>{
+ for(const ready of [false,true]){
+  const fields={},panel={querySelector:k=>fields[k]??={style:{}}};let starts=0,active=false;
+  const session={account:()=>active?'google-user':null,providerAvailability:async()=>({yandex:true,google:ready}),startGoogle:async()=>{starts++;}};
+  const ctx=vm.createContext({document:{querySelector:()=>panel},location:{hash:''},previewStorage:{getItem:()=>null},window:{setInterval(){},addEventListener(){}},createLocalCloudSession:()=>session,createSafeSync:()=>({}),createTestProgressSync:()=>({})});
+  vm.runInContext(readFileSync(new URL('../../../scripts/local-cloud-panel.js',import.meta.url),'utf8'),ctx);
+  await new Promise(resolve=>setImmediate(resolve));
+  const button=fields['[data-cloud=google]'];assert.equal(button.hidden,!ready);assert.equal(button.disabled,!ready);
+  await button.onclick();assert.equal(starts,ready?1:0);
+ }
+});

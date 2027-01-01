@@ -48,3 +48,17 @@ test('account choice sends only the isolated choose flag and retains browser pro
  assert.match(urls[1].searchParams.get('challenge'),/^[a-f0-9]{64}$/);
  assert.equal(data.size,1);assert.notEqual([...data.values()][0],urls[1].searchParams.get('challenge'));
 });
+test('Google discovery, browser proof, distinct exchange, duplicate/foreign fragments fail',async()=>{
+ const ticket='a'.repeat(64),token='c'.repeat(64),id='12345678-1234-1234-1234-123456789abc',data=new Map(),calls=[];
+ const win={location:{href:origin+'/',assign(u){calls.push(new URL(u))}},history:{replaceState(){win.location.href=origin+'/'}},sessionStorage:{getItem:k=>data.get(k),setItem:(k,v)=>data.set(k,v),removeItem:k=>data.delete(k)}};
+ const s=createRemotePreviewSession({origin,now:()=>1000,fetchImpl:async(url,opts)=>{
+  if(url.endsWith('/providers'))return Response.json({yandex:true,google:true});
+  assert.equal(data.size,0);assert.equal(win.location.href,origin+'/');
+  if(url.endsWith('/api/auth/google/exchange')){assert.equal(JSON.parse(opts.body).ticket,ticket);return Response.json({ok:true,tokenType:'Bearer',accessToken:token,expiresAt:100});}
+  assert.ok(url.endsWith('/api/me'));return Response.json({ok:true,user:{id}});
+ }});
+ assert.deepEqual(await s.providerAvailability(),{yandex:true,google:true});await s.startGoogle(win);assert.equal(calls[0].pathname,'/auth/google/start');assert.match(calls[0].searchParams.get('challenge'),/^[a-f0-9]{64}$/);
+ assert.equal(data.size,1);win.location.href=origin+'/#google_ticket='+ticket;assert.equal(await s.exchangeFromLocation(win),true);assert.equal(s.account(),id);
+ await s.startGoogle(win);win.location.href=origin+'/#auth_ticket='+ticket+'&google_ticket='+ticket;await assert.rejects(s.exchangeFromLocation(win));assert.equal(data.size,0);
+ await s.startYandex(win);win.location.href=origin+'/#google_ticket='+ticket;await assert.rejects(s.exchangeFromLocation(win));assert.equal(data.size,0);
+});
