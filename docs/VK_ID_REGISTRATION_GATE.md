@@ -100,3 +100,45 @@ need independent confirmation in the app settings. No live VK OAuth call,
 secret configuration, code change or deployment was performed. The
 fail-closed VK routing gate remains in effect; Google and Yandex sandbox
 behavior was not re-tested. Do not treat registration as an OAuth test.
+ 
+## Official direct Web REST contract and confidential-mode gate — 2027-01-01
+
+Reviewed the actual official VK ID documentation pages opened by the owner
+in Yandex Browser: «Справочник методов API VK ID», «Как работает авторизация
+VK ID на Web» and «Этап 1. Создание и настройка приложения» (section
+«Типы приложения»). This supersedes the earlier lack of direct-flow docs.
+
+- Authorization endpoint GET https://id.vk.ru/authorize uses response_type=code,
+  client_id, exact redirect_uri, state, code_challenge and S256 method;
+  callback includes code, state and device_id in the URL query. Code TTL is
+  ten minutes; our own shorter transaction lifetime remains valid.
+- POST https://id.vk.ru/oauth2/auth with form-encoded authorization_code,
+  code_verifier, redirect_uri, code, client_id, device_id and state. VK returns
+  access_token, refresh_token, id_token, token_type, expires_in, user_id,
+  state and scope. No token is written to client storage or logs.
+- POST https://id.vk.ru/oauth2/user_info uses form-encoded client_id and
+  access_token, returning user.user_id. Require agreement with verified
+  token exchange user_id and never merge by email. Default minimal access
+  is vkid.personal_info. Do not request email or phone. No refresh flow needed.
+- The official Web flow distinguishes public (frontend token exchange) and
+  confidential (backend exchange) applications. For confidential apps the
+  docs instruct browser-generated PKCE, sending verifier to backend only
+  during code exchange, retaining provider tokens on the backend, setting
+  app confidentiality, allowlisting the backend egress IP address(es), and
+  including service_token in authorization code/refresh exchange.
+- Our existing Cloudflare Workers sandbox has no verified dedicated stable
+  egress IP. Cloudflare's dedicated CDN egress IP documentation identifies
+  an Enterprise feature and describes conditional Worker fetch behavior:
+  https://developers.cloudflare.com/smart-shield/configuration/dedicated-egress-ips/
+  https://developers.cloudflare.com/smart-shield/configuration/dedicated-egress-ips/other-products/
+  Do not assume the standard workers.dev host IP, a residential address,
+  a sampled runtime egress address, or all Cloudflare IPs satisfy this gate.
+  Do not purchase or change plans, add a broad allowlist, or weaken OAuth.
+
+Decision: keep VK disabled until a documented, verified egress solution
+or separately reviewed VK-supported public-flow design is available.
+No confidentiality setting was changed; no key requested, stored or deployed.
+Existing synthetic mock and Google/Yandex behavior are unchanged. Public
+frontend token exchange is not an automatic substitute for the existing
+server-side security architecture. Record exact app mode and test access
+constraints before any live VK rollout.
