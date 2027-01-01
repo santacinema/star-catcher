@@ -1,6 +1,6 @@
 # VK ID and Google — isolated integration plan
 
-Status: preparation only. Neither provider is enabled or published. No application registrations or provider credentials have been created or changed.
+Status: isolated mock-only candidate implemented; see [verification and activation blockers](ADDITIONAL_OAUTH_MOCK_CHECKPOINT.md). Neither provider is enabled or published. No application registrations or provider credentials have been created or changed.
 
 ## Shared architecture
 
