@@ -142,3 +142,30 @@ Existing synthetic mock and Google/Yandex behavior are unchanged. Public
 frontend token exchange is not an automatic substitute for the existing
 server-side security architecture. Record exact app mode and test access
 constraints before any live VK rollout.
+ 
+## Confidential REST transport fixture checkpoint
+
+Cloudflare Workers VPC beta is available on free Workers plans, but dedicated
+Gateway egress IPs still require a Zero Trust Enterprise add-on, according to:
+https://developers.cloudflare.com/workers-vpc/configuration/vpc-networks/
+https://developers.cloudflare.com/cloudflare-one/traffic-controls/egress-policies/dedicated-egress-ips/
+This is not a verified no-cost solution for the confidential VK allowlist.
+No plan, network settings or billing were changed. A public browser-token
+flow needs independent documented app/audience binding and replay protection
+before any backend session is issued; do not accept client-supplied user IDs
+or decode an unverified JWT. No such proof was established.
+
+Added an unimported, synthetic-only confidential REST transport fixture
+(worker/sandbox/vk-rest-contract-candidate.mjs) using the existing mock
+identity validator. A fetch fixture is mandatory; no global fetch, credentials,
+live routes or deployment. The exact form-encoded token request includes
+service_token; the user-info request does not. Fixed test redirect and
+official endpoints, redirect rejection, bounded JSON, minimal scope,
+canonical subject equality, and generic errors are exercised. Only the
+verified synthetic subject is returned, never any token or user data.
+
+On DESKTOP-NI2B8MP, Node v24.22.1, the 22 focused tests in
+worker/tests/vk-rest-contract-candidate.test.mjs passed, with no network
+to VK, using the existing dependency from the exact previous branch head.
+Previously confirmed regressions were not rerun without relevant changes.
+A real public-flow proof or stable egress remains the activation gate.
