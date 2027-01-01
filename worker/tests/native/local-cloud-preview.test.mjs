@@ -1,0 +1,23 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import vm from 'node:vm';
+import {createLocalCloudPreview} from '../../../scripts/run-local-cloud-preview.mjs';
+import {createLocalCloudSession} from '../../../src/cloud-save/local-cloud-client.mjs';
+import {createSafeSync} from '../../../src/cloud-save/safe-sync.mjs';
+const save={schemaVersion:1,progress:{galaxy:{completed:2,selectedWorldId:'first-flight'}},settings:{graphicsQuality:'balanced'},statistics:{bestScore:123}};
+test('loopback preview uses real HTTP and ephemeral D1 with two sessions and account isolation',async t=>{
+ const p=await createLocalCloudPreview();t.after(p.close);
+ const page=await fetch(p.origin);assert.equal(page.status,200);const html=await page.text();assert.match(html,/id="localCloudPanel"/);assert.match(html,/loopback-cloud-preview-v1:/);assert.match(page.headers.get('content-security-policy'),/connect-src 'self'/);
+ for(const script of html.matchAll(/<script>([\s\S]*?)<\/script>/g))new vm.Script(script[1]);
+ assert.equal((await fetch(p.origin+'/api/save')).status,403);
+ assert.equal((await fetch(p.origin+'/api/save',{headers:{Origin:'https://evil.invalid','X-Star-Catcher-Preview':'1'}})).status,403);
+ assert.equal((await fetch(p.origin+'/sandbox/orders',{headers:{'X-Star-Catcher-Preview':'1'}})).status,404);
+ const sessions=[p.codes.pc,p.codes.phone,p.codes.other].map(()=>createLocalCloudSession({origin:p.origin}));
+ assert.deepEqual(await Promise.all(sessions.map((s,i)=>s.login([p.codes.pc,p.codes.phone,p.codes.other][i]))),['preview-player-a','preview-player-a','preview-player-b']);
+ const [a,b,c]=sessions.map(s=>createSafeSync({request:s.request}));
+ assert.equal((await a.load()).version,0);assert.equal((await a.upload(save,0)).version,1);assert.deepEqual((await b.load()).save,save);assert.equal((await c.load()).save,null);
+ assert.deepEqual(await b.upload(save,0),{conflict:true,version:1});
+ await sessions[1].logout();assert.equal(sessions[1].account(),null);await assert.rejects(b.load());assert.equal((await a.load()).version,1);
+ await assert.rejects(sessions[1].login(p.codes.phone));assert.equal(sessions[1].account(),null);
+ assert.throws(()=>createLocalCloudSession({origin:'https://santacinema.github.io'}));
+});

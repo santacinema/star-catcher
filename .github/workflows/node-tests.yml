@@ -1,0 +1,46 @@
+name: Node regression tests
+
+on:
+  push:
+    branches:
+      - feature/universal-accounts-foundation
+      - test/**
+  pull_request:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  node-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Check JavaScript syntax
+        run: |
+          node --check game.js
+          node --check --input-type=module < worker/worker-auth-no-domain-candidate.js
+      - name: Run worker and client regression tests
+        run: node --test worker/tests/*.test.mjs src/cloud-save/tests/*.test.mjs
+
+
+  native-d1-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Node.js 24
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Install pinned local D1 emulator
+        run: npm install --no-save --no-package-lock --ignore-scripts miniflare@5.20261217.1
+      - name: Run isolated native D1 tests
+        run: node --test worker/tests/native/*.test.mjs

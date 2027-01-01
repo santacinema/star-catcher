@@ -1,0 +1,7 @@
+{
+  "name": "star-catcher-google-oidc-candidate",
+  "private": true,
+  "type": "module",
+  "scripts": { "test": "node --test google-provider.test.mjs" },
+  "dependencies": { "jose": "6.3.1" }
+}

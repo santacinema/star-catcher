@@ -1,0 +1,23 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {DatabaseSync} from 'node:sqlite';
+import {readFileSync} from 'node:fs';
+import worker from '../sandbox/remote-health.mjs';
+test('sandbox health requires complete schema and test catalogue; exposes no data or writes',async t=>{
+  const sqlite=new DatabaseSync(':memory:');
+  t.after(()=>sqlite.close());
+  const db={prepare(sql){return {bind(...args){return {first:()=>sqlite.prepare(sql).get(...args)}},all:()=>({results:sqlite.prepare(sql).all()})}}};
+  const get=(path='/health',env={SANDBOX_DB:db},method='GET')=>worker.fetch(new Request('https://test.invalid'+path,{method}),env);
+  assert.equal((await get('/health',{DB:db})).status,503);
+  assert.equal((await get('/health')).status,503);
+  assert.equal((await get('/api/save')).status,404);
+  assert.equal((await get('/health',{SANDBOX_DB:db},'POST')).status,404);
+  const files=['../sandbox/bootstrap-auth.sql','../migrations/0002_auth_rate_limits.sql','../migrations/0003_player_saves.sql','../migrations/0004_payment_sandbox.sql','../sandbox/seed-catalog.sql'];
+  for(const name of files)sqlite.exec(readFileSync(new URL(name,import.meta.url),'utf8'));
+  const r=await get();
+  assert.equal(r.status,200);
+  assert.deepEqual(await r.json(),{status:'ok',sandbox:true,schemaReady:true,catalogReady:true});
+  assert.equal(r.headers.get('Cache-Control'),'no-store');
+  sqlite.exec("UPDATE payment_products SET active=0");
+  assert.equal((await get()).status,503);
+});
