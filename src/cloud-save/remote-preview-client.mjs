@@ -30,14 +30,14 @@ export function createRemotePreviewSession({origin=globalThis.location?.origin,f
   const r=await fetchImpl(api+'/api/auth/providers',{cache:'no-store',credentials:'omit',redirect:'error'});
   return r.ok && (await r.json()).yandex===true;
  }
- async function startYandex(win=globalThis.window){
+ async function startYandex(win=globalThis.window,{choose=false}={}){
   clear();
   const bytes=new Uint8Array(32);crypto.getRandomValues(bytes);
   const verifier=hex(bytes),challenge=hex(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(verifier))));
   // This is a one-time transaction proof, NOT an access token. It is necessary
   // across the top-level provider redirect and removed before ticket exchange.
   win.sessionStorage.setItem(verifierKey,verifier);
-  win.location.assign(api+'/auth/yandex/start?challenge='+challenge);
+  win.location.assign(api+'/auth/yandex/start?challenge='+challenge+(choose===true?'&choose=1':''));
  }
  async function exchangeFromLocation(win=globalThis.window){
   const u=new URL(win.location.href);

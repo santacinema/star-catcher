@@ -165,7 +165,10 @@ async function yandexStart(request, env) {
   }
 
   const preview=env.ISOLATED_YANDEX_PREVIEW==="true";
-  const challengeValues=new URL(request.url).searchParams.getAll("challenge");
+  const params=new URL(request.url).searchParams;
+  const challengeValues=params.getAll("challenge");
+  const choose=params.getAll("choose");
+  if(preview&&choose.length&&(choose.length!==1||choose[0]!=="1"))return json({error:"Invalid account choice"},400);
   const challenge=challengeValues[0];
   if(preview&&(challengeValues.length!==1||!validStateFormat(challenge)))return json({error:"Invalid login challenge"},400);
   const state = randomToken(32);
@@ -184,6 +187,7 @@ async function yandexStart(request, env) {
   authorize.searchParams.set("client_id", env.YANDEX_CLIENT_ID);
   authorize.searchParams.set("redirect_uri", redirectUri);
   authorize.searchParams.set("state", state);
+  if(preview&&choose[0]==="1")authorize.searchParams.set("force_confirm","yes");
 
   return redirect(authorize.toString(), {
     "Set-Cookie": cookie(stateCookieName(state), state, OAUTH_STATE_TTL_SECONDS, "/auth/yandex/callback")

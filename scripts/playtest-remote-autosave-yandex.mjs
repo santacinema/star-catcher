@@ -12,11 +12,11 @@ async function until(fn,ms=20000){const t=Date.now();while(Date.now()-t<ms){try{
 async function browser(origin,label){
  const profile=mkdtempSync(join(tmpdir(),'star-catcher-browser-cloud-'+label+'-'));
  const child=spawn(exe,['--headless=new','--remote-debugging-port=0','--user-data-dir='+profile,'--no-first-run','--no-default-browser-check','--mute-audio','--window-size=1280,900','about:blank'],{stdio:'ignore'});
- let ws;const pending=new Map();let seq=0,errors=[];
+ let ws;const pending=new Map();let seq=0,errors=[],dialogAnswers=[],dialogs=[];
  function call(method,params={}){return new Promise((resolve,reject)=>{let id=++seq,timer=setTimeout(()=>{pending.delete(id);reject(Error('CDP timeout '+method))},10000);pending.set(id,{resolve,reject,timer});ws.send(JSON.stringify({id,method,params}))})}
  async function run(expression){const r=await call('Runtime.evaluate',{expression,returnByValue:true,awaitPromise:true});if(r.exceptionDetails)throw Error(r.exceptionDetails.text+' '+(r.exceptionDetails.exception?.description||''));return r.result.value;}
- try{const port=await until(()=>Number(readFileSync(join(profile,'DevToolsActivePort'),'utf8').split(/\r?\n/)[0]));const info=await(await fetch('http://127.0.0.1:'+port+'/json/list')).json();ws=new WebSocket(info.find(x=>x.type==='page').webSocketDebuggerUrl);await new Promise((ok,fail)=>{ws.addEventListener('open',ok,{once:true});ws.addEventListener('error',fail,{once:true});});ws.addEventListener('message',e=>{const m=JSON.parse(e.data);if(m.id&&pending.has(m.id)){const p=pending.get(m.id);pending.delete(m.id);clearTimeout(p.timer);m.error?p.reject(Error(JSON.stringify(m.error))):p.resolve(m.result)}else if(m.method==='Runtime.exceptionThrown'){errors.push('browser runtime exception')}else if(m.method==='Page.javascriptDialogOpening'){call('Page.handleJavaScriptDialog',{accept:true}).catch(()=>{})}});await call('Page.enable');await call('Runtime.enable');await call('Page.navigate',{url:origin});await until(()=>run("Boolean(document.querySelector('#localCloudPanel'))"));
- return {run,call,errors,close:async()=>{if(ws?.readyState===1){try{await Promise.race([call('Browser.close'),sleep(1000)])}catch{}ws.close()}else child.kill();await sleep(350);try{rmSync(profile,{recursive:true,force:true})}catch{}}};
+ try{const port=await until(()=>Number(readFileSync(join(profile,'DevToolsActivePort'),'utf8').split(/\r?\n/)[0]));const info=await(await fetch('http://127.0.0.1:'+port+'/json/list')).json();ws=new WebSocket(info.find(x=>x.type==='page').webSocketDebuggerUrl);await new Promise((ok,fail)=>{ws.addEventListener('open',ok,{once:true});ws.addEventListener('error',fail,{once:true});});ws.addEventListener('message',e=>{const m=JSON.parse(e.data);if(m.id&&pending.has(m.id)){const p=pending.get(m.id);pending.delete(m.id);clearTimeout(p.timer);m.error?p.reject(Error(JSON.stringify(m.error))):p.resolve(m.result)}else if(m.method==='Runtime.exceptionThrown'){errors.push('browser runtime exception')}else if(m.method==='Page.javascriptDialogOpening'){dialogs.push(m.params.message);call('Page.handleJavaScriptDialog',{accept:dialogAnswers.length?dialogAnswers.shift():true}).catch(()=>{})}});await call('Page.enable');await call('Runtime.enable');await call('Page.navigate',{url:origin});await until(()=>run("Boolean(document.querySelector('#localCloudPanel'))"));
+ return {run,call,errors,dialogs,dialogAnswers,close:async()=>{if(ws?.readyState===1){try{await Promise.race([call('Browser.close'),sleep(1000)])}catch{}ws.close()}else child.kill();await sleep(350);try{rmSync(profile,{recursive:true,force:true})}catch{}}};
  }catch(e){if(ws)ws.close();child.kill();throw e;}
 }
 const origin='https://star-catcher-preview.santacinema.workers.dev';
@@ -25,6 +25,7 @@ const runId='remote-smoke-'+randomBytes(8).toString('hex');
 const userA=runId+'-a',userB=runId+'-b';
 const codes=Array.from({length:4},()=>randomBytes(32).toString('hex'));
 const hash=s=>createHash('sha256').update(s).digest('hex');
+const guardOnly=process.argv.includes('--account-guard');
 const shortSeconds=100;
 const marker="sandbox_identity WHERE marker='star-catcher-sandbox-v1'";
 async function call(path,code,method='GET'){
@@ -33,7 +34,7 @@ async function call(path,code,method='GET'){
 }
 const health=await call('/health');assert.equal(health.status,200);assert.equal(health.data.sandbox,true);
 assert.equal((await call('/sandbox/test-progress')).status,401);
-console.log('SEED_SQL',`INSERT INTO users(id) SELECT '${userA}' FROM ${marker} UNION ALL SELECT '${userB}' FROM ${marker}; INSERT INTO sessions(id,user_id,token_hash,expires_at) ${codes.map((c,i)=>`SELECT '${runId}-${i}','${i<2?userA:userB}','${hash(c)}',unixepoch()+${i===2?shortSeconds:600} FROM ${marker}`).join(' UNION ALL ')};`);
+console.log('SEED_SQL',`INSERT INTO users(id) SELECT '${userA}' FROM ${marker} UNION ALL SELECT '${userB}' FROM ${marker}; INSERT INTO sessions(id,user_id,token_hash,expires_at) ${codes.map((c,i)=>`SELECT '${runId}-${i}','${i<2?userA:userB}','${hash(c)}',unixepoch()+${i===2&&!guardOnly?shortSeconds:600} FROM ${marker}`).join(' UNION ALL ')};`);
 const rl=createInterface({input:process.stdin,output:process.stdout});const timer=setTimeout(()=>rl.close(),240000).unref();
 const answer=await rl.question('Seed only sandbox D1, then type go: ');rl.close();clearTimeout(timer);if(answer.trim()!=='go')throw Error('Cancelled');
 let a,b;
@@ -51,8 +52,42 @@ async function load(s,re){await click(s,'load');await waitStatus(s,re);}
 async function manual(s,v){await click(s,'upload');await waitStatus(s,new RegExp('Сохранено в тестовом облаке. Версия '+v+' ·'));}
 const cloud=async(code,v)=>{const r=await call('/sandbox/test-progress',code);assert.equal(r.status,200);assert.equal(r.data.version,v);return r.data.save;};
 const graphic=(s,q)=>s.run(`document.querySelector('[data-graphics-quality="${q}"]').click();true`);
+async function checkAccountGuard(){
+ a=await browser(origin,'account-guard');
+ await login(a,codes[0],userA);await load(a,/версия 0/);
+ await manual(a,1);const original=await cloud(codes[0],1);
+ assert.equal(await a.run("previewStorage.getItem('cloud-progress-owner')"),userA);
+ await click(a,'logout');await waitStatus(a,/Вы вышли/);
+ await login(a,codes[2],userB);await load(a,/версия 0/);
+ assert.equal(await a.run("document.querySelector('[data-cloud-auto]').disabled"),true);
+ assert.match(await a.run("document.querySelector('[data-cloud-hint]').textContent"),/другого аккаунта/);
+ a.dialogAnswers.push(false);await click(a,'upload');
+ await until(async()=>a.dialogAnswers.length===0 && await a.run("!document.querySelector('[data-cloud=upload]').disabled"));
+ assert.match(a.dialogs.at(-1),/другим игровым аккаунтом/);
+ assert.equal(await cloud(codes[3],0),null);
+ assert.equal(await a.run("previewStorage.getItem('cloud-progress-owner')"),userA);
+ console.log('GUARD_CANCEL_PASS second account remains empty');
+ a.dialogAnswers.push(true,true);await manual(a,1);
+ assert.equal(a.dialogAnswers.length,0);assert.deepEqual(await cloud(codes[3],1),original);
+ assert.equal(await a.run("previewStorage.getItem('cloud-progress-owner')"),userB);
+ assert.equal(await autoOn(a),false);
+ await click(a,'logout');await waitStatus(a,/Вы вышли/);
+ await login(a,codes[1],userA);await load(a,/Версия 1 ·/);
+ assert.equal(await a.run("document.querySelector('[data-cloud-auto]').disabled"),true);
+ assert.deepEqual(await cloud(codes[1],1),original);
+ console.log('GUARD_EQUAL_SNAPSHOT_PASS explicit transfer only');
+ await click(a,'restore');
+ await until(()=>a.run("document.querySelector('#localCloudPanel [role=status]')?.textContent.includes('восстановлен')"));
+ assert.equal(await a.run("previewStorage.getItem('cloud-progress-owner')"),userA);
+ await login(a,codes[1],userA);await load(a,/Версия 1 ·/);
+ assert.equal(await a.run("document.querySelector('[data-cloud-auto]').disabled"),false);
+ assert.equal(await autoOn(a),false);assert.deepEqual(await snapshot(a),original);
+ assert.deepEqual(a.errors,[]);
+ console.log('GUARD_RESTORE_PASS owner rebound after explicit restore');
+}
 try{
  for(let i=0;i<4;i++){const r=await call('/api/me',codes[i]);assert.equal(r.status,200);assert.equal(r.data.user.id,i<2?userA:userB);}
+ if(guardOnly){await checkAccountGuard();console.log('PASS_ALL_LIVE_YANDEX_ACCOUNT_GUARD');}else{
  [a,b]=await Promise.all([browser(origin,'autosave-a'),browser(origin,'autosave-b')]);
  await Promise.all([login(a,codes[0],userA),login(b,codes[1],userA)]);
  await load(a,/версия 0/);assert.equal(await autoOn(a),false);
@@ -92,7 +127,7 @@ try{
   assert.equal(await browser.run(`Object.values(localStorage).concat(Object.values(sessionStorage)).some(v=>${JSON.stringify(codes)}.some(c=>v.includes(c)))`),false);
   assert.deepEqual(browser.errors,[]);
  }
- console.log('PASS_ALL_LIVE_YANDEX_AUTOSAVE');
+ console.log('PASS_ALL_LIVE_YANDEX_AUTOSAVE');}
 }finally{
  await Promise.allSettled([a?.close(),b?.close()]);
  for(const code of codes)try{await call('/api/logout',code,'POST')}catch{}

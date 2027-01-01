@@ -22,6 +22,10 @@ test('sandbox-only Yandex callback binds ticket to initiating browser and same p
  assert.equal((await get('/auth/yandex/start',{},{...env,SANDBOX_YANDEX_CLIENT_SECRET:undefined})).status,404);
  assert.equal((await get('/auth/yandex/start',{headers:{Origin:'https://evil.invalid'}})).status,403);
  assert.equal((await get('/auth/yandex/start')).status,400);
+ const choiceQuery='/auth/yandex/start?challenge='+hash('c'.repeat(64));
+ const normal=await get(choiceQuery);assert.equal(normal.status,302);assert.equal(new URL(normal.headers.get('Location')).searchParams.has('force_confirm'),false);
+ const selected=await get(choiceQuery+'&choose=1');assert.equal(selected.status,302);assert.equal(new URL(selected.headers.get('Location')).searchParams.get('force_confirm'),'yes');
+ for(const flag of ['&choose=0','&choose=1&choose=1','&choose=evil'])assert.equal((await get(choiceQuery+flag)).status,400);
  const preflight=await get('/api/auth/exchange',{method:'OPTIONS',headers:{Origin:origin}});
  assert.equal(preflight.status,204);assert.equal(preflight.headers.get('Access-Control-Allow-Origin'),origin);
  let providerCalls=0;

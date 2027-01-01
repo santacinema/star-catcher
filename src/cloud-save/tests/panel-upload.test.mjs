@@ -77,3 +77,14 @@ test('switching account requires a deliberate transfer even when cloud and local
  allowTransfer=true;await fields['[data-cloud=upload]'].onclick();assert.equal(writes,1);assert.equal(owners.get('cloud-progress-owner'),accountB);assert.equal(auto.checked,false);assert.equal(auto.disabled,false);
  account=accountA;await fields['[data-cloud=load]'].onclick();assert.equal(auto.disabled,true);
 });
+test('choosing another Yandex account must confirm, flush, stop and revoke the current session',async()=>{
+ const fields={},panel={querySelector:k=>fields[k]??={}};
+ let account='remote-smoke-aaaaaaaaaaaaaaaa-a',allow=false;
+ const calls=[];
+ const session={account:()=>account,providers:async()=>true,logout:async()=>{calls.push('logout');account=null;},startYandex:async(_w,{choose})=>{assert.equal(choose,true);calls.push('choose');}};
+ const ctx=vm.createContext({document:{querySelector:()=>panel},location:{hash:''},previewStorage:{getItem:()=>null},window:{confirm:()=>allow,flushPreviewProgress(){calls.push('flush')},setInterval(){},addEventListener(){}},createLocalCloudSession:()=>session,createSafeSync:()=>({}),createTestProgressSync:()=>({})});
+ vm.runInContext(readFileSync(new URL('../../../scripts/local-cloud-panel.js',import.meta.url),'utf8'),ctx);
+ await new Promise(resolve=>setImmediate(resolve));
+ await fields['[data-cloud=yandex-choose]'].onclick();assert.deepEqual(calls,[]);
+ allow=true;await fields['[data-cloud=yandex-choose]'].onclick();assert.deepEqual(calls,['flush','logout','choose']);assert.equal(fields['[data-cloud-auto]'].checked,false);
+});

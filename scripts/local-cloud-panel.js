@@ -4,6 +4,7 @@
  const buttons=Object.fromEntries(['login','load','upload','restore','logout'].map(id=>[id,panel.querySelector('[data-cloud='+id+']')]));
  const yandex=panel.querySelector('[data-cloud=yandex]'),providerStatus=panel.querySelector('[data-cloud-provider]');
  const fullControl=panel.querySelector('[data-cloud-full]');
+ const chooseYandex=panel.querySelector('[data-cloud=yandex-choose]');
  let providerReady=false,session,sync,safeSync,fullSync,snapshot=null,busy=false;
  const auto=panel.querySelector('[data-cloud-auto]'),hint=panel.querySelector('[data-cloud-hint]');
  const clock=panel.querySelector('[data-cloud-clock]');
@@ -23,7 +24,7 @@
  const rememberOwner=()=>{const id=session?.account();if(typeof id!=='string')return false;
   try{previewStorage.setItem(OWNER_KEY,id);return owner()===id;}catch{return false;}};
 
- const update=()=>{const active=Boolean(session?.account());buttons.login.disabled=busy||active;field.disabled=busy||active;buttons.load.disabled=busy||!active;buttons.upload.disabled=busy||!active||!snapshot;buttons.restore.disabled=busy||!active||!snapshot?.save;buttons.logout.disabled=busy||!active;if(yandex)yandex.disabled=busy||active||!providerReady;if(fullControl)fullControl.disabled=busy;
+ const update=()=>{const active=Boolean(session?.account());buttons.login.disabled=busy||active;field.disabled=busy||active;buttons.load.disabled=busy||!active;buttons.upload.disabled=busy||!active||!snapshot;buttons.restore.disabled=busy||!active||!snapshot?.save;buttons.logout.disabled=busy||!active;if(yandex)yandex.disabled=busy||active||!providerReady;if(chooseYandex)chooseYandex.disabled=busy||!providerReady;if(fullControl)fullControl.disabled=busy;
  if(auto){
   auto.disabled=busy||!active||!full()||!aligned;
   if(!active){pause();snapshot=null;}
@@ -88,6 +89,13 @@
  buttons.logout.onclick=run(async()=>{snapshot=null;await session.logout();wasActive=false;expired=false;message('Вы вышли из тестового аккаунта.');});
  if(yandex){
   yandex.onclick=run(async()=>{await session.startYandex();});
+  if(chooseYandex)chooseYandex.onclick=run(async()=>{
+   if(session.account()){
+    if(!window.confirm('Сменить аккаунт Яндекса? Текущий вход завершится. Локальный прогресс сохранится, а автосохранение потребуется включить заново.'))return;
+    window.flushPreviewProgress();pause();snapshot=null;await session.logout();wasActive=false;expired=false;
+   }
+   await session.startYandex(window,{choose:true});
+  });
   const returning=location.hash.includes('auth_ticket=')||location.hash.includes('login_error=');
   if(returning){
    panel.open=true;

@@ -37,3 +37,14 @@ test('unbound fragment is rejected before any network call',async()=>{
  const s=createRemotePreviewSession({origin,fetchImpl:()=>{throw Error('must not fetch')}});
  await assert.rejects(s.exchangeFromLocation(win),/Invalid or cancelled/);assert.equal(win.location.href,origin+'/');assert.equal(s.account(),null);
 });
+test('account choice sends only the isolated choose flag and retains browser proof',async()=>{
+ const data=new Map(),urls=[];
+ const win={location:{assign:url=>urls.push(new URL(url))},sessionStorage:{setItem:(k,v)=>data.set(k,v)}};
+ const s=createRemotePreviewSession({origin,fetchImpl:()=>{throw Error('navigation only')}});
+ await s.startYandex(win);assert.equal(urls[0].searchParams.has('choose'),false);
+ await s.startYandex(win,{choose:true});assert.equal(urls[1].searchParams.get('choose'),'1');
+ assert.equal(urls[1].origin,'https://star-catcher-sandbox-api.santacinema.workers.dev');
+ assert.equal(urls[1].pathname,'/auth/yandex/start');
+ assert.match(urls[1].searchParams.get('challenge'),/^[a-f0-9]{64}$/);
+ assert.equal(data.size,1);assert.notEqual([...data.values()][0],urls[1].searchParams.get('challenge'));
+});
