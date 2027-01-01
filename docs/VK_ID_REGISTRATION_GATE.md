@@ -79,3 +79,20 @@ Next step requires the owner's VK application settings/official integration
 instructions. Existing mock tests already cover identity matching, PKCE/state,
 replay, isolated users and explicit linking; do not repeat them without an
 implementation change. No account is automatically merged by email.
+ 
+## Registered test app checkpoint — 2027-01-01
+
+Owner completed the VK registration wizard in Yandex Browser. The success
+screen explicitly reported that the separate Web application was created,
+with visible name «Ловец звёзд тест». The subsequent VK Business ID profile
+displayed both the self-employed status and «Профиль подтверждён».
+No personal identifiers, tax numbers, documents or credentials are recorded.
+
+The registration reached the next step after the owner entered the proposed
+test-only host and callback above. The exact persisted settings, app ID,
+test-user restrictions, supported identity methods, official app-specific
+direct integration contract and any required client authentication still
+need independent confirmation in the app settings. No live VK OAuth call,
+secret configuration, code change or deployment was performed. The
+fail-closed VK routing gate remains in effect; Google and Yandex sandbox
+behavior was not re-tested. Do not treat registration as an OAuth test.
