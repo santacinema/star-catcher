@@ -1,0 +1,21 @@
+# Accounts release checkpoint 14 — gated account economy API and local shop bridge (2027-01-02)
+
+**Isolated candidate only. No deployment, no real OAuth changes, no live database migration.** Starts at `8be430d`. Default Worker entry and default browser bootstrap do not enable earned economy.
+
+## Implemented
+
+- Candidate GET /api/earned-economy and POST /api/earned-economy/command are reachable solely with an explicitly injected factory, explicit extra flag, exact release host/origin, existing release DB marker, an additional economy marker and an active session. Default entry injects no factory; existing deployment config untouched. No public grant, run-start or run-finish route. Only strictly validated server-priced actions accepted.
+- Session-bound D1 adapter checks the bearer hash/account/expiry/revocation in the actual SELECT and CAS/receipt SQL, including DB wall-clock expiry. It cannot call the internal run grant methods. Revocation after an initially valid request but before transaction prevents mutation. Idempotency and stale versions retained.
+- Browser candidate validates state, ships, modules and compatible revision. Explicit preview-only opt-in in account client, never public profile or default bootstrap. Memory-only bearer reuse and session generation guards; no client-supplied price, wallet or entitlement accepted. Wallet controller blocks double clicks, uncertain mutations and conflicts until explicit re-read, rejects delayed cross-account responses, and does not persist local data or blindly retry.
+- Programmatic mock-only build option injects an earned wallet bridge into the original game closure. Real buttons in ship shop, hangar/upgrades and module shop send commands instead of local mutation. Account values are held in memory; guest economy is retained separately and restored on logout. Pending/unknown balances fail closed, and authenticated pagehide/local save paths cannot copy server values into guest storage. No client reward grants. **Gameplay launch is deliberately blocked in this opt-in mock build** pending verified run integration; the normal game/build is unaffected. The test driver and loopback HTTP fixture are never bundled or deployed.
+
+## Verification
+
+- 9/9 targeted disposable native D1/API tests, including no route by default, flags/marker/host/origin/auth, forged balances, premium and user identifiers, stale/replayed purchases, account isolation, revocation exactly before write, expiry before write and blocked internal grant methods.
+- 16/16 focused client/controller/default build tests passed (including existing authentication regressions and new delayed account switch/uncertain result/response validation); final build guard tests 2/2 passed.
+- Real local Yandex browser, synthetic funded account, loopback in-memory economy server: actual button bought Phoenix for 30 credits, Shadow Ghost for 75 crystals, its ability upgrade for 150 crystals, navigation module for 120 credits. Final account balance 100 credits, 75 crystals. Gameplay still blocked for signed-in candidate; switch to empty account and logout restored original synthetic guest 112 credits/3 crystals with six economy storage keys unchanged; zero runtime errors. Final screenshots E:\AI-Projects\star-catcher-earned-wallet-QA-20270102-final. No user test profile or real payment touched.
+- Normal preview browser regression with earlier synthetic auth/save cases passed (21.07s, zero runtime errors). No production or real Poco claims.
+
+## Remaining critical gate
+
+Current gameplay simulation uses client-side randomness, collision detection, timers and local rewards. A client-posted total or claimed collection event is not trusted proof. Need a server-issued, shared deterministic run/reward protocol (or reviewed server-authoritative game simulation) that matches established game mechanics, validates inputs and consumption, prevents replay, and atomically submits verified rewards. Until then do not expose internal run methods or deploy the shop candidate. Follow with explicit legacy earned balance policy, separate paid entitlement authority, authenticated browser bridge integration, rollback-compatible v2 stage deployment, full real PC-to-Poco progression test. Preserve existing PC local data and actual stage version-6 snapshot. Main, production, payments, VK and level code untouched.
