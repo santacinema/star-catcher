@@ -19,3 +19,5 @@
 ## Next release gates
 
 Connect shared fixed-step simulation and controller to the existing rendered game under explicit local opt-in only; preserve input, visuals, timing, all existing mechanics, guest save isolation, verified profile display. Run actual Yandex Browser gameplay + full restore with synthetic preview account. Decide legacy/migration policy and rollback; separately test live OAuth and real Poco X6 Pro synchronization. Main and payment routes remain unchanged; VK and new levels deferred.
+
+**Titan pre-release art gate (user approved 2027-01-02):** after account/gameplay integration, create one original Blender source model of Astral Titan based on the existing design. Export lightweight transparent 2D renders and a short animation only; no runtime 3D model/engine. Preserve gameplay and premium ownership. Compare asset size, load time and frame performance in Yandex Browser and real Poco X6 Pro; use a static fallback. This is a required pre-main release step, not completed. See ROADMAP.md.
