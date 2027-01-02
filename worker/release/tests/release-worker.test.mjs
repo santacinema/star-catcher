@@ -85,6 +85,28 @@ test('release preview routes on disposable native D1',async t=>{
     }
     assert.equal(await count('release_users'),2); // Same subject across providers does NOT merge.
   });
+  await t.test('malformed callback parameters consume state once without exchanging or leaking data',async()=>{
+    for(const p of ['yandex','google']){
+      for(const suffix of ['&code=duplicate','&error=access_denied','&error=one&error=two','&iss=https%3A%2F%2Fwrong.invalid']){
+        const tx=await begin(p,'a'.repeat(64)),calls=providerCalls,countBefore=await count('release_login_tickets');
+        const r=await finish(tx,tx.path+suffix);
+        assert.equal(fragment(r,'login_error'),'invalid_callback');
+        assert.equal(r.headers.get('Cache-Control'),'no-store');
+        assert.equal(r.headers.get('Referrer-Policy'),'no-referrer');
+        assert.match(r.headers.get('Set-Cookie'),/Max-Age=0; Secure; HttpOnly; SameSite=Lax/);
+        assert.equal(providerCalls,calls);assert.equal(await count('release_login_tickets'),countBefore);
+        assert.equal(fragment(await finish(tx),'login_error'),'invalid_state'); // one shot
+      }
+      const denied=await begin(p,'b'.repeat(64)),n=providerCalls;
+      const response=await finish(denied,'/auth/'+p+'/callback?state='+denied.state+'&error=access_denied&error_description=private-fixture');
+      assert.equal(fragment(response,'login_error'),'provider_denied');
+      assert.ok(!response.headers.get('Location').includes('private-fixture'));
+      assert.equal(providerCalls,n);
+    }
+    const tx=await begin('google','c'.repeat(64));
+    const r=await finish(tx,tx.path+'&iss=https%3A%2F%2Faccounts.google.com&scope=openid&authuser=0&prompt=none');
+    assert.match(fragment(r,'google_ticket'),/^[a-f0-9]{64}$/); // actual Google metadata allowed
+  });
   await t.test('provider rejection, expired state/ticket, credential rotation and disabled provider',async()=>{
     const a=await begin('google','a'.repeat(64),'reject',true);
     assert.equal(fragment(await finish(a),'login_error'),'invalid_provider_proof');

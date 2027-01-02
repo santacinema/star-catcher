@@ -108,9 +108,14 @@ export function createReleaseWorker({providerFactories={},now=()=>Math.floor(Dat
           .bind(await hash(state),p,c.clientId,await hash(browser),time).first();
         const clear={'Set-Cookie':cookie(p,state,'',0)};
         if(!tx)return returnError('invalid_state',clear);
-        if(url.searchParams.has('error'))return returnError('provider_denied',clear);
-        const code=one(url.searchParams,'code'),issuer=url.searchParams.getAll('iss');
-        if(!ascii(code,4096)||(p==='google'&&(issuer.length>1||(issuer.length===1&&!['accounts.google.com','https://accounts.google.com'].includes(issuer[0])))))return returnError('invalid_callback',clear);
+        // Consume a valid state once even for a rejected response. Never exchange
+        // a mixed/duplicate success and error callback, or an unexpected issuer.
+        const codes=url.searchParams.getAll('code'),errors=url.searchParams.getAll('error'),issuer=url.searchParams.getAll('iss');
+        const issuerOK=issuer.length===0||(p==='google'&&issuer.length===1&&['accounts.google.com','https://accounts.google.com'].includes(issuer[0]));
+        if(!issuerOK||codes.length>1||errors.length>1||(codes.length&&errors.length))return returnError('invalid_callback',clear);
+        if(errors.length===1)return returnError(ascii(errors[0],256)?'provider_denied':'invalid_callback',clear);
+        const code=codes[0];
+        if(!ascii(code,4096))return returnError('invalid_callback',clear);
         let subject;try{subject=await c.adapter.exchangeAndVerify({code,codeVerifier:tx.pkce_verifier,nonce:tx.nonce});}catch{return returnError('invalid_provider_proof',clear);}
         if(!ascii(subject,255)||now()>=tx.expires_at)return returnError('invalid_provider_proof',clear);
         const ticket=random();

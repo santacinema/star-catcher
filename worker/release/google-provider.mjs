@@ -1,4 +1,4 @@
-// Isolated network adapter candidate; never imported by the deployed Worker.
+// Isolated release-preview adapter; provider flag and stage marker gate live use.
 // The caller must enforce the release marker, flag, rate limits, atomic state
 // consumption and browser-bound ticket exchange BEFORE/AFTER this adapter.
 import {createRemoteJWKSet,customFetch,jwtVerify} from 'jose';
@@ -49,7 +49,7 @@ export function createGoogleProvider({clientId,clientSecret,redirectUri=GOOGLE_C
    if(!hex(state)||!hex(nonce)||!s256Format(codeChallenge))throw invalid();
    const u=new URL(AUTHORIZE);
    u.search=new URLSearchParams({client_id:clientId,redirect_uri:redirectUri,response_type:'code',scope:'openid',
-    state,nonce,code_challenge:codeChallenge,code_challenge_method:'S256'}).toString();
+    state,nonce,code_challenge:codeChallenge,code_challenge_method:'S256',prompt:'select_account'}).toString();
    return u.toString();
   },
   async exchangeAndVerify({code,codeVerifier,nonce}={}){

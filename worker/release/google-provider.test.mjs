@@ -27,7 +27,7 @@ test('fixed authorization endpoint, client, callback and minimal scopes; no cred
  assert.equal(GOOGLE_CALLBACK,'https://star-catcher-release-api.santacinema.workers.dev/auth/google/callback');
  const p=createGoogleProvider(config),u=new URL(p.authorizeUrl({state,nonce,codeChallenge:challenge}));
  assert.equal(u.origin+u.pathname,'https://accounts.google.com/o/oauth2/v2/auth');
- assert.deepEqual(Object.fromEntries(u.searchParams),{client_id:id,redirect_uri:GOOGLE_CALLBACK,response_type:'code',scope:'openid',state,nonce,code_challenge:challenge,code_challenge_method:'S256'});
+ assert.deepEqual(Object.fromEntries(u.searchParams),{client_id:id,redirect_uri:GOOGLE_CALLBACK,response_type:'code',scope:'openid',state,nonce,code_challenge:challenge,code_challenge_method:'S256',prompt:'select_account'});
  assert.ok(!u.toString().includes(secret));
  assert.throws(()=>createGoogleProvider({...config,redirectUri:'https://example.invalid/callback'}));
  assert.throws(()=>createGoogleProvider({...config,clientId:'invalid'}));
