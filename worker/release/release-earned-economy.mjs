@@ -46,6 +46,14 @@ function mutate(s,c){
     }else{check(s.modules[id]+c.quantity<=30,'capacity');spend(s,'credits',CONSUMABLES[id]*c.quantity);s.modules[id]+=c.quantity;}
   }
 }
+// Shared server-only transition functions for the disposable D1 adapter.
+export {initial,command,mutate,check,int,ID,ACCOUNT};
+export function consumeEquipment(s){const active={engine:0,collector:0,scanner:0,shield:false,magnet:false};
+        for(const id of Object.keys(s.runs)){if(s.runs[id]>0){active[id]=s.modules[id];if(--s.runs[id]===0)s.modules[id]=0;}}
+        for(const id of Object.keys(CONSUMABLES)){if(s.modules[id]>0){active[id]=true;s.modules[id]--;}}
+        return active;}
+export function creditVerifiedReward(s,credits,crystals){check(int(s.wallet.credits+credits)&&int(s.wallet.crystals+crystals),'balance_overflow');
+        s.wallet.credits+=credits;s.wallet.crystals+=crystals;}
 export function createEarnedEconomyCandidate(){
   const accounts=new Map();
   function record(account){check(typeof account==='string'&&ACCOUNT.test(account),'invalid_account');let r=accounts.get(account);if(!r){r={state:initial(),ops:new Map(),runs:new Set()};accounts.set(account,r);}return r;}
@@ -67,10 +75,7 @@ export function createEarnedEconomyCandidate(){
       check(typeof runId==='string'&&ID.test(runId)&&int(baseVersion),'invalid_run');
       const r=record(account);
       const result=transact(r,'run-start:'+runId,JSON.stringify({runId,baseVersion}),baseVersion,s=>{
-        const active={engine:0,collector:0,scanner:0,shield:false,magnet:false};
-        for(const id of Object.keys(s.runs)){if(s.runs[id]>0){active[id]=s.modules[id];if(--s.runs[id]===0)s.modules[id]=0;}}
-        for(const id of Object.keys(CONSUMABLES)){if(s.modules[id]>0){active[id]=true;s.modules[id]--;}}
-        return active;
+        return consumeEquipment(s);
       });
       if(!result.conflict)r.runs.add(runId);return result;
     },
@@ -79,8 +84,7 @@ export function createEarnedEconomyCandidate(){
       const r=record(account);check(r.runs.has(verified.runId),'unknown_run');
       const {runId,credits,crystals}=verified;
       return transact(r,'run-finish:'+runId,JSON.stringify({runId,credits,crystals}),null,s=>{
-        check(int(s.wallet.credits+credits)&&int(s.wallet.crystals+crystals),'balance_overflow');
-        s.wallet.credits+=credits;s.wallet.crystals+=crystals;
+        creditVerifiedReward(s,credits,crystals);
       });
     }
   });

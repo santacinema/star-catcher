@@ -1,0 +1,9 @@
+# Accounts release checkpoint 13 — disposable D1 earned economy candidate (2027-01-02)
+
+**Not deployed or connected to API/game.** Continues in-memory contract acca207. Added separate candidate schema and D1 adapter, not included in the live schema or Worker. Existing release D1 was not modified.
+
+The adapter reuses validated catalog and reducer from the in-memory candidate. Each operation updates per-account state with a version CAS and inserts its unique receipt in the same D1 batch transaction. Conflicts do not mutate balances; exact replay returns the prior receipt and current state. Account existence is checked, but this adapter is internal and does not implement session authorization; a future API must derive the account from a verified session and enforce revocation at write time. Internal run grants still require a separately implemented trusted run verifier and never accept client-supplied amounts as verified proof. No public routes or migration changes.
+
+Tested single disposable Miniflare native D1, separate adapter instances and synthetic accounts: simultaneous identical run start and finish, exactly one grant, different simultaneous purchases at the same revision (one wins), exact replay and changed-payload rejection, premium denial, crystal purchase and insufficient balance, new adapter reads committed snapshot, cross-account isolation, and injected receipt insertion failure rolls back the preceding state mutation. Initial test fixture failed due to a Miniflare config nesting error; corrected and D1 test passed (1/1). Shared in-memory transition regression also passed (5/5 after refactor).
+
+Next: reviewed authenticated request integration, server-authorized gameplay reward/equipment consumption source, explicit legacy import policy, game bridge, rollback-compatible stage deployment, full real Poco test. No production/main, real payments, credentials, level code or existing player saves changed.
