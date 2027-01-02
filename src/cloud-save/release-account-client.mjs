@@ -11,10 +11,10 @@ const PROOF_TTL = 10 * 60 * 1000;
 const PROVIDERS = Object.freeze({yandex:{ticket:'auth_ticket',exchange:'/api/auth/exchange'},google:{ticket:'google_ticket',exchange:'/api/auth/google/exchange'}});
 const hex = bytes => Array.from(bytes,b=>b.toString(16).padStart(2,'0')).join('');
 
-export function createReleaseAccountClient({enabled=false,profile='production',win=globalThis.window,fetchImpl=globalThis.fetch,now=Date.now,earnedEconomy=false}={}) {
+export function createReleaseAccountClient({enabled=false,profile='production',win=globalThis.window,fetchImpl=globalThis.fetch,now=Date.now,earnedEconomy=false,earnedReplay=false}={}) {
   if(!Object.hasOwn(RELEASE_PROFILES,profile))throw Error('Unknown release profile');
   const {app:APP,api:API}=RELEASE_PROFILES[profile];
-  const earnedEnabled=profile==='preview'&&earnedEconomy===true;
+  const earnedEnabled=profile==='preview'&&earnedEconomy===true,replayEnabled=earnedEnabled&&earnedReplay===true;
   const PROOF='star-catcher-release-oauth-proof-v1'+(profile==='preview'?'-preview':'');
   let token=null, account=null, expires=0, generation=0, pending=false;
   function clear(){token=null;account=null;expires=0;pending=false;generation++;}
@@ -86,7 +86,7 @@ export function createReleaseAccountClient({enabled=false,profile='production',w
   async function request(path,options={},g=generation){
     checkEnabled();guard(g);
     const method=options.method??'GET';
-    const earnedRequest=earnedEnabled&&(path==='/api/earned-economy'&&method==='GET'||path==='/api/earned-economy/command'&&method==='POST');
+    const earnedRequest=earnedEnabled&&(path==='/api/earned-economy'&&method==='GET'||path==='/api/earned-economy/command'&&method==='POST'||replayEnabled&&(path==='/api/earned-economy/profile'&&method==='GET'||['/api/earned-economy/run/start','/api/earned-economy/run/finish'].includes(path)&&method==='POST'));
     if(!(earnedRequest||path==='/api/save'&&['GET','PUT'].includes(method)||path==='/api/logout'&&method==='POST'))throw Error('Unsupported release route');
     if(!active())throw Error('Active account required');
     const headers=new Headers();
@@ -111,9 +111,9 @@ export function createReleaseAccountClient({enabled=false,profile='production',w
   }
   function economy(){
     checkEnabled();if(!earnedEnabled||!active())throw Error('Earned economy disabled or inactive');
-    const g=generation,scoped=createEarnedEconomyClient({request:(path,opts)=>request(path,opts,g)});
+    const g=generation,scoped=createEarnedEconomyClient({request:(path,opts)=>request(path,opts,g),replayRuns:replayEnabled});
     const finish=async p=>{const result=await p;guard(g);if(!active())throw Error('Session expired');return result;};
-    return Object.freeze({account,load:()=>finish(scoped.load()),execute:(action,base,id)=>finish(scoped.execute(action,base,id))});
+    return Object.freeze({account,load:()=>finish(scoped.load()),execute:(action,base,id)=>finish(scoped.execute(action,base,id)),loadProfile:()=>finish(scoped.loadProfile()),issueRun:input=>finish(scoped.issueRun(input)),finishRun:proof=>finish(scoped.finishRun(proof))});
   }
   async function logout(){
     const g=generation;

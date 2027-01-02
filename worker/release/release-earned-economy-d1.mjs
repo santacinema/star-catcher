@@ -95,8 +95,31 @@ export function createEarnedEconomyD1Candidate(db,{sessionHash=null,now=()=>Math
     check(now()-issued.issuedAt>=Math.floor(result.ticks/TICK_RATE),'run_too_fast');
     return transact(a,key,fingerprint,null,s=>{creditVerifiedReward(s,result.reward.credits,result.reward.crystals);return {result};},{notAfter:issued.expiresAt});
   }
+  // One authenticated SQL snapshot of wallet and committed run receipts.
+  // Never count unverified legacy saves or arbitrary client achievement claims.
+  async function readVerifiedProfile(account){
+    allowReplay();const a=accountId(account);
+    const row=await db.prepare(`WITH results AS (
+      SELECT json_extract(effect_json,'$.result') AS r FROM release_earned_receipts_candidate WHERE user_id=? AND operation_key GLOB 'replay-finish:*'
+    ), summary AS (
+      SELECT COALESCE(MAX(CASE WHEN json_extract(r,'$.status')='completed' THEN json_extract(r,'$.stage') ELSE 0 END),0) AS completed,
+        COALESCE(MAX(json_extract(r,'$.score')),0) AS best,
+        COALESCE(SUM(json_extract(r,'$.stats.crystals')),0) AS crystals,
+        COALESCE(SUM(json_extract(r,'$.stats.gold')),0) AS gold,
+        COALESCE(MAX(EXISTS(SELECT 1 FROM json_each(r,'$.achievements') WHERE value='first')),0) AS first,
+        COALESCE(MAX(EXISTS(SELECT 1 FROM json_each(r,'$.achievements') WHERE value='combo')),0) AS combo,
+        COALESCE(MAX(EXISTS(SELECT 1 FROM json_each(r,'$.achievements') WHERE value='clean')),0) AS clean,
+        COALESCE(MAX(EXISTS(SELECT 1 FROM json_each(r,'$.achievements') WHERE value='winner')),0) AS winner FROM results
+    ) SELECT e.state_json,e.version,s.* FROM release_users u LEFT JOIN release_earned_economy_candidate e ON e.user_id=u.id CROSS JOIN summary s WHERE u.id=?`+gate).bind(a,a,...bindGate(a,now())).first();
+    check(!!row,'unauthorized');
+    const state=row.version===null?initial():JSON.parse(row.state_json);
+    check(int(state.version)&&(row.version===null||state.version===row.version),'invalid_persisted_state');
+    check([row.completed,row.best,row.crystals,row.gold].every(int)&&row.completed<=8,'invalid_persisted_progress');
+    const unlocked=['first','crystals','gold','clean','combo','winner'].filter(k=>k==='crystals'?row.crystals>=10:k==='gold'?row.gold>=5:row[k]===1);
+    return {state,progress:{completed:row.completed,bestScore:row.best,achievements:{unlocked,crystals:row.crystals,gold:row.gold}}};
+  }
   return Object.freeze({
-    read,issueReplayRun,finishReplayRun,
+    read,issueReplayRun,finishReplayRun,readVerifiedProfile,
     async apply(account,input){const c=command(input);return transact(account,'command:'+c.id,JSON.stringify(c),c.baseVersion,s=>mutate(s,c));},
     // Both trusted methods are internal contracts; no HTTP endpoint.
     async beginVerifiedRun(account,{runId,baseVersion}){

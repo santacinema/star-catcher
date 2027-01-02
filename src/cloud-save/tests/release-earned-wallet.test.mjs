@@ -53,17 +53,21 @@ test('late wallet response cannot affect another account or guest state',async()
 });
 test('account client exposes economy only by explicit preview capability, never public profile or stale session',async()=>{
   const NOW=1700000000000,token='a'.repeat(64),ticket='b'.repeat(64),verifier='c'.repeat(64);
-  async function login(profile,earnedEconomy){
+  async function login(profile,earnedEconomy,earnedReplay=false){
     const {app:APP,api:API}=RELEASE_PROFILES[profile];const store=new Map();let id=A,delayed=null;
     const win={location:{href:APP},sessionStorage:{setItem:(k,v)=>store.set(k,v),getItem:k=>store.get(k)??null,removeItem:k=>store.delete(k)},history:{replaceState(_s,_t,p){win.location.href=new URL(p,APP).href;}}};
     const callback=()=>{store.set('star-catcher-release-oauth-proof-v1'+(profile==='preview'?'-preview':''),JSON.stringify({provider:'google',createdAt:NOW,verifier}));win.location.href=APP+'#google_ticket='+ticket;};
-    const calls=[];const fetchImpl=async(url,o)=>{calls.push([url,o]);assert.ok(url.startsWith(API));if(url.endsWith('/exchange'))return Response.json({ok:true,tokenType:'Bearer',accessToken:token,expiresAt:NOW/1000+900});if(url.endsWith('/api/me'))return Response.json({ok:true,user:{id}});if(url.endsWith('/api/logout'))return Response.json({ok:true});if(url.endsWith('/api/earned-economy'))return delayed?delayed():Response.json({ok:true,state:snapshot()});throw Error('unexpected route');};
-    const client=createReleaseAccountClient({enabled:true,profile,earnedEconomy,win,fetchImpl,now:()=>NOW});callback();await client.exchangeFromLocation();
+    const calls=[];const fetchImpl=async(url,o)=>{calls.push([url,o]);assert.ok(url.startsWith(API));if(url.endsWith('/exchange'))return Response.json({ok:true,tokenType:'Bearer',accessToken:token,expiresAt:NOW/1000+900});if(url.endsWith('/api/me'))return Response.json({ok:true,user:{id}});if(url.endsWith('/api/logout'))return Response.json({ok:true});if(url.endsWith('/api/earned-economy'))return delayed?delayed():Response.json({ok:true,state:snapshot()});if(url.endsWith('/api/earned-economy/profile'))return delayed?delayed():Response.json({ok:true,state:snapshot(),progress:{completed:1,bestScore:32,achievements:{unlocked:['first'],crystals:1,gold:0}}});throw Error('unexpected route');};
+    const client=createReleaseAccountClient({enabled:true,profile,earnedEconomy,earnedReplay,win,fetchImpl,now:()=>NOW});callback();await client.exchangeFromLocation();
     return {client,calls,store,callback,switch:a=>id=a,delay:f=>delayed=f};
   }
   for(const [profile,flag] of [['production',true],['preview',false]]){const f=await login(profile,flag);assert.throws(()=>f.client.economy(),/disabled/);assert.equal(f.calls.length,2);}
-  const f=await login('preview',true);const scoped=f.client.economy();assert.deepEqual(await scoped.load(),snapshot());assert.equal(f.calls.at(-1)[1].headers.get('Authorization'),'Bearer '+token);assert.equal(f.store.size,0);
+  const f=await login('preview',true);const scoped=f.client.economy();await assert.rejects(scoped.loadProfile(),/disabled/);await assert.rejects(scoped.issueRun({id:'disabled',baseVersion:0,stage:1,previousRunId:null}),/disabled/);assert.deepEqual(await scoped.load(),snapshot());assert.equal(f.calls.at(-1)[1].headers.get('Authorization'),'Bearer '+token);assert.equal(f.store.size,0);
   let release,started;const ready=new Promise(r=>started=r);f.delay(()=>({ok:true,status:200,json(){started();return new Promise(r=>release=r);}}));
   const pending=scoped.load();await ready;await f.client.logout();f.switch(B);f.callback();await f.client.exchangeFromLocation();
   release({ok:true,state:snapshot()});await assert.rejects(pending,/superseded/);assert.equal(f.client.account(),B);await assert.rejects(scoped.load(),/superseded/);
+  const r=await login('preview',true,true),runScope=r.client.economy();assert.equal((await runScope.loadProfile()).progress.completed,1);
+  let resolveProfile,profileStarted;const readStarted=new Promise(ok=>profileStarted=ok);r.delay(()=>({ok:true,status:200,json(){profileStarted();return new Promise(ok=>resolveProfile=ok);}}));
+  const late=runScope.loadProfile();await readStarted;await r.client.logout();r.switch(B);r.callback();await r.client.exchangeFromLocation();
+  resolveProfile({ok:true,state:snapshot(),progress:{completed:1,bestScore:32,achievements:{unlocked:['first'],crystals:1,gold:0}}});await assert.rejects(late,/superseded/);await assert.rejects(runScope.issueRun({id:'stale',baseVersion:2,stage:1,previousRunId:null}),/superseded/);assert.equal(r.client.account(),B);
 });

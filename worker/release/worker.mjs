@@ -79,7 +79,9 @@ export function createReleaseWorker({providerFactories={},now=()=>Math.floor(Dat
     if(url.origin!==API||env.RELEASE_ENABLED!=='true'||!env.RELEASE_DB||Object.hasOwn(env,'DB')||Object.hasOwn(env,'SANDBOX_DB'))return error('not_found',404);
     const p=routeProvider(path),nav=Boolean(p&&path.startsWith('/auth/'));
     if(origin!==ORIGIN&&!(nav&&origin===null))return error('origin_not_allowed',403);
-    const economyRoute=typeof economyCandidateFactory==='function'&&env.RELEASE_EARNED_ECONOMY_ENABLED==='true'&&['/api/earned-economy','/api/earned-economy/command'].includes(path);
+    const economyEnabled=typeof economyCandidateFactory==='function'&&env.RELEASE_EARNED_ECONOMY_ENABLED==='true';
+    const replayRoute=economyEnabled&&env.RELEASE_EARNED_REPLAY_ENABLED==='true'&&['/api/earned-economy/run/start','/api/earned-economy/run/finish','/api/earned-economy/profile'].includes(path);
+    const economyRoute=economyEnabled&&(['/api/earned-economy','/api/earned-economy/command'].includes(path)||replayRoute);
     const safe=economyRoute||['/api/auth/providers','/api/me','/api/save','/api/logout'].includes(path);
     if(!p&&!safe)return error('not_found',404);
     const db=await ready(env,url);if(!db)return error('not_found',404);
@@ -143,23 +145,26 @@ export function createReleaseWorker({providerFactories={},now=()=>Math.floor(Dat
       // Only a test-injected factory plus an explicit extra flag can enter
       // the isolated candidate. entry.mjs deliberately supplies neither.
       if(economyRoute){
-        const isRead=path==='/api/earned-economy';
+        const isRead=path==='/api/earned-economy'||path==='/api/earned-economy/profile',isFinish=path==='/api/earned-economy/run/finish',isStart=path==='/api/earned-economy/run/start';
         if(req.method!==(isRead?'GET':'POST'))return error('method_not_allowed',405);
-        const rate=await limited(req,db,isRead?'earned_read':'earned_write',isRead?120:60,time);if(rate)return rate;
+        const rate=await limited(req,db,isRead?'earned_read':replayRoute?'earned_replay':'earned_write',isRead?120:60,time);if(rate)return rate;
         const mark=await db.prepare("SELECT marker FROM release_earned_economy_marker WHERE marker='star-catcher-earned-economy-candidate-v1'").first().catch(()=>null);
         if(!mark)return error('not_found',404);
-        let b;if(!isRead){try{b=await readBody(req,2048);}catch{return error('invalid_body',400);}}
+        let b;if(!isRead){try{b=await readBody(req,isFinish?32768:2048);}catch{return error('invalid_body',400);}}
         if(!await session(db,th,now()))return error('unauthorized',401);
-        const e=economyCandidateFactory(db,{sessionHash:th,now});
+        const e=economyCandidateFactory(db,{sessionHash:th,now,replayRuns:replayRoute});
         try{
+          if(path==='/api/earned-economy/profile')return json({ok:true,...await e.readVerifiedProfile(user.id)});
           if(isRead)return json({ok:true,state:await e.read(user.id)});
-          const result=await e.apply(user.id,b);
+          const result=isStart?await e.issueReplayRun(user.id,b):isFinish?await e.finishReplayRun(user.id,b):await e.apply(user.id,b);
           return json(result,result.conflict?409:200);
         }catch(e){
           const code=e?.message;
           if(code==='unauthorized')return error(code,401);
-          if(['invalid_command','invalid_action'].includes(code))return error(code,400);
-          if(['ship_unavailable','max_tier','insufficient_funds','capacity','operation_id_reused','version_exhausted'].includes(code))return error(code,409);
+          if(['invalid_command','invalid_action','invalid_run_request','invalid_stage','invalid_run_proof','invalid_frame_count','invalid_input','incomplete_run','extra_input_after_terminal'].includes(code))return error(code,400);
+          if(code==='unknown_run'||code==='unknown_previous_run')return error(code,404);
+          if(code==='replay_disabled')return error('not_found',404);
+          if(['ship_unavailable','max_tier','insufficient_funds','capacity','operation_id_reused','version_exhausted','stage_locked','run_already_active','invalid_continuation','run_expired','run_too_fast'].includes(code))return error(code,409);
           return error('release_unavailable',503);
         }
       }
