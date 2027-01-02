@@ -1,0 +1,14 @@
+{
+  "name": "star-catcher-release-accounts",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test google-provider.test.mjs tests/*.test.mjs ../../src/cloud-save/tests/*.test.mjs"
+  },
+  "dependencies": {
+    "jose": "6.3.1"
+  },
+  "devDependencies": {
+    "miniflare": "5.20261217.1"
+  }
+}

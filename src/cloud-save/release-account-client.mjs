@@ -2,9 +2,7 @@
 // implemented and verified in a separate release environment before enabling.
 import {createSafeSync} from './safe-sync.mjs';
 
-const APP = 'https://santacinema.github.io/star-catcher/';
-const API = 'https://star-catcher-api.santacinema.workers.dev';
-const PROOF = 'star-catcher-release-oauth-proof-v1';
+import {RELEASE_PROFILES} from './release-profiles.mjs';
 const HEX = /^[a-f0-9]{64}$/;
 const UUID = /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/;
 const TTL = 15 * 60 * 1000;
@@ -12,7 +10,10 @@ const PROOF_TTL = 10 * 60 * 1000;
 const PROVIDERS = Object.freeze({yandex:{ticket:'auth_ticket',exchange:'/api/auth/exchange'},google:{ticket:'google_ticket',exchange:'/api/auth/google/exchange'}});
 const hex = bytes => Array.from(bytes,b=>b.toString(16).padStart(2,'0')).join('');
 
-export function createReleaseAccountClient({enabled=false,win=globalThis.window,fetchImpl=globalThis.fetch,now=Date.now}={}) {
+export function createReleaseAccountClient({enabled=false,profile='production',win=globalThis.window,fetchImpl=globalThis.fetch,now=Date.now}={}) {
+  if(!Object.hasOwn(RELEASE_PROFILES,profile))throw Error('Unknown release profile');
+  const {app:APP,api:API}=RELEASE_PROFILES[profile];
+  const PROOF='star-catcher-release-oauth-proof-v1'+(profile==='preview'?'-preview':'');
   let token=null, account=null, expires=0, generation=0, pending=false;
   function clear(){token=null;account=null;expires=0;pending=false;generation++;}
   function active(){if(token && now()>=expires)clear();return Boolean(token && account);}
