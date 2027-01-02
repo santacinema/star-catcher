@@ -1,13 +1,15 @@
 // Local-only browser test. The test driver is served by this ephemeral server,
 // never copied into the release bundle. No Internet OAuth and no real accounts.
 import assert from 'node:assert/strict';
-import {mkdtempSync,readFileSync,rmSync,existsSync,writeFileSync,mkdirSync} from 'node:fs';
+import {mkdtempSync,readFileSync,copyFileSync,rmSync,existsSync,writeFileSync,mkdirSync} from 'node:fs';
 import {join,resolve,extname} from 'node:path';
 import {tmpdir} from 'node:os';
 import {spawn} from 'node:child_process';
 import {createServer} from 'node:http';
 import {buildReleasePreview} from './build-release-preview.mjs';
 import {createEarnedEconomyCandidate} from '../worker/release/release-earned-economy.mjs';
+import {RULESET,freshCarry,replayStage} from '../src/cloud-save/release-run-replay.mjs';
+const replayTest=process.argv[3]==='--replay-proof';
 const earnedTest=process.argv[3]==='--earned-wallet';
 const exe=process.env.YANDEX_BROWSER_PATH||'C:\\Program Files\\Yandex\\YandexBrowser\\Application\\browser.exe';
 assert.ok(existsSync(exe),'Yandex Browser must be installed');
@@ -38,6 +40,7 @@ const bridge=await window.__releaseGameReady;
 if(bridge)mountReleaseAccountUI({client,bridge});
 `;
 const files=new Set(['index.html','world-catalog.js','progression.js','favicon.svg','src/cloud-save/release-account-client.mjs','src/cloud-save/release-earned-economy-client.mjs','src/cloud-save/release-earned-wallet-controller.mjs','src/cloud-save/release-profiles.mjs','src/cloud-save/safe-sync.mjs','src/cloud-save/release-progress.mjs','src/cloud-save/ui/account-ui.mjs','src/cloud-save/ui/bootstrap.mjs','src/cloud-save/ui/panel.css']);
+if(replayTest)for(const p of ['src/cloud-save/release-run-replay.mjs','src/cloud-save/release-run-recorder.mjs']){files.add(p);copyFileSync(new URL('../'+p,import.meta.url),join(app,p));}
 const mime={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.mjs':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.svg':'image/svg+xml'};
 const server=createServer(async(req,res)=>{
   const u=new URL(req.url,'http://127.0.0.1');
@@ -94,7 +97,26 @@ async function connectBrowser(){
 }
 try{
   await connectBrowser();
-  if(earnedTest){
+  if(replayTest){
+    await call('Page.navigate',{url:origin+'?plain=1'});await until(()=>run("document.readyState==='complete'"));
+    const spec={ruleset:RULESET,stage:1,seed:123456789,ship:'mint',tier:0,active:{engine:0,collector:0,scanner:0,shield:false,magnet:false},carry:freshCarry()};
+    const proof=await run(`(async()=>{
+      const {createRunRecorder}=await import('./src/cloud-save/release-run-recorder.mjs');
+      const rec=createRunRecorder({id:'synthetic-browser-run',spec:${JSON.stringify(spec)}});
+      for(let v=rec.view();v.status==='playing';v=rec.view()){
+        const good=v.items.filter(o=>o.type!=='bomb'&&o.y+o.r>=425&&o.y-o.r<=474).sort((a,b)=>a.type==='star'&&b.type!=='star'?-1:b.type==='star'&&a.type!=='star'?1:b.y-a.y);
+        const bombs=v.items.filter(o=>o.type==='bomb'&&o.y+o.r>=425&&o.y-o.r<=474);
+        const x=good.find(o=>!bombs.some(b=>Math.abs(o.x-b.x)<88))?.x;
+        rec.pointer(x===undefined?(bombs.some(o=>o.x<400)?761:39):x,{left:0,width:800});
+        if(v.cooldown===0)rec.activate();rec.step();
+      }
+      return rec.proof();
+    })()`);
+    assert.deepEqual(Object.keys(proof).sort(),['frames','id']);assert.equal(proof.id,'synthetic-browser-run');
+    const result=replayStage(spec,proof.frames);assert.equal(result.status,'completed');assert.deepEqual(result.reward,{credits:15,crystals:1});
+    assert.equal(result.ticks,972);assert.deepEqual(errors,[]);
+    console.log('PASS_BROWSER_REPLAY',JSON.stringify({result,frames:proof.frames.length,runtimeErrors:errors.length}));
+  }else if(earnedTest){
     const seeded=await call('Page.addScriptToEvaluateOnNewDocument',{source:"localStorage.setItem('star-catcher-credits-v1','112');localStorage.setItem('star-catcher-crystals-v1','3');localStorage.setItem('star-catcher-crystals-migrated-v1','1')"});
     await call('Page.navigate',{url:origin+'?plain=1'});await until(()=>run("!!window.__releaseGameReady"));await call('Page.removeScriptToEvaluateOnNewDocument',{identifier:seeded.identifier});
     await run(`(async()=>{
