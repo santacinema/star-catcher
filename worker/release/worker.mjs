@@ -161,7 +161,7 @@ export function createReleaseWorker({providerFactories={},now=()=>Math.floor(Dat
       // A revoked/expired session cannot complete an in-flight write after body parsing.
       const row=b.baseVersion===0?
         await db.prepare('INSERT INTO release_saves(user_id,save_json,version) SELECT user_id,?,1 FROM release_sessions WHERE token_hash=? AND expires_at>? AND revoked_at IS NULL ON CONFLICT(user_id) DO NOTHING RETURNING version,updated_at').bind(save,th,now()).first():
-        await db.prepare('UPDATE release_saves SET save_json=?,version=version+1,updated_at=CURRENT_TIMESTAMP WHERE version=? AND user_id=(SELECT user_id FROM release_sessions WHERE token_hash=? AND expires_at>? AND revoked_at IS NULL) RETURNING version,updated_at').bind(save,b.baseVersion,th,now()).first();
+        await db.prepare('UPDATE release_saves SET save_json=?,version=version+1,updated_at=CURRENT_TIMESTAMP WHERE version=? AND (json_extract(save_json,\'$.schemaVersion\')=1 OR ?=2) AND user_id=(SELECT user_id FROM release_sessions WHERE token_hash=? AND expires_at>? AND revoked_at IS NULL) RETURNING version,updated_at').bind(save,b.baseVersion,b.save.schemaVersion,th,now()).first();
       if(row)return json({ok:true,version:row.version,updatedAt:row.updated_at,clientSaveId:b.clientSaveId});
       const current=await db.prepare('SELECT s.version,s.updated_at FROM release_sessions a LEFT JOIN release_saves s ON s.user_id=a.user_id WHERE a.token_hash=? AND a.expires_at>? AND a.revoked_at IS NULL').bind(th,now()).first();
       return current?json({code:'SAVE_VERSION_CONFLICT',version:current.version??0,updatedAt:current.updated_at??null},409):error('unauthorized',401);

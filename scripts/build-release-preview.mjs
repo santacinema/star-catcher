@@ -42,12 +42,14 @@ const runtimeStart = `window.__releaseGameReady=(async()=>{
 const runtimeEnd = `
 return Object.freeze({
   writable,
-  read:()=>({schemaVersion:1,progress:{galaxy:{completed:galaxyCompleted,selectedWorldId:galaxySelectedWorldId}},settings:{graphicsQuality},statistics:{bestScore:best}}),
+  read:()=>({schemaVersion:2,progress:{galaxy:{completed:galaxyCompleted,selectedWorldId:galaxySelectedWorldId}},settings:{graphicsQuality},statistics:{bestScore:best,achievements:{unlocked:[...achievementData.unlocked],crystals:achievementData.crystals,gold:achievementData.gold}}}),
   canRestore:save=>writable&&mode==='ready'&&!menuScreen.hidden&&gamePanel.hidden&&
-    (!achievementData.unlocked.includes('winner')||save.progress.galaxy.completed>=Math.min(5,gameCatalog.levels.length)),
+    save.schemaVersion===2&&localStorage.getItem('star-catcher-crystals-migrated-v1')==='1'&&localStorage.getItem('star-catcher-crystals-v1')!==null,
   apply(save){
     if(mode!=='ready'||menuScreen.hidden||!gamePanel.hidden)throw Error('Return to main menu first');
-    clearTimeout(bestSaveTimer);
+    clearTimeout(bestSaveTimer);clearTimeout(achievementSaveTimer);
+    if(save.schemaVersion!==2)throw Error('Version 2 required');
+    achievementData={unlocked:[...save.statistics.achievements.unlocked],crystals:save.statistics.achievements.crystals,gold:save.statistics.achievements.gold};
     galaxyCompleted=save.progress.galaxy.completed;galaxySelectedWorldId=save.progress.galaxy.selectedWorldId;
     best=save.statistics.bestScore;bestEl.textContent=String(best);
     graphicsQuality=save.settings.graphicsQuality;

@@ -16,7 +16,7 @@ const app=await buildReleasePreview({outDir:join(workspace,'build')});
 const screenshots=process.argv[2]?resolve(process.argv[2]):join(workspace,'screenshots');
 mkdirSync(screenshots,{recursive:false});
 const A='12345678-1234-4234-8234-123456789abc',B='12345678-1234-4234-8234-123456789def';
-const cloud=new Map([[A,{version:2,save:{schemaVersion:1,progress:{galaxy:{completed:4,selectedWorldId:'ice-abyss'}},settings:{graphicsQuality:'high'},statistics:{bestScore:456}}}]]);
+const cloud=new Map([[A,{version:2,save:{schemaVersion:2,progress:{galaxy:{completed:4,selectedWorldId:'ice-abyss'}},settings:{graphicsQuality:'high'},statistics:{bestScore:456,achievements:{unlocked:['first','gold'],crystals:7,gold:5}}}}]]);
 let uploads=[];
 const driver=`
 import {mountReleaseAccountUI} from './src/cloud-save/ui/account-ui.mjs';
@@ -87,7 +87,7 @@ try{
   assert.equal(await visible('#releaseAccountTrigger'),false);assert.equal(await run("document.querySelector('#premiumTitanTestSelect').disabled"),true);
   // Seed the next document before game initialization, not the current page:
   // the existing game flushes its in-memory record at pagehide.
-  const seeded=await call('Page.addScriptToEvaluateOnNewDocument',{source:"localStorage.setItem('star-catcher-galaxy-v1','{\"completed\":5,\"selectedWorldId\":\"comet-belt\"}');localStorage.setItem('star-catcher-best','789');localStorage.setItem('star-catcher-graphics-v1','balanced');localStorage.setItem('star-catcher-credits-v1','112')"});
+  const seeded=await call('Page.addScriptToEvaluateOnNewDocument',{source:"localStorage.setItem('star-catcher-galaxy-v1','{\"completed\":5,\"selectedWorldId\":\"comet-belt\"}');localStorage.setItem('star-catcher-best','789');localStorage.setItem('star-catcher-graphics-v1','balanced');localStorage.setItem('star-catcher-credits-v1','112');localStorage.setItem('star-catcher-crystals-v1','3');localStorage.setItem('star-catcher-crystals-migrated-v1','1')"});
   await call('Page.navigate',{url:origin});await waitReady();await call('Page.removeScriptToEvaluateOnNewDocument',{identifier:seeded.identifier});await click('#releaseAccountTrigger');
   await until(()=>run("!document.querySelector('[data-account-action=yandex]').disabled"));
   assert.equal(await visible(guest),true);assert.equal(await visible(signed),false);
@@ -125,18 +125,28 @@ try{
   assert.equal(await run("localStorage.getItem('star-catcher-best')"),'456');
   assert.equal(await run("JSON.parse(localStorage.getItem('star-catcher-release-progress-backup-v1')).save.statistics.bestScore"),789);
   assert.equal(await run("localStorage.getItem('star-catcher-credits-v1')"),'112');
+  assert.equal(await run("localStorage.getItem('star-catcher-crystals-v1')"),'3');
+  assert.equal(await run("(async()=> (await window.__releaseGameReady).read().statistics.achievements.unlocked.length)()"),2);
+  assert.equal(await run("JSON.parse(localStorage.getItem('star-catcher-achievements-v1')).crystals"),7);
   assert.equal(uploads.length,0);await screenshot('mobile-restored');
   // Real timer, synthetic changed runtime (no real game saves or service).
   await click(action('auto'));const enabledAt=Date.now();
-  await run("(async()=>{const b=await window.__releaseGameReady,s=b.read();s.progress.galaxy.completed=6;s.statistics.bestScore=987;localStorage.setItem('star-catcher-galaxy-v1',JSON.stringify(s.progress.galaxy));b.apply(s)})()");
+  await run("(async()=>{const b=await window.__releaseGameReady,s=b.read();s.progress.galaxy.completed=6;s.statistics.bestScore=987;s.statistics.achievements.unlocked.push('clean');localStorage.setItem('star-catcher-galaxy-v1',JSON.stringify(s.progress.galaxy));b.apply(s)})()");
   await sleep(2200);assert.equal(uploads.length,0);
   await until(()=>uploads.length===1,18500);
   assert.ok(uploads[0].at-enabledAt>=14000);assert.equal(uploads[0].account,A);
-  assert.equal(cloud.get(A).save.statistics.bestScore,987);assert.equal(cloud.get(A).save.progress.galaxy.completed,6);
+  assert.equal(cloud.get(A).save.statistics.bestScore,987);assert.equal(cloud.get(A).save.progress.galaxy.completed,6);assert.deepEqual(cloud.get(A).save.statistics.achievements.unlocked,['first','gold','clean']);
   await until(async()=>String(await status()).includes('сохранён в облаке'));
   await click(action('auto'));assert.equal(await run("document.querySelector('[data-account-action=auto]').getAttribute('aria-pressed')"),'false');
   await click(action('load'));await until(()=>visible('#releaseAccountSnapshots'));assert.match(await run("document.querySelector('#releaseAccountCloud').textContent"),/6 из 8.*987/);
   await screenshot('mobile-autosaved');
+  // A v1 account record cannot implicitly claim local achievements even if
+  // a pre-v2 owner marker matches the current account.
+  const savedV2=cloud.get(A);const legacy=structuredClone(savedV2);legacy.save.schemaVersion=1;delete legacy.save.statistics.achievements;cloud.set(A,legacy);
+  await click(action('load'));await until(()=>visible('#releaseAccountSnapshots'));assert.equal(await run("document.querySelector('[data-account-action=restore]').disabled"),true);
+  assert.match(await run("document.querySelector('#releaseAccountChoiceNote').textContent"),/нет достижений/);
+  cloud.set(A,savedV2);
+
 
   await run("window.__uiFixture.setMode('empty')");await click(action('load'));await until(async()=>String(await status()).includes('нет прогресса'));assert.match(await run("document.querySelector('#releaseAccountCloud').textContent"),/Сохранения ещё нет/);
   await run("window.__uiFixture.setMode('fail')");await click(action('load'));await until(async()=>String(await status()).includes('Не удалось прочитать'));assert.equal(await visible('#releaseAccountSnapshots'),false);
@@ -164,6 +174,10 @@ try{
   await click(action('load'));await until(()=>visible('#releaseAccountSnapshots'));
   assert.match(await run("document.querySelector('#releaseAccountCloud').textContent"),/6 из 8.*987/);
   assert.match(await run("document.querySelector('#releaseAccountLocal').textContent"),/0 из 8.*0/);
+  await click(action('restore'));await until(()=>visible('#releaseAccountAligned'));
+  assert.equal(await run("(async()=> (await window.__releaseGameReady).read().statistics.achievements.unlocked.length)()"),3);
+  assert.equal(await run("JSON.parse(localStorage.getItem('star-catcher-achievements-v1')).crystals"),7);
+  assert.equal(await run("localStorage.getItem('star-catcher-crystals-v1')"),'0');
   await screenshot('independent-session');
   assert.equal(uploads.length,1);assert.deepEqual(errors,[]);
   console.log('PASS_RELEASE_UI',JSON.stringify({defaultHidden:true,testTitanDisabled:true,yandexMock:true,googleMock:true,readOnly:true,empty:true,networkFailure:true,expiry:true,logout:true,keyboardEscape:true,mobile390:true,restore:true,autosave15s:true,foreignBlocked:true,independentSession:true,secondTabBlocked:true,scrollable:true,runtimeErrors:errors.length,screenshots}));

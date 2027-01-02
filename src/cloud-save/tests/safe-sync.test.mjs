@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {readSafeLocal,planSafeRestore,createSafeSync,SYNC_KEYS} from "../safe-sync.mjs";
+import {readSafeLocal,planSafeRestore,createSafeSync,SYNC_KEYS,ACHIEVEMENTS_KEY} from "../safe-sync.mjs";
 const storage = values => ({getItem:key=>values[key] ?? null});
 const local = {"star-catcher-galaxy-v1":'{"completed":4,"selectedWorldId":"first-flight"}',
   "star-catcher-best":"123","star-catcher-graphics-v1":"high",
@@ -42,4 +42,13 @@ test("reject malformed server responses and forged fields",async()=>{
   const sync=createSafeSync({request:async()=>Response.json({ok:true,save:{...save,currency:{}},version:1})});
   await assert.rejects(sync.load());
   await assert.rejects(sync.upload({...save,currency:{}},0));
+});
+
+test('v2 only permits known achievements and bounded counters; no premium or wallet',()=>{
+  const save=readSafeLocal(storage(local));save.schemaVersion=2;save.statistics.achievements={unlocked:['first','gold'],crystals:3,gold:5};
+  assert.deepEqual(JSON.parse(planSafeRestore(save)[ACHIEVEMENTS_KEY]),save.statistics.achievements);
+  for(const a of [{unlocked:['first','first'],crystals:0,gold:0},{unlocked:['astralTitan'],crystals:0,gold:0},{unlocked:['winner'],crystals:0,gold:0},{unlocked:[],crystals:-1,gold:0},{unlocked:[],crystals:0,gold:1.5}]){
+    assert.throws(()=>planSafeRestore({...save,statistics:{...save.statistics,achievements:a}}));
+  }
+  assert.throws(()=>planSafeRestore({...save,wallet:{credits:1000}}));assert.throws(()=>planSafeRestore({...save,statistics:{...save.statistics,achievements:{...save.statistics.achievements,balance:1000}}}));
 });

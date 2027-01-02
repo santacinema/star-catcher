@@ -144,7 +144,12 @@ test('release preview routes on disposable native D1',async t=>{
     const payload={schemaVersion:1,baseVersion:2,clientSaveId:'fixture',save:{...save,wallet:{credits:999}}};
     assert.equal((await api('/api/save',{method:'PUT',headers:{...auth(direct.accessToken),'Content-Type':'application/json'},body:JSON.stringify(payload)})).status,400);
     assert.deepEqual((await a.sync().load()).save,changed);
-    await a.logout();assert.equal(a.account(),null);assert.deepEqual((await b.sync().load()).save,changed);
+    const v2={...changed,schemaVersion:2,statistics:{...changed.statistics,achievements:{unlocked:['first','gold'],crystals:4,gold:5}}};
+    assert.equal((await a.sync().upload(v2,2)).version,3);assert.deepEqual((await b.sync().load()).save,v2);
+    assert.deepEqual(await a.sync().upload(changed,3),{conflict:true,version:3});
+    assert.equal((await c.sync().load()).version,0);
+    assert.deepEqual((await b.sync().load()).save,v2);
+    await a.logout();assert.equal(a.account(),null);assert.deepEqual((await b.sync().load()).save,v2);
     tick+=900;assert.throws(()=>b.sync());assert.equal((await profile(direct.accessToken)).status,401);
   });
   await t.test('server rechecks session at write time after body stream begins',async()=>{

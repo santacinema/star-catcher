@@ -1,6 +1,6 @@
 // Preview-only coordinator. Explicit alignment, non-economic projection, CAS.
 // Never bind a different user's local progress to an account automatically.
-import {validateSafeSave,planSafeRestore,SYNC_KEYS} from './safe-sync.mjs';
+import {validateSafeSave,planSafeRestore,ALL_SYNC_KEYS,syncKeysFor,resolveRestore} from './safe-sync.mjs';
 export const OWNER_KEY='star-catcher-release-progress-owner-v1';
 export const BACKUP_KEY='star-catcher-release-progress-backup-v1';
 export const PENDING_KEY='star-catcher-release-progress-pending-v1';
@@ -15,13 +15,14 @@ export function recoverInterruptedRestore(storage){
   const pending=storage.getItem(PENDING_KEY);
   if(pending===null)return false;
   const b=JSON.parse(pending);
-  if(b?.version!==1||!b.raw||Object.keys(b.raw).length!==SYNC_KEYS.length||
-     SYNC_KEYS.some(k=>!Object.hasOwn(b.raw,k)||(b.raw[k]!==null&&typeof b.raw[k]!=='string'))||
+  let keys;try{keys=syncKeysFor(b.save);}catch{throw Error('invalid recovery journal');}
+  if(b?.version!==1||!b.raw||Object.keys(b.raw).length!==keys.length||
+     keys.some(k=>!Object.hasOwn(b.raw,k)||(b.raw[k]!==null&&typeof b.raw[k]!=='string'))||
      (b.owner!==null&&!idPattern.test(b.owner??'')))throw Error('invalid recovery journal');
   validateSafeSave(b.save);
-  for(const k of SYNC_KEYS){if(b.raw[k]===null)storage.removeItem(k);else storage.setItem(k,b.raw[k]);}
+  for(const k of keys){if(b.raw[k]===null)storage.removeItem(k);else storage.setItem(k,b.raw[k]);}
   if(b.owner===null)storage.removeItem(OWNER_KEY);else storage.setItem(OWNER_KEY,b.owner);
-  if(SYNC_KEYS.some(k=>storage.getItem(k)!==b.raw[k])||storage.getItem(OWNER_KEY)!==b.owner)throw Error('recovery failed');
+  if(keys.some(k=>storage.getItem(k)!==b.raw[k])||storage.getItem(OWNER_KEY)!==b.owner)throw Error('recovery failed');
   storage.removeItem(PENDING_KEY);
   if(storage.getItem(PENDING_KEY)!==null)throw Error('recovery journal still present');
   return true;
@@ -34,6 +35,8 @@ export function createReleaseProgress({client,storage,bridge,onChange=()=>{},now
   const canWrite=()=>{try{return !blocked&&bridge.writable===true&&storage.getItem(PENDING_KEY)===null;}catch{return false;}};
   const stop=(reason='')=>{generation++;aligned=null;reviewed=null;notice=reason;};
   const notify=()=>onChange();
+  const target=(local,remote)=>resolveRestore(local,remote);
+  const canRestore=(local,remote)=>{try{return bridge.canRestore(target(local,remote));}catch{return false;}};
   function invalidate(reason='stopped'){stop(reason);notify();}
   function state(){
     const a=account();let o=null,readable=false;
@@ -41,7 +44,8 @@ export function createReleaseProgress({client,storage,bridge,onChange=()=>{},now
     const current=reviewed?.account===a&&a!==null?reviewed:null;
     return {notice,pending,blocked:!canWrite(),aligned:!!aligned&&aligned.account===a,
       auto:!!aligned?.auto&&aligned.account===a,foreign:!!o&&o!==a,
-      canRestore:!!current?.remote.save&&canWrite()&&readable&&bridge.canRestore(current.remote.save),
+      legacyAchievementsBlocked:current?.remote.save?.schemaVersion===1&&current.local?.schemaVersion===2&&!!(current.local.statistics.achievements.unlocked.length||current.local.statistics.achievements.crystals||current.local.statistics.achievements.gold),
+      canRestore:!!current?.remote.save&&canWrite()&&readable&&canRestore(current.local,current.remote.save),
       canAdopt:!!current&&canWrite()&&readable&&(!o||o===a),
       review:current?{local:current.local,remote:current.remote}:null};
   }
@@ -71,7 +75,7 @@ export function createReleaseProgress({client,storage,bridge,onChange=()=>{},now
   // An unsuccessful rollback blocks further mutations until an explicit reload.
   async function restore(){
     const {a,r,g}=checkReview();
-    if(!r.remote.save||!bridge.canRestore(r.remote.save))throw Error('restore-not-safe');
+    if(!r.remote.save||!canRestore(r.local,r.remote.save))throw Error('restore-not-safe');
     pending=true;notify();
     try{
       const latest=await client.sync().load();
@@ -79,42 +83,42 @@ export function createReleaseProgress({client,storage,bridge,onChange=()=>{},now
       if(!validRemote(latest)||latest.version!==r.remote.version||!equal(latest.save,r.remote.save)){
         stop('conflict');throw Error('cloud-changed');
       }
-      if(!equal(read(),r.local)||!bridge.canRestore(r.remote.save))throw Error('local-changed');
+      if(!equal(read(),r.local)||!canRestore(r.local,r.remote.save))throw Error('local-changed');
       restoreReviewed(a,r,g);
     }finally{pending=false;notify();}
   }
   function restoreReviewed(a,r,g){
-    if(!r.remote.save||!bridge.canRestore(r.remote.save))throw Error('restore-not-safe');
+    if(!r.remote.save||!canRestore(r.local,r.remote.save))throw Error('restore-not-safe');
     ensure(a,g);
-    const previous=read(),oldOwner=owner(),raw=Object.fromEntries(SYNC_KEYS.map(k=>[k,storage.getItem(k)]));
+    const previous=read(),restored=target(previous,r.remote.save),keys=syncKeysFor(previous),oldOwner=owner(),raw=Object.fromEntries(keys.map(k=>[k,storage.getItem(k)]));
     const backup={version:1,createdAt:now(),owner:oldOwner,raw,save:previous};
     const serialized=JSON.stringify(backup);
     storage.setItem(BACKUP_KEY,serialized);
     if(storage.getItem(BACKUP_KEY)!==serialized)throw Error('backup-failed');
-    const next=planSafeRestore(r.remote.save);
+    const next=planSafeRestore(restored);
     storage.setItem(PENDING_KEY,serialized);
     if(storage.getItem(PENDING_KEY)!==serialized)throw Error('journal-failed');
     try{
-      for(const k of SYNC_KEYS)storage.setItem(k,next[k]);
+      for(const k of keys)storage.setItem(k,next[k]);
       storage.setItem(OWNER_KEY,a);
-      for(const k of SYNC_KEYS)if(storage.getItem(k)!==next[k])throw Error('write-failed');
+      for(const k of keys)if(storage.getItem(k)!==next[k])throw Error('write-failed');
       if(owner()!==a)throw Error('write-failed');
-      bridge.apply(r.remote.save);
-      if(!equal(read(),r.remote.save))throw Error('runtime-mismatch');
+      bridge.apply(restored);
+      if(!equal(read(),restored))throw Error('runtime-mismatch');
       storage.removeItem(PENDING_KEY);
       if(storage.getItem(PENDING_KEY)!==null)throw Error('journal-failed');
     }catch(error){
       try{
-        for(const k of SYNC_KEYS){if(raw[k]===null)storage.removeItem(k);else storage.setItem(k,raw[k]);}
+        for(const k of keys){if(raw[k]===null)storage.removeItem(k);else storage.setItem(k,raw[k]);}
         if(oldOwner===null)storage.removeItem(OWNER_KEY);else storage.setItem(OWNER_KEY,oldOwner);
         bridge.apply(previous);
-        if(!equal(read(),previous)||owner()!==oldOwner||SYNC_KEYS.some(k=>storage.getItem(k)!==raw[k]))throw Error('rollback-failed');
+        if(!equal(read(),previous)||owner()!==oldOwner||keys.some(k=>storage.getItem(k)!==raw[k]))throw Error('rollback-failed');
         storage.removeItem(PENDING_KEY);
         if(storage.getItem(PENDING_KEY)!==null)throw Error('rollback-failed');
       }catch{blocked=true;}
       stop(blocked?'rollback-failed':'restore-failed');notify();throw error;
     }
-    aligned={account:a,version:r.remote.version,save:clone(r.remote.save),auto:false};
+    aligned={account:a,version:r.remote.version,save:clone(restored),auto:false};
     reviewed=null;notice='restored';notify();
   }
   // Explicit approval to replace cloud with local progress or create a first save.
@@ -159,7 +163,7 @@ export function createReleaseProgress({client,storage,bridge,onChange=()=>{},now
     if(!aligned?.auto||pending)return false;
     try{return await write();}catch{if(aligned)invalidate('write-failed');return false;}
   }
-  function externalChange(key){if(key===null||key===OWNER_KEY||key===BACKUP_KEY||key===PENDING_KEY||SYNC_KEYS.includes(key)){blocked=true;invalidate('another-tab');}}
+  function externalChange(key){if(key===null||key===OWNER_KEY||key===BACKUP_KEY||key===PENDING_KEY||ALL_SYNC_KEYS.includes(key)){blocked=true;invalidate('another-tab');}}
   function backup(){
     const a=account(),raw=storage.getItem(BACKUP_KEY);
     if(!a||raw===null)return null;

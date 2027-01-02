@@ -10,7 +10,7 @@ function showSnapshot(doc,target,save,empty){
   target.replaceChildren();
   if(!save){const dd=doc.createElement('dd');dd.textContent=empty;target.append(dd);return;}
   for(const [name,value] of [['Уровни',save.progress.galaxy.completed+' из 8'],['Рекорд',String(save.statistics.bestScore)],
-    ['Графика',graphics[save.settings.graphicsQuality]]]){
+    ['Графика',graphics[save.settings.graphicsQuality]],['Достижения',save.schemaVersion===2?save.statistics.achievements.unlocked.length+' из 6':'Нет в старом снимке']]){
     const dt=doc.createElement('dt'),dd=doc.createElement('dd');dt.textContent=name;dd.textContent=value;target.append(dt,dd);
   }
 }
@@ -58,7 +58,7 @@ export function mountReleaseAccountUI({client,bridge,win=globalThis.window,doc=w
     q('releaseAccountAligned').hidden=!sync.aligned;
     button('restore').disabled=waiting||!sync.canRestore;
     button('adopt').disabled=waiting||!sync.canAdopt;
-    q('releaseAccountChoiceNote').textContent=sync.foreign?'На устройстве есть прогресс другого аккаунта. Его нельзя отправить в это облако. Можно явно восстановить облачный снимок с резервной копией.':(sync.review?.remote.save&&!sync.canRestore&&!sync.blocked?'Восстановление сейчас недоступно: вернитесь в главное меню или проверьте совместимость прогресса.':'Выберите, какой прогресс сохранить. Восстановление заменит три локальных поля; отправка заменит облачную версию.');
+    q('releaseAccountChoiceNote').textContent=sync.legacyAchievementsBlocked?'В старом облачном снимке нет достижений. Чтобы не потерять локальные достижения и не присвоить их другому аккаунту, восстановление заблокировано. Если это ваши данные, явно сохраните их с устройства в облако.':sync.foreign?'На устройстве есть прогресс другого аккаунта. Его нельзя отправить в это облако. Можно явно восстановить облачный снимок с резервной копией.':(sync.review?.remote.save&&!sync.canRestore&&!sync.blocked?'Восстановление сейчас недоступно: вернитесь в главное меню или проверьте совместимость прогресса.':'Выберите, какой прогресс сохранить. Восстановление заменит перечисленные поля; отправка заменит облачную версию.');
     button('save').disabled=waiting||!sync.aligned;
     button('auto').disabled=waiting||!sync.aligned;
     button('auto').textContent=sync.auto?'Выключить автосохранение':'Включить автосохранение';
@@ -130,7 +130,7 @@ export function mountReleaseAccountUI({client,bridge,win=globalThis.window,doc=w
         try{if(progress.state().auto)progress.disableAuto();else progress.enableAuto();}
         catch{message('Автосохранение не включено. Сначала согласуйте снимки.');}return;
       }
-      const question=action==='restore'?'Заменить уровни, рекорд и графику на устройстве облачной версией? Предыдущий локальный снимок будет сохранён в резервной копии.':action==='adopt'?'Отправить показанный прогресс устройства в этот аккаунт? Текущая облачная версия будет заменена.':null;
+      const question=action==='restore'?'Заменить показанные уровни, рекорд, графику и доступные достижения облачной версией? Предыдущий локальный снимок будет сохранён в резервной копии.':action==='adopt'?'Отправить показанный прогресс устройства в этот аккаунт? Текущая облачная версия будет заменена.':null;
       if(question&&!win.confirm(question))return;
       await operation(async current=>{
         try{

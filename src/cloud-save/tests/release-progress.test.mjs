@@ -1,12 +1,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createReleaseProgress,recoverInterruptedRestore,OWNER_KEY,BACKUP_KEY,PENDING_KEY,AUTOSAVE_MS} from '../release-progress.mjs';
-import {planSafeRestore,SYNC_KEYS} from '../safe-sync.mjs';
+import {planSafeRestore,SYNC_KEYS,ACHIEVEMENTS_KEY} from '../safe-sync.mjs';
 const A='12345678-1234-4234-8234-123456789abc',B='12345678-1234-4234-8234-123456789def';
 const snap=(completed=5,bestScore=789)=>({schemaVersion:1,progress:{galaxy:{completed,selectedWorldId:'comet-belt'}},settings:{graphicsQuality:'balanced'},statistics:{bestScore}});
 const copy=x=>structuredClone(x);
-function fixture({owner=null,remote=snap(4,456),version=2,writable=true}={}){
-  let active=A,local=snap(),disk=new Map(Object.entries(planSafeRestore(local))),uploads=[],loads=0,error=null,fail=null,conflict=false,onUpload=null,onLoad=null,allowed=true;
+function fixture({owner=null,remote=snap(4,456),version=2,writable=true,initial=snap()}={}){
+  let active=A,local=copy(initial),disk=new Map(Object.entries(planSafeRestore(local))),uploads=[],loads=0,error=null,fail=null,conflict=false,onUpload=null,onLoad=null,allowed=true;
   disk.set('star-catcher-credits-v1','112');
   if(owner)disk.set(OWNER_KEY,owner);
   const storage={getItem:k=>disk.get(k)??null,setItem(k,v){if(fail?.(k,v))throw Error('disk failure');disk.set(k,v);},removeItem(k){if(fail?.(k,null))throw Error('disk failure');disk.delete(k);}};
@@ -81,4 +81,26 @@ test('failed rollback preserves journal and locks out future writes',async()=>{
   const f=fixture();await f.ctl.review();f.fail(k=>k===SYNC_KEYS[1]);await assert.rejects(f.ctl.restore(),/disk failure/);
   assert.equal(f.ctl.state().blocked,true);assert.equal(f.ctl.state().notice,'rollback-failed');assert.ok(f.storage.getItem(PENDING_KEY));
   f.fail(null);assert.equal(recoverInterruptedRestore(f.storage),true);assert.equal(f.storage.getItem(SYNC_KEYS[1]),'789');
+});
+
+const v2=(completed=5,best=789,a={unlocked:['first','gold'],crystals:7,gold:5})=>({...snap(completed,best),schemaVersion:2,statistics:{bestScore:best,achievements:a}});
+test('v2 achievement restore, account isolation, backup and no crystal wallet mutation',async()=>{
+  const f=fixture({initial:v2(),remote:v2(8,434,{unlocked:['first','crystals','winner'],crystals:12,gold:0}),owner:B});
+  f.disk.set('star-catcher-crystals-v1','3');
+  await f.ctl.review();assert.equal(f.ctl.state().canRestore,true);await f.ctl.restore();
+  assert.deepEqual(f.local().statistics.achievements,{unlocked:['first','crystals','winner'],crystals:12,gold:0});
+  assert.equal(f.disk.get('star-catcher-crystals-v1'),'3');assert.equal(f.disk.get('star-catcher-credits-v1'),'112');
+  assert.equal(JSON.parse(f.disk.get(ACHIEVEMENTS_KEY)).crystals,12);
+  f.switch(B);assert.deepEqual(JSON.parse(f.ctl.backup()).save.statistics.achievements,v2().statistics.achievements);
+  f.switch(A);assert.equal(f.ctl.backup(),null);
+});
+test('legacy v1 cannot implicitly claim nonempty achievements even with an older owner marker',async()=>{
+  for(const owner of [null,A,B]){const g=fixture({initial:v2(),owner});await g.ctl.review();assert.equal(g.ctl.state().legacyAchievementsBlocked,true);assert.equal(g.ctl.state().canRestore,false);await assert.rejects(g.ctl.restore(),/restore-not-safe/);assert.equal(g.uploads.length,0);}
+  const f=fixture({initial:v2(),owner:A,remote:snap(6,234)});await f.ctl.review();await f.ctl.adopt();assert.equal(f.uploads[0].save.schemaVersion,2);f.ctl.enableAuto();assert.equal(await f.ctl.tick(),false);
+  const h=fixture({initial:v2(0,0,{unlocked:[],crystals:0,gold:0}),owner:B});await h.ctl.review();assert.equal(h.ctl.state().canRestore,true);await h.ctl.restore();assert.deepEqual(h.local().statistics.achievements,{unlocked:[],crystals:0,gold:0});
+});
+test('achievement restore interrupted by storage failure rolls back v2 disk and runtime',async()=>{
+  const f=fixture({initial:v2(),remote:v2(8,434,{unlocked:['winner'],crystals:12,gold:0})});await f.ctl.review();
+  let hit=false;f.fail((k,v)=>{if(!hit&&k===ACHIEVEMENTS_KEY&&JSON.parse(v).crystals===12){hit=true;return true;}return false;});
+  await assert.rejects(f.ctl.restore(),/disk failure/);assert.deepEqual(f.local(),v2());assert.deepEqual(JSON.parse(f.disk.get(ACHIEVEMENTS_KEY)),v2().statistics.achievements);
 });
