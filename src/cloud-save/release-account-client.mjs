@@ -24,7 +24,7 @@ export function createReleaseAccountClient({enabled=false,profile='production',w
   }
   function guard(g){if(g!==generation)throw Error('Session superseded');}
   function transport(path,options={}){
-    return fetchImpl(API+path,{...options,cache:'no-store',credentials:'omit',redirect:'error',referrerPolicy:'no-referrer'});
+    return fetchImpl(API+path,{...options,cache:'no-store',credentials:'omit',redirect:'error',referrerPolicy:'no-referrer',signal:AbortSignal.timeout(10000)});
   }
   async function providerAvailability(){
     checkEnabled();

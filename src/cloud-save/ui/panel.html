@@ -1,0 +1,29 @@
+<dialog id="releaseAccountDialog" aria-labelledby="releaseAccountTitle">
+  <div class="sc-account-header">
+    <div><h2 id="releaseAccountTitle">Профиль пилота</h2><p id="releaseAccountSubtitle">Вход не обязателен для игры.</p></div>
+    <button class="sc-account-close" type="button" data-account-action="close" aria-label="Закрыть профиль">×</button>
+  </div>
+  <div id="releaseAccountBody">
+    <section data-account-view="guest">
+      <div class="sc-account-providers">
+        <button type="button" data-account-action="yandex" disabled><span class="sc-account-provider-icon sc-account-yandex" aria-hidden="true">Я</span> Войти через Яндекс ID</button>
+        <button type="button" data-account-action="google" disabled><span class="sc-account-provider-icon" aria-hidden="true">G</span> Войти через Google</button>
+      </div>
+      <p class="sc-account-note">Авторизация проходит на сайте выбранного сервиса. Пароль не вводится в игре.</p>
+      <button type="button" class="sc-account-secondary" data-account-action="retry" hidden>Обновить доступность входа</button>
+      <button type="button" class="sc-account-secondary" data-account-action="close">Играть без входа</button>
+    </section>
+    <section data-account-view="profile" hidden>
+      <div class="sc-account-identity"><span class="sc-account-avatar" aria-hidden="true">✦</span><div><strong>Вход выполнен</strong><small id="releaseAccountIdentity"></small></div></div>
+      <p class="sc-account-note">Можно проверить уровни, рекорд и настройки графики в облаке. Кредиты, кристаллы и корабли пока остаются на устройстве.</p>
+      <button type="button" data-account-action="load">Проверить облако</button>
+      <div id="releaseAccountSnapshots" class="sc-account-snapshots" hidden>
+        <div><h3>На устройстве</h3><dl id="releaseAccountLocal"></dl></div>
+        <div><h3>В облаке</h3><dl id="releaseAccountCloud"></dl></div>
+      </div>
+      <p class="sc-account-note" id="releaseAccountReadOnly">Запись и восстановление пока не подключены.</p>
+      <button type="button" class="sc-account-secondary" data-account-action="logout">Выйти из аккаунта</button>
+    </section>
+    <p id="releaseAccountStatus" role="status" aria-live="polite"></p>
+  </div>
+</dialog>
