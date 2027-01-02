@@ -6,5 +6,6 @@ import {mountReleaseAccountUI} from './account-ui.mjs';
 // Only generated release preview HTML on the exact preview origin/path can start.
 const {origin,pathname}=window.location;
 if(origin+pathname===RELEASE_PROFILES.preview.app&&document.documentElement.dataset.releaseAccounts==='preview'){
-  mountReleaseAccountUI({client:createReleaseAccountClient({enabled:true,profile:'preview'})});
+  const bridge=await window.__releaseGameReady;
+  if(bridge)mountReleaseAccountUI({client:createReleaseAccountClient({enabled:true,profile:'preview'}),bridge});
 }

@@ -21,7 +21,17 @@
         <div><h3>На устройстве</h3><dl id="releaseAccountLocal"></dl></div>
         <div><h3>В облаке</h3><dl id="releaseAccountCloud"></dl></div>
       </div>
-      <p class="sc-account-note" id="releaseAccountReadOnly">Запись и восстановление пока не подключены.</p>
+      <div id="releaseAccountChoices" hidden>
+        <p class="sc-account-note" id="releaseAccountChoiceNote"></p>
+        <button type="button" class="sc-account-secondary" data-account-action="restore">Восстановить из облака</button>
+        <button type="button" data-account-action="adopt">Сохранить с устройства в облако</button>
+      </div>
+      <div id="releaseAccountAligned" hidden>
+        <button type="button" data-account-action="save">Сохранить сейчас</button>
+        <button type="button" class="sc-account-secondary" data-account-action="auto" aria-pressed="false">Включить автосохранение</button>
+      </div>
+      <p class="sc-account-note" id="releaseAccountSyncNote">Сначала сравните сохранения. Автосохранение выключено.</p>
+      <button type="button" class="sc-account-secondary" data-account-action="backup" hidden>Скачать резервную копию</button>
       <button type="button" class="sc-account-secondary" data-account-action="logout">Выйти из аккаунта</button>
     </section>
     <p id="releaseAccountStatus" role="status" aria-live="polite"></p>

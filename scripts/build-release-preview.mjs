@@ -3,18 +3,71 @@ import {resolve,dirname,join} from 'node:path';
 import {fileURLToPath,pathToFileURL} from 'node:url';
 const root=fileURLToPath(new URL('../',import.meta.url));
 const required=['world-catalog.js','progression.js','favicon.svg',
-  'src/cloud-save/release-account-client.mjs','src/cloud-save/release-profiles.mjs','src/cloud-save/safe-sync.mjs',
+  'src/cloud-save/release-account-client.mjs','src/cloud-save/release-profiles.mjs','src/cloud-save/safe-sync.mjs','src/cloud-save/release-progress.mjs',
   'src/cloud-save/ui/account-ui.mjs','src/cloud-save/ui/bootstrap.mjs','src/cloud-save/ui/panel.css'];
 const trigger='<button id="releaseAccountTrigger" type="button" aria-haspopup="dialog" hidden><span><strong>Профиль пилота</strong><small>Войти или продолжить без входа</small></span><b aria-hidden="true">→</b></button>';
 
+// The original game closure owns its in-memory record. The preview-only bridge
+// updates that state after the coordinator has backed up and validated storage.
+// A single active preview runtime per origin prevents a second stale game tab
+// from flushing its older record. If Web Locks is absent, guest/read-only works.
+const runtimeStart = `window.__releaseGameReady=(async()=>{
+  let writable=false;
+  if(navigator.locks?.request){
+    writable=await new Promise((resolve,reject)=>{
+      navigator.locks.request('star-catcher-release-runtime-v1',{ifAvailable:true},lock=>{
+        resolve(!!lock);
+        if(lock)return new Promise(()=>{}); // held for this document's lifetime
+      }).catch(reject);
+    }).catch(()=>false);
+    if(!writable){
+      const warning=document.createElement('main');
+      const h=document.createElement('h2');h.textContent='Игра уже открыта в другой вкладке';
+      const p=document.createElement('p');p.textContent='Закройте другую вкладку тестовой игры и обновите эту страницу.';
+      const b=document.createElement('button');b.textContent='Обновить';b.onclick=()=>location.reload();
+      warning.append(h,p,b);document.body.replaceChildren(warning);return null;
+    }
+  }
+  try{
+    const {recoverInterruptedRestore,PENDING_KEY}=await import('./src/cloud-save/release-progress.mjs');
+    if(writable)recoverInterruptedRestore(localStorage);
+    else if(localStorage.getItem(PENDING_KEY)!==null)throw Error('Pending recovery requires exclusive access');
+  }catch{
+    const warning=document.createElement('main');warning.textContent='Не удалось безопасно восстановить локальное сохранение. Обновите страницу. Резервная копия не удалена.';
+    document.body.replaceChildren(warning);return null;
+  }
+  window.addEventListener('pageshow',e=>{if(e.persisted)location.reload()});
+  return (()=>{
+'use strict';`;
+const runtimeEnd = `
+return Object.freeze({
+  writable,
+  read:()=>({schemaVersion:1,progress:{galaxy:{completed:galaxyCompleted,selectedWorldId:galaxySelectedWorldId}},settings:{graphicsQuality},statistics:{bestScore:best}}),
+  canRestore:save=>writable&&mode==='ready'&&!menuScreen.hidden&&gamePanel.hidden&&
+    (!achievementData.unlocked.includes('winner')||save.progress.galaxy.completed>=Math.min(5,gameCatalog.levels.length)),
+  apply(save){
+    if(mode!=='ready'||menuScreen.hidden||!gamePanel.hidden)throw Error('Return to main menu first');
+    clearTimeout(bestSaveTimer);
+    galaxyCompleted=save.progress.galaxy.completed;galaxySelectedWorldId=save.progress.galaxy.selectedWorldId;
+    best=save.statistics.bestScore;bestEl.textContent=String(best);
+    graphicsQuality=save.settings.graphicsQuality;
+    syncGraphicsSettings();particles=[];updateWalletUI();draw();
+  }
+});
+  })();
+})();
+</script>`;
+
 // Pure transformation: existing production HTML is never rewritten by this build.
 export function renderReleasePreview(source,panel){
-  let html=source;
+  let html=source.replace(/\r\n/g,'\n'); // normalize only the generated copy
   const once=(from,to)=>{if(html.split(from).length!==2)throw Error('Release preview template changed: '+from);html=html.replace(from,to);};
   once('<html lang="ru">','<html lang="ru" data-release-accounts="preview">');
   once('</head>','<link rel="stylesheet" href="src/cloud-save/ui/panel.css">\n</head>');
   once('<div class="menu-wallet">',trigger+'\n<div class="menu-wallet">');
   once('</body>',panel+'\n<script type="module" src="src/cloud-save/ui/bootstrap.mjs"></script>\n</body>');
+  once("(()=>{\n'use strict';",runtimeStart);
+  once('\n})();\n</script>',runtimeEnd);
   // Disable existing session-only Titan test access in this preview build ONLY.
   once('const TEMPORARY_TITAN_TEST_UNLOCK=true;','const TEMPORARY_TITAN_TEST_UNLOCK=false;');
   if(/\/sandbox\/test-progress|\/sandbox\/orders|localCloudPanel|remotePreviewSession/.test(html))throw Error('Test-only cloud controls forbidden in release preview');

@@ -30,3 +30,5 @@
 #releaseAccountStatus:empty{display:none}
 @media(max-width:380px){#releaseAccountDialog{padding:16px}#releaseAccountDialog .sc-account-snapshots{grid-template-columns:1fr}}
 @media(prefers-reduced-motion:reduce){#releaseAccountDialog *,#releaseAccountTrigger{animation:none!important;transition:none!important}}
+
+#releaseAccountDialog{overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#4b6c8c #14243a}
