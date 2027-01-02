@@ -13,6 +13,7 @@ test('preview HTML scopes account UI, disables test Titan, leaves original strin
   assert.ok(result.includes('TEMPORARY_TITAN_TEST_UNLOCK=false;'));
   assert.equal(renderReleasePreview(fixture.replace(/\n/g,'\r\n'),'<dialog id="releaseAccountDialog"></dialog>'),result);
   assert.match(result,/__releaseGameReady/);
+  assert.ok(!result.includes('earnedBridge'));
   assert.match(result,/star-catcher-release-runtime-v1/);
   assert.ok(fixture.includes('TEMPORARY_TITAN_TEST_UNLOCK=true;'));
   assert.throws(()=>renderReleasePreview(fixture.replace('menu-wallet','changed'),''),/template changed/);

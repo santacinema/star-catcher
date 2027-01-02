@@ -54,7 +54,7 @@ async function findUser(db,p,subject){
 async function session(db,th,t){
   return th?db.prepare('SELECT u.id,u.created_at FROM release_users u JOIN release_sessions s ON s.user_id=u.id WHERE s.token_hash=? AND s.expires_at>? AND s.revoked_at IS NULL').bind(th,t).first():null;
 }
-export function createReleaseWorker({providerFactories={},now=()=>Math.floor(Date.now()/1000)}={}){
+export function createReleaseWorker({providerFactories={},now=()=>Math.floor(Date.now()/1000),economyCandidateFactory=null}={}){
   const cache=new Map();
   async function ready(env,url){
     if(url.origin!==API||env.RELEASE_ENABLED!=='true'||!env.RELEASE_DB||Object.hasOwn(env,'DB')||Object.hasOwn(env,'SANDBOX_DB'))return null;
@@ -79,7 +79,8 @@ export function createReleaseWorker({providerFactories={},now=()=>Math.floor(Dat
     if(url.origin!==API||env.RELEASE_ENABLED!=='true'||!env.RELEASE_DB||Object.hasOwn(env,'DB')||Object.hasOwn(env,'SANDBOX_DB'))return error('not_found',404);
     const p=routeProvider(path),nav=Boolean(p&&path.startsWith('/auth/'));
     if(origin!==ORIGIN&&!(nav&&origin===null))return error('origin_not_allowed',403);
-    const safe=['/api/auth/providers','/api/me','/api/save','/api/logout'].includes(path);
+    const economyRoute=typeof economyCandidateFactory==='function'&&env.RELEASE_EARNED_ECONOMY_ENABLED==='true'&&['/api/earned-economy','/api/earned-economy/command'].includes(path);
+    const safe=economyRoute||['/api/auth/providers','/api/me','/api/save','/api/logout'].includes(path);
     if(!p&&!safe)return error('not_found',404);
     const db=await ready(env,url);if(!db)return error('not_found',404);
     const time=now();
@@ -134,11 +135,34 @@ export function createReleaseWorker({providerFactories={},now=()=>Math.floor(Dat
         await db.prepare('INSERT INTO release_sessions(token_hash,user_id,expires_at) VALUES(?,?,?)').bind(await hash(token),id,expiresAt).run();
         return json({ok:true,accessToken:token,tokenType:'Bearer',expiresAt});
       }
-      if(!['/api/me','/api/save','/api/logout'].includes(path))return error('method_not_allowed',405);
+      if(!economyRoute&&!['/api/me','/api/save','/api/logout'].includes(path))return error('method_not_allowed',405);
       if((path==='/api/me'&&req.method!=='GET')||(path==='/api/logout'&&req.method!=='POST')||
         (path==='/api/save'&&!['GET','PUT'].includes(req.method)))return error('method_not_allowed',405);
       const th=await tokenHash(req);if(!th)return error('unauthorized',401);
       const user=await session(db,th,time);if(!user)return error('unauthorized',401);
+      // Only a test-injected factory plus an explicit extra flag can enter
+      // the isolated candidate. entry.mjs deliberately supplies neither.
+      if(economyRoute){
+        const isRead=path==='/api/earned-economy';
+        if(req.method!==(isRead?'GET':'POST'))return error('method_not_allowed',405);
+        const rate=await limited(req,db,isRead?'earned_read':'earned_write',isRead?120:60,time);if(rate)return rate;
+        const mark=await db.prepare("SELECT marker FROM release_earned_economy_marker WHERE marker='star-catcher-earned-economy-candidate-v1'").first().catch(()=>null);
+        if(!mark)return error('not_found',404);
+        let b;if(!isRead){try{b=await readBody(req,2048);}catch{return error('invalid_body',400);}}
+        if(!await session(db,th,now()))return error('unauthorized',401);
+        const e=economyCandidateFactory(db,{sessionHash:th,now});
+        try{
+          if(isRead)return json({ok:true,state:await e.read(user.id)});
+          const result=await e.apply(user.id,b);
+          return json(result,result.conflict?409:200);
+        }catch(e){
+          const code=e?.message;
+          if(code==='unauthorized')return error(code,401);
+          if(['invalid_command','invalid_action'].includes(code))return error(code,400);
+          if(['ship_unavailable','max_tier','insufficient_funds','capacity','operation_id_reused','version_exhausted'].includes(code))return error(code,409);
+          return error('release_unavailable',503);
+        }
+      }
       if(path==='/api/me')return json({ok:true,user:{id:user.id,createdAt:user.created_at}});
       if(path==='/api/logout'){
         await db.prepare('UPDATE release_sessions SET revoked_at=? WHERE token_hash=? AND revoked_at IS NULL').bind(now(),th).run();

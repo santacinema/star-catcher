@@ -1,6 +1,7 @@
 // Disabled by default. Not imported by the public game; backend contract must be
 // implemented and verified in a separate release environment before enabling.
 import {createSafeSync} from './safe-sync.mjs';
+import {createEarnedEconomyClient} from './release-earned-economy-client.mjs';
 
 import {RELEASE_PROFILES} from './release-profiles.mjs';
 const HEX = /^[a-f0-9]{64}$/;
@@ -10,9 +11,10 @@ const PROOF_TTL = 10 * 60 * 1000;
 const PROVIDERS = Object.freeze({yandex:{ticket:'auth_ticket',exchange:'/api/auth/exchange'},google:{ticket:'google_ticket',exchange:'/api/auth/google/exchange'}});
 const hex = bytes => Array.from(bytes,b=>b.toString(16).padStart(2,'0')).join('');
 
-export function createReleaseAccountClient({enabled=false,profile='production',win=globalThis.window,fetchImpl=globalThis.fetch,now=Date.now}={}) {
+export function createReleaseAccountClient({enabled=false,profile='production',win=globalThis.window,fetchImpl=globalThis.fetch,now=Date.now,earnedEconomy=false}={}) {
   if(!Object.hasOwn(RELEASE_PROFILES,profile))throw Error('Unknown release profile');
   const {app:APP,api:API}=RELEASE_PROFILES[profile];
+  const earnedEnabled=profile==='preview'&&earnedEconomy===true;
   const PROOF='star-catcher-release-oauth-proof-v1'+(profile==='preview'?'-preview':'');
   let token=null, account=null, expires=0, generation=0, pending=false;
   function clear(){token=null;account=null;expires=0;pending=false;generation++;}
@@ -84,12 +86,14 @@ export function createReleaseAccountClient({enabled=false,profile='production',w
   async function request(path,options={},g=generation){
     checkEnabled();guard(g);
     const method=options.method??'GET';
-    if(!(path==='/api/save'&&['GET','PUT'].includes(method)||path==='/api/logout'&&method==='POST'))throw Error('Unsupported release route');
+    const earnedRequest=earnedEnabled&&(path==='/api/earned-economy'&&method==='GET'||path==='/api/earned-economy/command'&&method==='POST');
+    if(!(earnedRequest||path==='/api/save'&&['GET','PUT'].includes(method)||path==='/api/logout'&&method==='POST'))throw Error('Unsupported release route');
     if(!active())throw Error('Active account required');
     const headers=new Headers();
     headers.set('Authorization','Bearer '+token);
-    if(method==='PUT')headers.set('Content-Type','application/json');
-    const response=await transport(path,{method,headers,...(method==='PUT'?{body:options.body}:{})});
+    const hasBody=method==='PUT'||earnedRequest&&method==='POST';
+    if(hasBody)headers.set('Content-Type','application/json');
+    const response=await transport(path,{method,headers,...(hasBody?{body:options.body}:{})});
     guard(g);
     if(response.status===401){clear();throw Error('Session expired');}
     if(!active())throw Error('Session expired');
@@ -105,10 +109,16 @@ export function createReleaseAccountClient({enabled=false,profile='production',w
     const finish=async promise=>{const result=await promise;guard(g);if(!active())throw Error('Session expired');return result;};
     return Object.freeze({account,load:()=>finish(scoped.load()),upload:(save,version)=>finish(scoped.upload(save,version))});
   }
+  function economy(){
+    checkEnabled();if(!earnedEnabled||!active())throw Error('Earned economy disabled or inactive');
+    const g=generation,scoped=createEarnedEconomyClient({request:(path,opts)=>request(path,opts,g)});
+    const finish=async p=>{const result=await p;guard(g);if(!active())throw Error('Session expired');return result;};
+    return Object.freeze({account,load:()=>finish(scoped.load()),execute:(action,base,id)=>finish(scoped.execute(action,base,id))});
+  }
   async function logout(){
     const g=generation;
     try{if(active()){const response=await request('/api/logout',{method:'POST'},g);if(!response.ok)throw Error('Server logout failed');}}
     finally{if(g===generation){clear();win.sessionStorage.removeItem(PROOF);}}
   }
-  return Object.freeze({providerAvailability,start,exchangeFromLocation,sync,logout,account:()=>active()?account:null});
+  return Object.freeze({providerAvailability,start,exchangeFromLocation,sync,economy,logout,account:()=>active()?account:null});
 }

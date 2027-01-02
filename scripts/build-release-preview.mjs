@@ -3,7 +3,7 @@ import {resolve,dirname,join} from 'node:path';
 import {fileURLToPath,pathToFileURL} from 'node:url';
 const root=fileURLToPath(new URL('../',import.meta.url));
 const required=['world-catalog.js','progression.js','favicon.svg',
-  'src/cloud-save/release-account-client.mjs','src/cloud-save/release-profiles.mjs','src/cloud-save/safe-sync.mjs','src/cloud-save/release-progress.mjs',
+  'src/cloud-save/release-account-client.mjs','src/cloud-save/release-earned-economy-client.mjs','src/cloud-save/release-earned-wallet-controller.mjs','src/cloud-save/release-profiles.mjs','src/cloud-save/safe-sync.mjs','src/cloud-save/release-progress.mjs',
   'src/cloud-save/ui/account-ui.mjs','src/cloud-save/ui/bootstrap.mjs','src/cloud-save/ui/panel.css'];
 const trigger='<button id="releaseAccountTrigger" type="button" aria-haspopup="dialog" hidden><span><strong>Профиль пилота</strong><small>Войти или продолжить без входа</small></span><b aria-hidden="true">→</b></button>';
 
@@ -60,8 +60,71 @@ return Object.freeze({
 })();
 </script>`;
 
+// Mock-only wallet bridge: opt-in at build time, never used by normal preview or public game.
+const earnedStart = `
+let earnedAccount=null,earnedReady=false,earnedGuest=null,earnedCommand=null,earnedBusy=false,earnedEpoch=0;
+const earnedLocked=()=>earnedAccount!==null;
+function earnedMutation(action){
+  if(!earnedReady||earnedBusy||!earnedCommand){announce('Облачный кошелёк недоступен. Проверьте профиль.');return;}
+  earnedBusy=true;
+  const callback=earnedCommand,epoch=earnedEpoch;
+  Promise.resolve().then(()=>{if(epoch===earnedEpoch&&earnedLocked())return callback(action);}).catch(()=>{if(epoch===earnedEpoch)announce('Не удалось подтвердить покупку.');}).finally(()=>{if(epoch===earnedEpoch)earnedBusy=false;});
+}
+function earnedShipClick(e){
+  e.stopPropagation();
+  if(!earnedReady||earnedBusy)return;
+  const u=e.target.closest('button[data-ship-upgrade]'),button=e.target.closest('button[data-skin]');
+  if(u){const id=u.dataset.shipUpgrade,tier=Number(u.dataset.upgradeTier);if(!['shadowGhost','starGuardian'].includes(id)||!ownedSkins.includes(id)||tier!==(shipUpgrades[id]||0)+1)return;
+    if(confirm('Купить улучшение '+tier+' уровня за '+[150,250,400][tier-1]+' кристаллов?'))earnedMutation({action:'upgrade_ship',ship:id});return;}
+  if(!button||button.disabled)return;
+  const skin=skinDefs.find(s=>s.id===button.dataset.skin);if(!skin||skin.premium||skin.id==='astralTitan')return;
+  if(ownedSkins.includes(skin.id)){earnedMutation({action:'select_ship',ship:skin.id});return;}
+  if(confirm('Купить корабль «'+skin.name+'» за '+skin.price+(skin.currency==='crystal'?' кристаллов':' кредитов')+'?'))earnedMutation({action:'buy_ship',ship:skin.id});
+}
+function earnedStoreClick(id,runs,pack){
+  if(!earnedReady||earnedBusy)return;
+  if(['navGuide','stabilizer','chronometer'].includes(id))earnedMutation({action:'buy_module',module:id});
+  else if(['engine','collector','scanner','shield','magnet'].includes(id))earnedMutation({action:'buy_module',module:id,quantity:runs??pack});
+}
+function earnedFields(){return {wallet:{credits,crystals:crystalBalance},owned:[...ownedSkins],selected:selectedSkin,upgrades:{...shipUpgrades},modules:{...storeData},runs:{...storeRuns}};}
+function applyEarnedFields(s){credits=s.wallet.credits;crystalBalance=s.wallet.crystals;ownedSkins=[...s.owned];selectedSkin=s.selected;shipUpgrades={...s.upgrades};storeData={...s.modules};storeRuns={...s.runs};updateWalletUI();renderShop();renderShipAbility();draw();}
+function clearEarnedFields(){
+  if(!earnedAccount)return;earnedReady=false;
+  applyEarnedFields({wallet:{credits:0,crystals:0},owned:['mint'],selected:'mint',upgrades:{shadowGhost:0,starGuardian:0},modules:{shield:0,magnet:0,engine:0,collector:0,scanner:0,stabilizer:0,chronometer:0,navGuide:0},runs:{engine:0,collector:0,scanner:0}});
+  maskEarnedWallet();
+}
+function maskEarnedWallet(){if(earnedLocked()&&!earnedReady)for(const id of ['walletCount','shopWallet','marketWallet','storeWallet','crystalWalletCount','shopCrystalWallet','marketCrystalWallet'])setHudText(document.querySelector('#'+id),'—');}
+const earnedBridge=Object.freeze({
+  setAccount(a){
+    if(a===earnedAccount)return;
+    if(a!==null&&earnedGuest===null){if(mode!=='ready'||!gamePanel.hidden)throw Error('Return to menu before entering wallet');flushShopSave();saveStoreData();earnedGuest=earnedFields();}
+    earnedEpoch++;earnedAccount=a;earnedReady=false;earnedBusy=false;
+    if(a===null){if(earnedGuest){applyEarnedFields(earnedGuest);earnedGuest=null;}return;}
+    clearEarnedFields();
+  },
+  clearEarned:clearEarnedFields,
+  applyEarned(s){if(!earnedAccount)throw Error('No earned account');earnedReady=true;try{applyEarnedFields(s);}catch(e){earnedReady=false;clearEarnedFields();throw e;}},
+  connect(fn){if(typeof fn!=='function')throw Error('Invalid command handler');earnedCommand=fn;}
+});
+`;
+function renderEarnedWalletCandidate(html){
+  const once=(from,to)=>{if(html.split(from).length!==2)throw Error('Earned candidate template changed: '+from);html=html.replace(from,to);};
+  once("'use strict';", "'use strict';"+earnedStart);
+  once('  writable,\n  read:()=>','  writable,\n  earned:earnedBridge,\n  read:()=>');
+  once('function handleShipGridClick(e){','function handleShipGridClick(e){if(earnedLocked()){earnedShipClick(e);return;}');
+  once('function buyStoreItem(id,runs,pack){','function buyStoreItem(id,runs,pack){if(earnedLocked()){earnedStoreClick(id,runs,pack);return;}');
+  // Never flush authenticated values into the guest's persistent storage.
+  for(const f of ['saveShipUpgrades','saveCrystalBalance','saveStoreData','flushShopSave','awardCrystal'])once('function '+f+'(){','function '+f+'(){if(earnedLocked())return;');
+  once('function awardCredits(amount){','function awardCredits(amount){if(earnedLocked())return;');
+  once("function renderStore(){setHudText(document.querySelector('#storeWallet'),credits);","function renderStore(){setHudText(document.querySelector('#storeWallet'),earnedLocked()&&!earnedReady?'—':credits);");
+  once("setHudText(document.querySelector('#menuAchievements'),achievementData.unlocked.length+'/6');renderStore()}","setHudText(document.querySelector('#menuAchievements'),achievementData.unlocked.length+'/6');renderStore();maskEarnedWallet()}");
+  // Without a trusted run verifier, signed-in gameplay stays blocked only in this mock build.
+  for(const f of ['start(startLevelNumber=1)','launchSelectedShip(levelNumber=1)','launchCampaignLevel(levelNumber)','continueLevel()'])once('function '+f+'{','function '+f+"{if(earnedLocked()){announce('Облачные игровые награды ещё не подключены.');return;}");
+  return html;
+}
+
 // Pure transformation: existing production HTML is never rewritten by this build.
-export function renderReleasePreview(source,panel){
+export function renderReleasePreview(source,panel,{earnedWalletCandidate=false}={}){
   let html=source.replace(/\r\n/g,'\n'); // normalize only the generated copy
   const once=(from,to)=>{if(html.split(from).length!==2)throw Error('Release preview template changed: '+from);html=html.replace(from,to);};
   once('<html lang="ru">','<html lang="ru" data-release-accounts="preview">');
@@ -73,16 +136,16 @@ export function renderReleasePreview(source,panel){
   // Disable existing session-only Titan test access in this preview build ONLY.
   once('const TEMPORARY_TITAN_TEST_UNLOCK=true;','const TEMPORARY_TITAN_TEST_UNLOCK=false;');
   if(/\/sandbox\/test-progress|\/sandbox\/orders|localCloudPanel|remotePreviewSession/.test(html))throw Error('Test-only cloud controls forbidden in release preview');
-  return html;
+  return earnedWalletCandidate===true?renderEarnedWalletCandidate(html):html;
 }
 
-export async function buildReleasePreview({sourceDir=root,outDir}={}){
+export async function buildReleasePreview({sourceDir=root,outDir,earnedWalletCandidate=false}={}){
   if(typeof outDir!=='string'||!outDir)throw Error('Explicit new output directory required');
   sourceDir=resolve(sourceDir);outDir=resolve(outDir);
   // Refuse existing output rather than ever clearing/replacing user files.
   try{await stat(outDir);throw Error('Output already exists');}catch(e){if(e.code!=='ENOENT')throw e;}
   const source=await readFile(join(sourceDir,'index.html'),'utf8'),panel=await readFile(join(sourceDir,'src/cloud-save/ui/panel.html'),'utf8');
-  const html=renderReleasePreview(source,panel);
+  const html=renderReleasePreview(source,panel,{earnedWalletCandidate});
   for(const p of required)if(!(await stat(join(sourceDir,p))).isFile())throw Error('Missing input: '+p);
   await mkdir(outDir);
   const app=join(outDir,'star-catcher');await mkdir(app);

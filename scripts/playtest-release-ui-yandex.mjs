@@ -7,17 +7,20 @@ import {tmpdir} from 'node:os';
 import {spawn} from 'node:child_process';
 import {createServer} from 'node:http';
 import {buildReleasePreview} from './build-release-preview.mjs';
+import {createEarnedEconomyCandidate} from '../worker/release/release-earned-economy.mjs';
+const earnedTest=process.argv[3]==='--earned-wallet';
 const exe=process.env.YANDEX_BROWSER_PATH||'C:\\Program Files\\Yandex\\YandexBrowser\\Application\\browser.exe';
 assert.ok(existsSync(exe),'Yandex Browser must be installed');
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 async function until(fn,ms=15000){const t=Date.now();while(Date.now()-t<ms){try{const v=await fn();if(v)return v;}catch{}await sleep(100);}throw Error('Timed out waiting for condition');}
 const workspace=mkdtempSync(join(tmpdir(),'star-catcher-release-ui-fixture-'));
-const app=await buildReleasePreview({outDir:join(workspace,'build')});
+const app=await buildReleasePreview({outDir:join(workspace,'build'),earnedWalletCandidate:earnedTest});
 const screenshots=process.argv[2]?resolve(process.argv[2]):join(workspace,'screenshots');
 mkdirSync(screenshots,{recursive:false});
 const A='12345678-1234-4234-8234-123456789abc',B='12345678-1234-4234-8234-123456789def';
 const cloud=new Map([[A,{version:2,save:{schemaVersion:2,progress:{galaxy:{completed:4,selectedWorldId:'ice-abyss'}},settings:{graphicsQuality:'high'},statistics:{bestScore:456,achievements:{unlocked:['first','gold'],crystals:7,gold:5}}}}]]);
 let uploads=[];
+const earned=createEarnedEconomyCandidate();if(earnedTest){earned.beginVerifiedRun(A,{runId:'fund',baseVersion:0});earned.finishVerifiedRun(A,{runId:'fund',credits:250,crystals:300});}
 const driver=`
 import {mountReleaseAccountUI} from './src/cloud-save/ui/account-ui.mjs';
 const key='release-ui-fixture-provider',accountId='12345678-1234-4234-8234-123456789abc';
@@ -34,12 +37,21 @@ window.__uiFixture={setMode:v=>{mode=v;},expire:()=>{account=null;window.dispatc
 const bridge=await window.__releaseGameReady;
 if(bridge)mountReleaseAccountUI({client,bridge});
 `;
-const files=new Set(['index.html','world-catalog.js','progression.js','favicon.svg','src/cloud-save/release-account-client.mjs','src/cloud-save/release-profiles.mjs','src/cloud-save/safe-sync.mjs','src/cloud-save/release-progress.mjs','src/cloud-save/ui/account-ui.mjs','src/cloud-save/ui/bootstrap.mjs','src/cloud-save/ui/panel.css']);
+const files=new Set(['index.html','world-catalog.js','progression.js','favicon.svg','src/cloud-save/release-account-client.mjs','src/cloud-save/release-earned-economy-client.mjs','src/cloud-save/release-earned-wallet-controller.mjs','src/cloud-save/release-profiles.mjs','src/cloud-save/safe-sync.mjs','src/cloud-save/release-progress.mjs','src/cloud-save/ui/account-ui.mjs','src/cloud-save/ui/bootstrap.mjs','src/cloud-save/ui/panel.css']);
 const mime={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.mjs':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.svg':'image/svg+xml'};
 const server=createServer(async(req,res)=>{
   const u=new URL(req.url,'http://127.0.0.1');
   if(!u.pathname.startsWith('/star-catcher/')){res.writeHead(404).end();return;}
   const path=u.pathname.slice('/star-catcher/'.length)||'index.html';
+  if(earnedTest&&path==='fixture-earned'){
+    const a=u.searchParams.get('account');if(![A,B].includes(a)){res.writeHead(400).end();return;}
+    res.setHeader('Content-Type','application/json');res.setHeader('Cache-Control','no-store');
+    if(req.method==='GET'){res.end(JSON.stringify({ok:true,state:earned.read(a)}));return;}
+    if(req.method==='POST'){
+      let body='';for await(const chunk of req)body+=chunk;
+      try{const r=earned.apply(a,JSON.parse(body));res.writeHead(r.conflict?409:200);res.end(JSON.stringify(r));}catch(e){res.writeHead(409);res.end(JSON.stringify({error:e.message}));}return;
+    }res.writeHead(405).end();return;
+  }
   if(path==='fixture-save'){
     const a=u.searchParams.get('account');if(![A,B].includes(a)){res.writeHead(400).end();return;}
     const current=cloud.get(a)??{version:0,save:null};res.setHeader('Content-Type','application/json');res.setHeader('Cache-Control','no-store');
@@ -82,6 +94,35 @@ async function connectBrowser(){
 }
 try{
   await connectBrowser();
+  if(earnedTest){
+    const seeded=await call('Page.addScriptToEvaluateOnNewDocument',{source:"localStorage.setItem('star-catcher-credits-v1','112');localStorage.setItem('star-catcher-crystals-v1','3');localStorage.setItem('star-catcher-crystals-migrated-v1','1')"});
+    await call('Page.navigate',{url:origin+'?plain=1'});await until(()=>run("!!window.__releaseGameReady"));await call('Page.removeScriptToEvaluateOnNewDocument',{identifier:seeded.identifier});
+    await run(`(async()=>{
+      const bridge=(await window.__releaseGameReady).earned;
+      const {createEarnedWalletController}=await import('./src/cloud-save/release-earned-wallet-controller.mjs');
+      const {createEarnedEconomyClient}=await import('./src/cloud-save/release-earned-economy-client.mjs');
+      let account='${A}',serial=0;
+      const client={account:()=>account,economy(){const a=account;return createEarnedEconomyClient({request:(_p,o)=>fetch('fixture-earned?account='+a,{method:o.method,headers:{'Content-Type':'application/json'},...(o.body?{body:o.body}:{})})});}};
+      const ctl=createEarnedWalletController({client,bridge,newId:()=> 'browser-'+(++serial)});
+      bridge.connect(a=>ctl.execute(a));window.__earnedTest={state:()=>ctl.state(),switch(a){account=a;ctl.observe();return a?ctl.refresh():null;}};
+      await ctl.refresh();
+    })()`);
+    const keys="['star-catcher-credits-v1','star-catcher-crystals-v1','star-catcher-shop-v1','star-catcher-ship-upgrades-v1','star-catcher-store-v1','star-catcher-store-runs-v1']";
+    const guestEconomy=await run("JSON.stringify("+keys+".map(k=>localStorage.getItem(k)))");
+    assert.equal(await run("document.querySelector('#walletCount').textContent"),'250');
+    await click('#menuShipMarket');await click('#shipMarketGrid button[data-skin=gold]');await until(()=>earned.read(A).wallet.credits===220);await until(()=>run("window.__earnedTest.state().ready&&window.__earnedTest.state().snapshot.wallet.credits===220"));
+    assert.deepEqual(earned.read(A).owned,['mint','gold']);assert.equal(await run("document.querySelector('#marketWallet').textContent"),'220');
+    await click('#shipMarketBack');await click('#menuShipMarket');await click('#shipMarketGrid button[data-skin=shadowGhost]');await until(()=>earned.read(A).wallet.crystals===225);await until(()=>run("window.__earnedTest.state().ready&&window.__earnedTest.state().snapshot.wallet.crystals===225"));
+    await click('#shipMarketBack');await click('#menuShop');await click('#shopGrid button[data-ship-upgrade=shadowGhost][data-upgrade-tier="1"]');await until(()=>earned.read(A).upgrades.shadowGhost===1);await until(()=>run("window.__earnedTest.state().ready&&window.__earnedTest.state().snapshot.wallet.crystals===75"));
+    await click('#shopLaunch');assert.equal(await run("document.querySelector('#gamePanel').hidden"),true);
+    await click('#shopBack');await click('#menuStore');await click('button[data-store-item=navGuide]');await until(()=>earned.read(A).modules.navGuide===1);await until(()=>run("window.__earnedTest.state().ready&&window.__earnedTest.state().snapshot.wallet.credits===100"));
+    assert.equal(await run("document.querySelector('#storeWallet').textContent"),'100');await click('#storeBack');
+    await run("window.__earnedTest.switch('"+B+"')");assert.equal(await run("document.querySelector('#walletCount').textContent"),'0');
+    await run("window.__earnedTest.switch(null)");assert.equal(await run("document.querySelector('#walletCount').textContent"),'112');assert.equal(await run("document.querySelector('#crystalWalletCount').textContent"),'3');
+    assert.equal(await run("JSON.stringify("+keys+".map(k=>localStorage.getItem(k)))"),guestEconomy);
+    assert.deepEqual(errors,[]);await screenshot('earned-guest-restored');
+    console.log('PASS_EARNED_WALLET_UI',JSON.stringify({shipPurchase:true,specialPurchase:true,upgrade:true,modulePurchase:true,guestRestored:true,accountSwitch:true,gameplayBlocked:true,unmodifiedStorage:true,runtimeErrors:errors.length}));
+  }else{
   await call('Page.navigate',{url:origin+'?plain=1'});
   await until(()=>run("document.readyState==='complete'&&!!document.querySelector('#releaseAccountTrigger')&&window.__releaseGameReady?.then(()=>!!document.querySelector('#premiumTitanTestSelect').disabled)"));
   assert.equal(await visible('#releaseAccountTrigger'),false);assert.equal(await run("document.querySelector('#premiumTitanTestSelect').disabled"),true);
@@ -181,6 +222,7 @@ try{
   await screenshot('independent-session');
   assert.equal(uploads.length,1);assert.deepEqual(errors,[]);
   console.log('PASS_RELEASE_UI',JSON.stringify({defaultHidden:true,testTitanDisabled:true,yandexMock:true,googleMock:true,readOnly:true,empty:true,networkFailure:true,expiry:true,logout:true,keyboardEscape:true,mobile390:true,restore:true,autosave15s:true,foreignBlocked:true,independentSession:true,secondTabBlocked:true,scrollable:true,runtimeErrors:errors.length,screenshots}));
+  }
 }catch(e){if(ws?.readyState===1){try{console.error('UI_DIAG',await run("({url:location.href,ready:document.readyState,status:document.querySelector('#releaseAccountStatus')?.textContent,dialog:document.querySelector('#releaseAccountDialog')?.open})"),errors);}catch{}}throw e;}
 finally{if(ws?.readyState===1){try{await Promise.race([call('Browser.close'),sleep(1000)]);}catch{}ws.close();}else child?.kill();
   await new Promise(r=>server.close(r));await sleep(250);for(const profile of profiles)try{rmSync(profile,{recursive:true,force:true});}catch{}if(process.argv[2])try{rmSync(workspace,{recursive:true,force:true});}catch{}}
